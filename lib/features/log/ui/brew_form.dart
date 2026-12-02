@@ -82,6 +82,10 @@ class BrewForm extends ConsumerStatefulWidget {
 
 class _BrewFormState extends ConsumerState<BrewForm> {
   final _formKey = GlobalKey<FormState>();
+
+  /// Brought back to the top when the form clears, so the next brew starts at
+  /// the method chips and timer, not down at the Save button.
+  final _scroll = ScrollController();
   late final _dose = TextEditingController(
     text: _initialNumber(widget.initial?.doseG),
   );
@@ -168,6 +172,7 @@ class _BrewFormState extends ConsumerState<BrewForm> {
     for (final c in _controllers) {
       c.dispose();
     }
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -209,6 +214,7 @@ class _BrewFormState extends ConsumerState<BrewForm> {
       ref.read(shotTimerProvider.notifier).reset();
       ref.read(pourOverTimerProvider.notifier).reset();
     }
+    if (_scroll.hasClients) _scroll.jumpTo(0);
   }
 
   /// Fills the form in from [source], to make that brew again: its method,
@@ -469,6 +475,7 @@ class _BrewFormState extends ConsumerState<BrewForm> {
     return Form(
       key: _formKey,
       child: ListView(
+        controller: _scroll,
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
           MethodSelector(

@@ -157,6 +157,59 @@ void main() {
     });
   });
 
+  group('after saving', () {
+    double offset(WidgetTester tester) =>
+        tester.widget<ListView>(find.byType(ListView)).controller!.offset;
+
+    testWidgets('the form is back at the top for the next brew', (
+      tester,
+    ) async {
+      await _pump(tester, FakeBrewRepository());
+      // A phone-sized screen, so the form has to scroll to reach Save.
+      tester.view.physicalSize = const Size(1000, 700);
+      await tester.pump();
+
+      await _type(tester, 'dose-field', '18');
+      await _type(tester, 'yield-field', '36');
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('save-button')),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(offset(tester), greaterThan(0), reason: 'scrolled down to Save');
+
+      await _save(tester);
+
+      expect(offset(tester), 0);
+      expect(
+        tester.getTopLeft(find.byKey(const Key('method-selector'))).dy,
+        greaterThanOrEqualTo(0),
+        reason: 'the method chips are on screen',
+      );
+    });
+
+    testWidgets('a failed save keeps your place', (tester) async {
+      await _pump(tester, _ThrowingRepository());
+      tester.view.physicalSize = const Size(1000, 700);
+      await tester.pump();
+
+      await _type(tester, 'dose-field', '18');
+      await _type(tester, 'yield-field', '36');
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('save-button')),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      final before = offset(tester);
+
+      await _save(tester);
+
+      expect(offset(tester), before);
+    });
+  });
+
   group('ratio preview', () {
     testWidgets('is blank until dose and yield are filled', (tester) async {
       await _pump(tester, FakeBrewRepository());
