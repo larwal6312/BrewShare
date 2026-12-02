@@ -96,11 +96,14 @@ void main() {
     expect(find.textContaining('1:'), findsNothing);
   });
 
-  testWidgets('shows no details line when there is no ratio or taste', (
+  // Changed in brew-methods step 6: the line used to disappear; it now keeps
+  // the method icon, which every card shows.
+  testWidgets('shows only the method icon when there is no ratio or taste', (
     tester,
   ) async {
     await _pump(tester, _brew(dose: 0));
     expect(find.byType(Text), findsNWidgets(2));
+    expect(find.byIcon(Icons.coffee), findsOneWidget);
   });
 
   group('tapping', () {
@@ -166,5 +169,73 @@ void main() {
 
       expect(find.text('18 g in, 36 g out, 28 s'), findsOneWidget);
     });
+  });
+
+  group('pour-over', () {
+    Brew pourOver({int? time, Taste? taste, double dose = 15}) => Brew(
+      id: 'p',
+      brewedAt: DateTime(2026, 12, 1),
+      doseG: dose,
+      details: PourOverDetails(waterG: 250, totalTimeS: time),
+      taste: taste,
+    );
+
+    Future<void> pumpWith(WidgetTester tester, Brew brew, {String? bean}) =>
+        tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: BrewCard(brew: brew, beanName: bean),
+            ),
+          ),
+        );
+
+    testWidgets('without a bean the title is Pour-over', (tester) async {
+      await pumpWith(tester, pourOver());
+
+      expect(find.text('Pour-over'), findsOneWidget);
+      expect(find.text('Espresso'), findsNothing);
+    });
+
+    testWidgets('shows coffee and water, not in and out', (tester) async {
+      await pumpWith(tester, pourOver());
+
+      expect(find.text('15 g coffee, 250 g water'), findsOneWidget);
+      expect(find.textContaining('g out'), findsNothing);
+    });
+
+    testWidgets('shows the total time in minutes', (tester) async {
+      await pumpWith(tester, pourOver(time: 190));
+
+      expect(find.text('15 g coffee, 250 g water, 3:10'), findsOneWidget);
+    });
+
+    testWidgets('shows the ratio as dose to water', (tester) async {
+      await pumpWith(tester, pourOver(taste: Taste.balanced));
+
+      expect(find.text('1:16.7 · Balanced'), findsOneWidget);
+    });
+
+    testWidgets('with a bean the details say it was a pour-over', (
+      tester,
+    ) async {
+      await pumpWith(tester, pourOver(taste: Taste.sour), bean: 'Kenya AA');
+
+      expect(find.text('Kenya AA'), findsOneWidget);
+      expect(find.text('Pour-over · 1:16.7 · Sour'), findsOneWidget);
+    });
+
+    testWidgets('shows the funnel icon, not the cup', (tester) async {
+      await pumpWith(tester, pourOver());
+
+      expect(find.byIcon(Icons.filter_alt_outlined), findsOneWidget);
+      expect(find.byIcon(Icons.coffee), findsNothing);
+    });
+  });
+
+  testWidgets('an espresso shows the cup icon', (tester) async {
+    await _pump(tester, _brew());
+
+    expect(find.byIcon(Icons.coffee), findsOneWidget);
+    expect(find.byIcon(Icons.filter_alt_outlined), findsNothing);
   });
 }

@@ -141,6 +141,35 @@ void main() {
       }
     });
 
+    testWidgets('the title is the method, with its icon', (tester) async {
+      await _pumpDetail(tester, FakeBrewRepository([_full]), 'full');
+
+      final title = find.byKey(const Key('method-icon'));
+      expect(tester.widget<Icon>(title).icon, Icons.coffee);
+      expect(
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.text('Espresso'),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('an espresso has no pour-over rows', (tester) async {
+      await _pumpDetail(tester, FakeBrewRepository([_full]), 'full');
+
+      for (final label in ['Water', 'Bloom', 'Bloom time', 'Pours']) {
+        expect(find.text(label), findsNothing, reason: label);
+      }
+    });
+
+    testWidgets('the title says Brew while loading', (tester) async {
+      await _pumpDetail(tester, NeverLoadingBrewRepository(), 'x');
+
+      expect(find.text('Brew'), findsOneWidget);
+      expect(find.byKey(const Key('method-icon')), findsNothing);
+    });
+
     testWidgets('shows the whole note, not a shortened one', (tester) async {
       await _pumpDetail(tester, FakeBrewRepository([_full]), 'full');
 
@@ -649,6 +678,114 @@ void main() {
 
       expect(find.text('Roasted Oct 5, 2026'), findsOneWidget);
       expect(find.text('Roasted Oct 3, 2026'), findsNothing);
+    });
+  });
+
+  group('pour-over', () {
+    final full = Brew(
+      id: 'pour',
+      brewedAt: DateTime(2026, 12, 1, 10),
+      doseG: 15,
+      details: const PourOverDetails(
+        waterG: 250,
+        bloomWaterG: 45,
+        bloomS: 40,
+        pours: 3,
+        totalTimeS: 190,
+      ),
+      grindSetting: '24',
+      waterTempC: 94,
+      taste: Taste.balanced,
+    );
+
+    testWidgets('the title is Pour-over with the funnel icon', (tester) async {
+      await _pumpDetail(tester, FakeBrewRepository([full]), 'pour');
+
+      final icon = find.byKey(const Key('method-icon'));
+      expect(tester.widget<Icon>(icon).icon, Icons.filter_alt_outlined);
+      expect(
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.text('Pour-over'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Espresso'), findsNothing);
+    });
+
+    testWidgets('shows every pour-over value', (tester) async {
+      await _pumpDetail(tester, FakeBrewRepository([full]), 'pour');
+
+      for (final (label, value) in [
+        ('Dose', '15 g'),
+        ('Water', '250 g'),
+        ('Ratio', '1:16.7'),
+        ('Time', '3:10'),
+        ('Bloom', '45 g'),
+        ('Bloom time', '40 s'),
+        ('Pours', '3'),
+        ('Temperature', '94 °C'),
+        ('Grind', '24'),
+        ('Taste', 'Balanced'),
+      ]) {
+        expect(find.text(label), findsOneWidget, reason: label);
+        expect(find.text(value), findsOneWidget, reason: value);
+      }
+    });
+
+    testWidgets('has no espresso rows', (tester) async {
+      await _pumpDetail(tester, FakeBrewRepository([full]), 'pour');
+
+      for (final label in ['Yield', 'Pressure', 'Pre-infusion']) {
+        expect(find.text(label), findsNothing, reason: label);
+      }
+    });
+
+    testWidgets('a minimal pour-over shows only dose, water and ratio', (
+      tester,
+    ) async {
+      await _pumpDetail(
+        tester,
+        FakeBrewRepository([
+          Brew(
+            id: 'min',
+            brewedAt: _now,
+            doseG: 15,
+            details: const PourOverDetails(waterG: 250),
+          ),
+        ]),
+        'min',
+      );
+
+      for (final label in ['Dose', 'Water', 'Ratio']) {
+        expect(find.text(label), findsOneWidget, reason: label);
+      }
+      for (final label in [
+        'Time',
+        'Bloom',
+        'Bloom time',
+        'Pours',
+        'Temperature',
+        'Grind',
+      ]) {
+        expect(find.text(label), findsNothing, reason: label);
+      }
+    });
+
+    testWidgets('can be edited from its page', (tester) async {
+      await _pumpDetail(tester, FakeBrewRepository([full]), 'pour');
+
+      await tester.tap(find.byKey(const Key('edit-button')));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(EditBrewScreen), findsOneWidget);
+      expect(
+        tester
+            .widget<TextFormField>(find.byKey(const Key('water-field')))
+            .controller!
+            .text,
+        '250',
+      );
     });
   });
 }

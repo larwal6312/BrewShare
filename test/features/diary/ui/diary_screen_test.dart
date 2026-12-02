@@ -57,6 +57,27 @@ void main() {
     expect(find.byType(BrewCard), findsNothing);
   });
 
+  testWidgets('shows each brew in its own method', (tester) async {
+    await _pump(
+      tester,
+      FakeBrewRepository([
+        _brew('shot', DateTime(2026, 12, 1, 8)),
+        Brew(
+          id: 'pour',
+          brewedAt: DateTime(2026, 12, 1, 9),
+          doseG: 15,
+          details: const PourOverDetails(waterG: 250),
+        ),
+      ]),
+    );
+    await tester.pump();
+
+    expect(find.text('Pour-over'), findsOneWidget);
+    expect(find.text('Espresso'), findsOneWidget);
+    expect(find.text('15 g coffee, 250 g water'), findsOneWidget);
+    expect(find.text('18 g in, 36 g out'), findsOneWidget);
+  });
+
   testWidgets('shows a spinner while loading', (tester) async {
     await _pump(tester, NeverLoadingBrewRepository());
     await tester.pump();

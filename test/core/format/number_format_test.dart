@@ -43,4 +43,21 @@ void main() {
       }
     });
   });
+
+  group('formatMinutes', () {
+    test('shows minutes and two-digit seconds', () {
+      expect(formatMinutes(190), '3:10');
+      expect(formatMinutes(605), '10:05');
+    });
+
+    test('under a minute starts with 0', () {
+      expect(formatMinutes(45), '0:45');
+      expect(formatMinutes(0), '0:00');
+    });
+
+    test('whole minutes end in :00', () {
+      expect(formatMinutes(60), '1:00');
+      expect(formatMinutes(1800), '30:00');
+    });
+  });
 }

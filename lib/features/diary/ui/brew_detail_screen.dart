@@ -14,9 +14,12 @@ import '../../beans/domain/bag_label.dart';
 import '../../brews/domain/flavor_tag.dart';
 import '../../brews/data/brew_providers.dart';
 import '../../brews/domain/brew.dart';
+import '../../brews/domain/brew_method.dart';
+import '../../brews/ui/brew_method_icon.dart';
 import 'edit_brew_screen.dart';
 
-/// One shot in full: every value that was logged, plus edit and delete.
+/// One brew in full: its method, every value that was logged, plus edit and
+/// delete.
 class BrewDetailScreen extends ConsumerWidget {
   const BrewDetailScreen({required this.brewId, super.key});
 
@@ -40,16 +43,34 @@ class BrewDetailScreen extends ConsumerWidget {
 }
 
 class _Frame extends StatelessWidget {
-  const _Frame({required this.child, this.actions});
+  const _Frame({required this.child, this.method, this.actions});
 
   final Widget child;
+
+  /// The brew's method, shown as the title; null until the brew is known.
+  final BrewMethod? method;
   final List<Widget>? actions;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Espresso'), actions: actions),
-    body: child,
-  );
+  Widget build(BuildContext context) {
+    final method = this.method;
+    return Scaffold(
+      appBar: AppBar(
+        title: method == null
+            ? const Text('Brew')
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(method.icon, key: const Key('method-icon')),
+                  const SizedBox(width: 8),
+                  Text(method.label),
+                ],
+              ),
+        actions: actions,
+      ),
+      body: child,
+    );
+  }
 }
 
 class _Detail extends ConsumerWidget {
@@ -87,6 +108,7 @@ class _Detail extends ConsumerWidget {
     );
     final ratio = brew.ratioLabel;
     final espresso = brew.espresso;
+    final pourOver = brew.pourOver;
     final beanName = ref.watch(beanNamesProvider)[brew.beanId];
     final bags = ref.watch(bagsProvider).value ?? const <Bag>[];
     final bagLines = _bagLines(brew, bags);
@@ -101,9 +123,12 @@ class _Detail extends ConsumerWidget {
             for (final s in ref.read(brewsProvider).value ?? const [])
               if (s.beanId == beanId) s,
           ]);
-    final showHint = hint != null && hint.forBrewId == brew.id;
+    // The hints are written for espresso.
+    final showHint =
+        espresso != null && hint != null && hint.forBrewId == brew.id;
 
     return _Frame(
+      method: brew.method,
       actions: [
         IconButton(
           key: const Key('repeat-button'),
@@ -143,9 +168,22 @@ class _Detail extends ConsumerWidget {
           _Row(label: 'Dose', value: '${formatNumber(brew.doseG)} g'),
           if (espresso != null)
             _Row(label: 'Yield', value: '${formatNumber(espresso.yieldG)} g'),
+          if (pourOver != null)
+            _Row(label: 'Water', value: '${formatNumber(pourOver.waterG)} g'),
           if (ratio != '-') _Row(label: 'Ratio', value: ratio),
           if (espresso?.shotTimeS != null)
             _Row(label: 'Time', value: '${espresso!.shotTimeS} s'),
+          if (pourOver?.totalTimeS != null)
+            _Row(label: 'Time', value: formatMinutes(pourOver!.totalTimeS!)),
+          if (pourOver?.bloomWaterG != null)
+            _Row(
+              label: 'Bloom',
+              value: '${formatNumber(pourOver!.bloomWaterG!)} g',
+            ),
+          if (pourOver?.bloomS != null)
+            _Row(label: 'Bloom time', value: '${pourOver!.bloomS} s'),
+          if (pourOver?.pours != null)
+            _Row(label: 'Pours', value: '${pourOver!.pours}'),
           if (brew.waterTempC != null)
             _Row(
               label: 'Temperature',

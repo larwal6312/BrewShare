@@ -3,8 +3,13 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/format/number_format.dart';
 import '../../../core/widgets/coffee_bean_icon.dart';
 import '../../brews/domain/brew.dart';
+import '../../brews/domain/brew_details.dart';
+import '../../brews/ui/brew_method_icon.dart';
 
-/// One shot in the diary list.
+/// One brew in the diary list.
+///
+/// Every card shows its method's icon, and its name (in the title when there
+/// is no bean), and the numbers in that method's terms.
 class BrewCard extends StatelessWidget {
   const BrewCard({required this.brew, this.beanName, this.onTap, super.key});
 
@@ -23,17 +28,24 @@ class BrewCard extends StatelessWidget {
       color: theme.colorScheme.onSurfaceVariant,
     );
 
-    final espresso = brew.espresso;
-    final numbers = [
-      '${formatNumber(brew.doseG)} g in',
-      if (espresso != null) '${formatNumber(espresso.yieldG)} g out',
-      if (espresso?.shotTimeS != null) '${espresso!.shotTimeS} s',
-    ].join(', ');
+    final numbers = switch (brew.details) {
+      EspressoDetails(:final yieldG, :final shotTimeS) => [
+        '${formatNumber(brew.doseG)} g in',
+        '${formatNumber(yieldG)} g out',
+        if (shotTimeS != null) '$shotTimeS s',
+      ],
+      PourOverDetails(:final waterG, :final totalTimeS) => [
+        '${formatNumber(brew.doseG)} g coffee',
+        '${formatNumber(waterG)} g water',
+        if (totalTimeS != null) formatMinutes(totalTimeS),
+      ],
+    }.join(', ');
+    final method = brew.method;
 
     final ratio = brew.ratioLabel;
     final details = [
-      // With a bean as the title, say what kind of drink it was here.
-      if (beanName != null) 'Espresso',
+      // With a bean as the title, say what kind of brew it was here.
+      if (beanName != null) method.label,
       if (ratio != '-') ratio,
       if (brew.taste != null) brew.taste!.label,
     ].join(' · ');
@@ -52,7 +64,7 @@ class BrewCard extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      beanName ?? 'Espresso',
+                      beanName ?? method.label,
                       style: theme.textTheme.titleSmall,
                     ),
                   ),
@@ -61,7 +73,19 @@ class BrewCard extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               Text(numbers, style: muted),
-              if (details.isNotEmpty) Text(details, style: muted),
+              Row(
+                children: [
+                  Icon(
+                    method.icon,
+                    key: const Key('method-icon'),
+                    size: 16,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 4),
+                  if (details.isNotEmpty)
+                    Expanded(child: Text(details, style: muted)),
+                ],
+              ),
             ],
           ),
         ),

@@ -13,3 +13,12 @@ String formatNumber(double value) {
 String formatInput(double value) => value == value.roundToDouble()
     ? value.toInt().toString()
     : value.toString();
+
+/// Formats whole seconds as minutes and seconds, for brews that take minutes.
+///
+/// `190` -> `3:10`, `45` -> `0:45`, `600` -> `10:00`.
+String formatMinutes(int seconds) {
+  final m = seconds ~/ 60;
+  final s = seconds % 60;
+  return '$m:${s.toString().padLeft(2, '0')}';
+}

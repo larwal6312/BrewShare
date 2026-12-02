@@ -251,6 +251,25 @@ void main() {
       );
     });
 
+    testWidgets('a pour-over page has none: hints are for espresso', (
+      tester,
+    ) async {
+      await _pumpApp(tester, [
+        Brew(
+          id: 'p',
+          brewedAt: DateTime(2026, 11, 3, 8),
+          doseG: 15,
+          details: const PourOverDetails(waterG: 250),
+          beanId: 'guji',
+          taste: Taste.sour,
+        ),
+      ]);
+
+      await openShot(tester, 0);
+
+      expect(_hint, findsNothing);
+    });
+
     testWidgets('an older shot of the same bean has none', (tester) async {
       await _pumpApp(tester, [
         _shot('b', 2, taste: Taste.bitter),
