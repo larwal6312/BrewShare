@@ -333,4 +333,44 @@ void main() {
       );
     });
   });
+
+  group('pour-overs are left out', () {
+    Brew pourOver(Taste? taste, {int day = 1, String? id}) => Brew(
+      id: id ?? 'p${++_n}',
+      brewedAt: DateTime(2026, 12, day, 9),
+      doseG: 15,
+      details: const PourOverDetails(waterG: 250),
+      taste: taste,
+    );
+
+    test('only pour-overs gives no hint', () {
+      expect(
+        dialInHint([pourOver(Taste.sour), pourOver(Taste.bitter)]),
+        isNull,
+      );
+    });
+
+    test('a newer pour-over does not hide the last shot\'s hint', () {
+      final hint = dialInHint([
+        shot(Taste.sour, id: 'shot', day: 1),
+        pourOver(Taste.bitter, day: 2),
+      ])!;
+
+      expect(hint.forBrewId, 'shot');
+      expect(hint.taste, Taste.sour);
+      expect(hint.message, 'Last shot was sour. Try a finer grind.');
+    });
+
+    test('a pour-over between two shots is not the previous shot', () {
+      // Sour, then a sour pour-over, then sour again with a finer grind: the
+      // grind change counts as tried against the first shot.
+      final hint = dialInHint([
+        shot(Taste.sour, day: 1, grind: '14'),
+        pourOver(Taste.sour, day: 2),
+        shot(Taste.sour, day: 3, grind: '13'),
+      ])!;
+
+      expect(hint.message, startsWith('Still sour. You already tried'));
+    });
+  });
 }

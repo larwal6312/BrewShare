@@ -48,6 +48,21 @@ void main() {
       expect(used, {'a': 35.5, 'b': 20});
     });
 
+    test('counts a pour-over\'s dose like a shot\'s', () {
+      final used = gramsUsedByBag([
+        _shot('1', bag: 'a', dose: 18),
+        Brew(
+          id: 'p',
+          brewedAt: DateTime(2026, 12, 1, 9),
+          doseG: 15,
+          details: const PourOverDetails(waterG: 250),
+          bagShares: const [BagShare(bagId: 'a', grams: 15)],
+        ),
+      ]);
+
+      expect(used, {'a': 33});
+    });
+
     test('ignores shots with no bag', () {
       final used = gramsUsedByBag([_shot('1'), _shot('2', bag: 'a')]);
 

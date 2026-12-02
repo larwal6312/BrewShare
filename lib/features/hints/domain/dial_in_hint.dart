@@ -1,4 +1,5 @@
 import '../../brews/domain/brew.dart';
+import '../../brews/domain/brew_method.dart';
 import '../../brews/domain/taste.dart';
 
 /// One thing to change on the next shot.
@@ -79,12 +80,18 @@ const hintLookback = 3;
 /// The hint for the next shot of a bean, from that bean's [shots] (any
 /// order), or null when none of them has a taste.
 ///
+/// Only espresso shots count: the rules are written for espresso, so other
+/// brews of the bean (pour-overs) are left out.
+///
 /// Balanced means keep it. Otherwise the usual fix is suggested, skipping
 /// changes already tried between the previous shot and the latest one when
 /// both tasted the same.
 DialInHint? dialInHint(List<Brew> shots) {
-  final tasted = shots.where((s) => s.taste != null).toList()
-    ..sort((a, b) => b.brewedAt.compareTo(a.brewedAt));
+  final tasted =
+      shots
+          .where((s) => s.method == BrewMethod.espresso && s.taste != null)
+          .toList()
+        ..sort((a, b) => b.brewedAt.compareTo(a.brewedAt));
   if (tasted.isEmpty) return null;
   final recent = tasted.take(hintLookback).toList();
   final latest = recent.first;

@@ -435,4 +435,143 @@ void main() {
       expect(_text(tester, 'notes-field'), 'Bright, sharp');
     });
   });
+
+  group('a pour-over', () {
+    final pourOver = Brew(
+      id: 'pour',
+      brewedAt: DateTime(2026, 11, 30, 9),
+      doseG: 15,
+      details: const PourOverDetails(
+        waterG: 250,
+        bloomWaterG: 45,
+        bloomS: 40,
+        pours: 3,
+        totalTimeS: 190,
+      ),
+      grindSetting: '24',
+      waterTempC: 94,
+      rating: 7,
+      taste: Taste.balanced,
+      notes: 'Floral',
+      beanId: 'kenya',
+    );
+
+    bool selected(WidgetTester tester, String method) =>
+        tester.widget<ChoiceChip>(find.byKey(Key('method-$method'))).selected;
+
+    testWidgets('Repeat last switches the Log tab to pour-over, filled in', (
+      tester,
+    ) async {
+      await _pumpApp(tester, shots: [_source, pourOver]);
+
+      await _repeatLast(tester);
+
+      expect(find.byType(BrewForm), findsOneWidget);
+      expect(selected(tester, 'pourOver'), isTrue);
+      expect(_text(tester, 'dose-field'), '15');
+      expect(_text(tester, 'water-field'), '250');
+      expect(_text(tester, 'bloom-water-field'), '45');
+      expect(_text(tester, 'bloom-time-field'), '40');
+      expect(_text(tester, 'pours-field'), '3');
+      expect(_text(tester, 'total-time-field'), '190');
+      expect(_text(tester, 'temp-field'), '94');
+      expect(_text(tester, 'grind-field'), '24');
+      expect(_text(tester, 'notes-field'), isEmpty, reason: 'how it tasted');
+      expect(find.text('Kenya AA'), findsOneWidget, reason: 'the bean');
+      expect(find.byKey(const Key('shot-timer')), findsNothing);
+    });
+
+    testWidgets('Repeat last on a newer shot goes back to espresso', (
+      tester,
+    ) async {
+      final newerShot = _source.copyWith(
+        id: 'newer',
+        brewedAt: DateTime(2026, 11, 30, 10),
+      );
+      await _pumpApp(tester, shots: [pourOver, newerShot]);
+
+      await _repeatLast(tester);
+
+      expect(selected(tester, 'espresso'), isTrue);
+      expect(_text(tester, 'yield-field'), '36.5');
+    });
+
+    testWidgets('repeating a shot clears pour-over values typed before', (
+      tester,
+    ) async {
+      await _pumpApp(tester);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(NavigationBar),
+          matching: find.text('Log'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('method-pourOver')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('water-field')), '400');
+
+      ProviderScope.containerOf(tester.element(find.byType(BrewForm)))
+          .read(repeatRequestProvider.notifier)
+          .request(_source);
+      await tester.pumpAndSettle();
+
+      expect(selected(tester, 'espresso'), isTrue);
+      await tester.tap(find.byKey(const Key('method-pourOver')));
+      await tester.pumpAndSettle();
+      expect(_text(tester, 'water-field'), isEmpty);
+    });
+
+    testWidgets('changed pour-over fields say what they were', (tester) async {
+      await _pumpApp(tester, shots: [pourOver]);
+      await _repeatLast(tester);
+      expect(find.textContaining('Was '), findsNothing, reason: 'nothing yet');
+
+      await tester.enterText(find.byKey(const Key('water-field')), '260');
+      await tester.enterText(find.byKey(const Key('bloom-water-field')), '50');
+      await tester.enterText(find.byKey(const Key('bloom-time-field')), '45');
+      await tester.enterText(find.byKey(const Key('pours-field')), '4');
+      await tester.enterText(find.byKey(const Key('total-time-field')), '200');
+      await tester.pump();
+
+      for (final was in ['Was 250', 'Was 45', 'Was 40', 'Was 3', 'Was 190']) {
+        expect(find.text(was), findsOneWidget, reason: was);
+      }
+    });
+
+    testWidgets('a cleared pour-over field says it was set', (tester) async {
+      await _pumpApp(tester, shots: [pourOver]);
+      await _repeatLast(tester);
+
+      await tester.enterText(find.byKey(const Key('pours-field')), '');
+      await tester.pump();
+
+      expect(find.text('Was 3'), findsOneWidget);
+    });
+
+    testWidgets('saving stores a pour-over that remembers its original', (
+      tester,
+    ) async {
+      final harness = await _pumpApp(tester, shots: [pourOver]);
+      await _repeatLast(tester);
+
+      await tester.enterText(find.byKey(const Key('water-field')), '260');
+      await _save(tester);
+
+      final saved = harness.brews.brews.firstWhere((b) => b.id != 'pour');
+      expect(saved.basedOnBrewId, 'pour');
+      expect(
+        saved.details,
+        const PourOverDetails(
+          waterG: 260,
+          bloomWaterG: 45,
+          bloomS: 40,
+          pours: 3,
+          totalTimeS: 190,
+        ),
+      );
+      expect(saved.beanId, 'kenya');
+      expect(saved.taste, isNull);
+    });
+  });
 }

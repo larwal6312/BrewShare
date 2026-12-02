@@ -113,6 +113,31 @@ void main() {
       expect(_hint, findsOneWidget);
     });
 
+    testWidgets('a newer pour-over does not change the espresso hint', (
+      tester,
+    ) async {
+      await _pumpApp(tester, [
+        _shot('a', 1, taste: Taste.sour),
+        Brew(
+          id: 'p',
+          brewedAt: DateTime(2026, 11, 2, 9),
+          doseG: 15,
+          details: const PourOverDetails(waterG: 250),
+          beanId: 'guji',
+          taste: Taste.bitter,
+        ),
+      ]);
+      await _openTab(tester, 'Log');
+      // The newest brew is a pour-over, so the form opens on it.
+      await tester.tap(find.byKey(const Key('method-espresso')));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Last shot was sour. Try a finer grind.'),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('no hint when the last shots have no taste', (tester) async {
       await _pumpApp(tester, [_shot('a', 1)]);
 

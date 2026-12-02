@@ -154,8 +154,9 @@ class _BrewFormState extends ConsumerState<BrewForm> {
   void initState() {
     super.initState();
     // Keep the ratio preview and the "Was ..." notes in step with the fields.
-    for (final c in [_dose, _yield, _temp, _grind, _time, _water]) {
-      c.addListener(_refresh);
+    // Every field but notes, which has no ratio or "Was ..." to update.
+    for (final c in _controllers) {
+      if (c != _notes) c.addListener(_refresh);
     }
   }
 
@@ -204,22 +205,29 @@ class _BrewFormState extends ConsumerState<BrewForm> {
     if (widget.showTimer) ref.read(shotTimerProvider.notifier).reset();
   }
 
-  /// Fills the form in from [source], to make that shot again: its bean, dose,
-  /// yield, temperature, grind and time. How it turned out (taste, rating,
-  /// notes) is left blank, since that is what the new shot will tell you.
+  /// Fills the form in from [source], to make that brew again: its method,
+  /// bean, dose, temperature, grind and the method's own values. How it turned
+  /// out (taste, rating, notes) is left blank, since that is what the new brew
+  /// will tell you. The other method's fields are cleared.
   void _applyRepeat(Brew source) {
     final beans = ref.read(beansProvider).value ?? const <Bean>[];
+    String number(double? v) => v == null ? '' : formatInput(v);
     _formKey.currentState?.reset();
     _dose.text = formatInput(source.doseG);
     final espresso = source.espresso;
-    _yield.text = espresso == null ? '' : formatInput(espresso.yieldG);
-    _temp.text = source.waterTempC == null
-        ? ''
-        : formatInput(source.waterTempC!);
-    _grind.text = source.grindSetting ?? '';
+    _yield.text = number(espresso?.yieldG);
     _time.text = espresso?.shotTimeS?.toString() ?? '';
+    final pourOver = source.pourOver;
+    _water.text = number(pourOver?.waterG);
+    _bloomWater.text = number(pourOver?.bloomWaterG);
+    _bloomTime.text = pourOver?.bloomS?.toString() ?? '';
+    _pours.text = pourOver?.pours?.toString() ?? '';
+    _totalTime.text = pourOver?.totalTimeS?.toString() ?? '';
+    _temp.text = number(source.waterTempC);
+    _grind.text = source.grindSetting ?? '';
     _notes.clear();
     setState(() {
+      _chosenMethod = source.method;
       _taste = null;
       _flavors = {};
       _rating = null;
@@ -232,13 +240,15 @@ class _BrewFormState extends ConsumerState<BrewForm> {
     });
   }
 
-  /// What changed from the repeated shot, as the text to show under each field
+  /// What changed from the repeated brew, as the text to show under each field
   /// ("Was 14"). Empty when this isn't a repeat or nothing has changed.
   Map<String, String> _changes(List<Bean> beans, String? beanId) {
     final base = _basedOn;
     if (base == null) return const {};
     String was(Object? v) => v == null ? 'not set' : '$v';
+    String wasNumber(double? v) => was(v == null ? null : formatInput(v));
     final baseEspresso = base.espresso;
+    final basePourOver = base.pourOver;
     final baseBean = beans.where((b) => b.id == base.beanId).firstOrNull;
     final shownBean = beans.where((b) => b.id == beanId).firstOrNull;
     return {
@@ -256,6 +266,16 @@ class _BrewFormState extends ConsumerState<BrewForm> {
         'grind': was(base.grindSetting),
       if (parseWholeNumber(_time.text) != baseEspresso?.shotTimeS)
         'time': was(baseEspresso?.shotTimeS),
+      if (parseDecimal(_water.text) != basePourOver?.waterG)
+        'water': wasNumber(basePourOver?.waterG),
+      if (parseWholeNumber(_totalTime.text) != basePourOver?.totalTimeS)
+        'totalTime': was(basePourOver?.totalTimeS),
+      if (parseDecimal(_bloomWater.text) != basePourOver?.bloomWaterG)
+        'bloomWater': wasNumber(basePourOver?.bloomWaterG),
+      if (parseWholeNumber(_bloomTime.text) != basePourOver?.bloomS)
+        'bloomTime': was(basePourOver?.bloomS),
+      if (parseWholeNumber(_pours.text) != basePourOver?.pours)
+        'pours': was(basePourOver?.pours),
       if (baseBean?.id != shownBean?.id) 'bean': baseBean?.name ?? 'None',
     };
   }
@@ -611,6 +631,7 @@ class _BrewFormState extends ConsumerState<BrewForm> {
             suffix: 'g',
             hint: '250',
             validator: validateWater,
+            was: changes['water'],
           ),
           _ratioBox(theme, BrewMethod.pourOver),
         ]),
@@ -624,6 +645,7 @@ class _BrewFormState extends ConsumerState<BrewForm> {
             label: 'Time',
             hint: '180',
             validator: validateTotalTime,
+            was: changes['totalTime'],
           ),
         ]),
         const SizedBox(height: 16),
@@ -635,6 +657,7 @@ class _BrewFormState extends ConsumerState<BrewForm> {
             suffix: 'g',
             hint: '45',
             validator: validateBloomWater,
+            was: changes['bloomWater'],
           ),
           _secondsField(
             key: const Key('bloom-time-field'),
@@ -642,14 +665,18 @@ class _BrewFormState extends ConsumerState<BrewForm> {
             label: 'Bloom time',
             hint: '40',
             validator: validateBloomTime,
+            was: changes['bloomTime'],
           ),
           TextFormField(
             key: const Key('pours-field'),
             controller: _pours,
-            decoration: const InputDecoration(
-              labelText: 'Pours',
-              hintText: '3',
-              border: OutlineInputBorder(),
+            decoration: _marked(
+              const InputDecoration(
+                labelText: 'Pours',
+                hintText: '3',
+                border: OutlineInputBorder(),
+              ),
+              changes['pours'],
             ),
             keyboardType: TextInputType.number,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],

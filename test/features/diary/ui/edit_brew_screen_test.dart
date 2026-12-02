@@ -33,6 +33,7 @@ Future<void> _open(
   WidgetTester tester,
   FakeBrewRepository repo, {
   FakeBeanRepository? beans,
+  Brew? brew,
 }) async {
   tester.view.physicalSize = const Size(1000, 2400);
   tester.view.devicePixelRatio = 1;
@@ -51,7 +52,7 @@ Future<void> _open(
               child: TextButton(
                 onPressed: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (_) => EditBrewScreen(brew: _stored),
+                    builder: (_) => EditBrewScreen(brew: brew ?? _stored),
                   ),
                 ),
                 child: const Text('open'),
@@ -142,5 +143,47 @@ void main() {
     expect(find.byType(EditBrewScreen), findsOneWidget);
     expect(find.text('Could not save the brew. Try again.'), findsOneWidget);
     expect(_text(tester, 'dose-field'), '19');
+  });
+
+  group('a pour-over', () {
+    final pourOver = Brew(
+      id: 'p',
+      brewedAt: DateTime(2026, 11, 21, 8),
+      doseG: 15,
+      details: const PourOverDetails(waterG: 250, pours: 3, totalTimeS: 190),
+      notes: 'Bright',
+    );
+
+    testWidgets('opens on pour-over with its values', (tester) async {
+      await _open(tester, FakeBrewRepository([pourOver]), brew: pourOver);
+
+      expect(
+        tester
+            .widget<ChoiceChip>(find.byKey(const Key('method-pourOver')))
+            .selected,
+        isTrue,
+      );
+      expect(_text(tester, 'water-field'), '250');
+      expect(_text(tester, 'pours-field'), '3');
+      expect(_text(tester, 'total-time-field'), '190');
+      expect(find.byKey(const Key('yield-field')), findsNothing);
+    });
+
+    testWidgets('saves changes and stays a pour-over', (tester) async {
+      final repo = FakeBrewRepository([pourOver]);
+      await _open(tester, repo, brew: pourOver);
+
+      await tester.enterText(find.byKey(const Key('water-field')), '300');
+      await tester.enterText(find.byKey(const Key('pours-field')), '');
+      await tester.tap(find.byKey(const Key('save-button')));
+      await tester.pumpAndSettle();
+
+      final b = repo.brews.single;
+      expect(b.id, 'p');
+      expect(b.brewedAt, DateTime(2026, 11, 21, 8));
+      expect(b.details, const PourOverDetails(waterG: 300, totalTimeS: 190));
+      expect(b.notes, 'Bright');
+      expect(find.byType(EditBrewScreen), findsNothing);
+    });
   });
 }
