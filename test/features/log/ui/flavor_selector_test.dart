@@ -1,0 +1,126 @@
+import 'package:brewshare/features/brews/domain/flavor_tag.dart';
+import 'package:brewshare/features/log/ui/flavor_selector.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+Future<List<Set<FlavorTag>>> _pump(
+  WidgetTester tester, {
+  Set<FlavorTag> initial = const {},
+}) async {
+  tester.view.physicalSize = const Size(1000, 2400);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final changes = <Set<FlavorTag>>[];
+  var value = initial;
+  await tester.pumpWidget(
+    MaterialApp(
+      home: Scaffold(
+        body: StatefulBuilder(
+          builder: (context, setState) => SingleChildScrollView(
+            child: FlavorSelector(
+              value: value,
+              onChanged: (v) {
+                changes.add(v);
+                setState(() => value = v);
+              },
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  return changes;
+}
+
+Future<void> _open(WidgetTester tester) async {
+  await tester.tap(find.byKey(const Key('flavors-tile')));
+  await tester.pumpAndSettle();
+}
+
+bool _selected(WidgetTester tester, FlavorTag tag) =>
+    tester.widget<FilterChip>(find.byKey(Key('flavor-${tag.name}'))).selected;
+
+void main() {
+  testWidgets('starts closed with "Optional"', (tester) async {
+    await _pump(tester);
+
+    expect(find.text('Flavors'), findsOneWidget);
+    expect(find.text('Optional'), findsOneWidget);
+    expect(find.byType(FilterChip), findsNothing);
+  });
+
+  testWidgets('opening shows every tag, under its group heading', (
+    tester,
+  ) async {
+    await _pump(tester);
+
+    await _open(tester);
+
+    expect(find.byType(FilterChip), findsNWidgets(FlavorTag.values.length));
+    for (final g in FlavorGroup.values) {
+      expect(find.text(g.label), findsWidgets, reason: g.label);
+    }
+    expect(find.text('Stone fruit'), findsOneWidget);
+  });
+
+  testWidgets('tapping a chip selects it, tapping again removes it', (
+    tester,
+  ) async {
+    final changes = await _pump(tester);
+    await _open(tester);
+
+    await tester.tap(find.byKey(const Key('flavor-citrus')));
+    await tester.pump();
+    expect(_selected(tester, FlavorTag.citrus), isTrue);
+    expect(changes.last, {FlavorTag.citrus});
+
+    await tester.tap(find.byKey(const Key('flavor-citrus')));
+    await tester.pump();
+    expect(_selected(tester, FlavorTag.citrus), isFalse);
+    expect(changes.last, isEmpty);
+  });
+
+  testWidgets('several tags can be chosen, across groups', (tester) async {
+    final changes = await _pump(tester);
+    await _open(tester);
+
+    await tester.tap(find.byKey(const Key('flavor-citrus')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('flavor-honey')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('flavor-jasmine')));
+    await tester.pump();
+
+    expect(changes.last, {
+      FlavorTag.citrus,
+      FlavorTag.honey,
+      FlavorTag.jasmine,
+    });
+  });
+
+  testWidgets('the summary lists what is chosen, in list order', (
+    tester,
+  ) async {
+    await _pump(tester);
+    await _open(tester);
+
+    await tester.tap(find.byKey(const Key('flavor-honey')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('flavor-citrus')));
+    await tester.pump();
+
+    expect(find.text('Citrus, Honey'), findsOneWidget);
+    expect(find.text('Optional'), findsNothing);
+  });
+
+  testWidgets('starts open, with chips picked, when given a choice', (
+    tester,
+  ) async {
+    await _pump(tester, initial: {FlavorTag.berry});
+
+    expect(find.byType(FilterChip), findsNWidgets(FlavorTag.values.length));
+    expect(_selected(tester, FlavorTag.berry), isTrue);
+    expect(_selected(tester, FlavorTag.citrus), isFalse);
+    expect(find.text('Berry'), findsWidgets);
+  });
+}

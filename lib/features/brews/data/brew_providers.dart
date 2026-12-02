@@ -1,0 +1,38 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/clock/clock_provider.dart';
+import '../../../core/database/database_providers.dart';
+import '../domain/brew_cleanup.dart';
+import '../domain/brew_repository.dart';
+import '../domain/espresso_brew.dart';
+import 'drift_brew_repository.dart';
+
+/// The brew store. Tests override this with a fake.
+final brewRepositoryProvider = Provider<BrewRepository>(
+  (ref) => DriftBrewRepository(ref.watch(appDatabaseProvider)),
+);
+
+/// Live list of brews, newest first.
+final brewsProvider = StreamProvider<List<EspressoBrew>>(
+  (ref) => ref.watch(brewRepositoryProvider).watchAll(),
+);
+
+/// Live view of one brew by id; null when it doesn't exist or is deleted.
+final brewProvider = StreamProvider.autoDispose.family<EspressoBrew?, String>(
+  (ref, id) => ref.watch(brewRepositoryProvider).watchById(id),
+);
+
+/// Removes long-deleted brews. Runs once when first read, at app start.
+///
+/// A failure here must never affect the app, so errors are swallowed and
+/// count as "removed nothing". Returns how many brews were removed.
+final brewCleanupProvider = FutureProvider<int>((ref) async {
+  try {
+    return await purgeExpiredDeletions(
+      ref.watch(brewRepositoryProvider),
+      ref.read(nowProvider)(),
+    );
+  } catch (_) {
+    return 0;
+  }
+});

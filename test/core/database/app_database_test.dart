@@ -1,0 +1,691 @@
+import 'package:brewshare/core/database/app_database.dart';
+import 'package:brewshare/features/beans/domain/bean.dart';
+import 'package:brewshare/features/brews/data/drift_brew_repository.dart';
+import 'package:brewshare/features/brews/domain/bag_share.dart';
+import 'package:brewshare/features/brews/domain/espresso_brew.dart';
+import 'package:brewshare/features/brews/domain/flavor_tag.dart';
+import 'package:drift/drift.dart' show Value;
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sqlite3/sqlite3.dart';
+
+/// The brews table exactly as version 1 of the app created it.
+const _v1BrewsTable =
+    'CREATE TABLE "brews" ("id" TEXT NOT NULL, "brewed_at" INTEGER NOT NULL, '
+    '"dose_g" REAL NOT NULL, "yield_g" REAL NOT NULL, "shot_time_s" INTEGER NULL, '
+    '"grind_setting" TEXT NULL, "water_temp_c" REAL NULL, "pressure_bar" REAL NULL, '
+    '"preinfusion_s" INTEGER NULL, "rating" REAL NULL, "taste" TEXT NULL, '
+    '"notes" TEXT NULL, "created_at" INTEGER NOT NULL, "updated_at" INTEGER NOT NULL, '
+    '"deleted_at" INTEGER NULL, PRIMARY KEY ("id"))';
+
+/// The beans table exactly as versions 2 and 3 of the app created it: the
+/// roast date and size lived on the bean itself.
+const _v2BeansTable =
+    'CREATE TABLE "beans" ("id" TEXT NOT NULL, "name" TEXT NOT NULL, '
+    '"roaster" TEXT NULL, "origin" TEXT NULL, "roast_level" TEXT NULL, '
+    '"roast_date" INTEGER NULL, "amount_g" REAL NULL, "remaining_g" REAL NULL, '
+    '"created_at" INTEGER NOT NULL, "updated_at" INTEGER NOT NULL, '
+    '"deleted_at" INTEGER NULL, PRIMARY KEY ("id"))';
+
+/// Beans and bags exactly as version 4 of the app created them.
+const _v4BeansTable =
+    'CREATE TABLE "beans" ("id" TEXT NOT NULL, "name" TEXT NOT NULL, '
+    '"roaster" TEXT NULL, "origin" TEXT NULL, "roast_level" TEXT NULL, '
+    '"created_at" INTEGER NOT NULL, "updated_at" INTEGER NOT NULL, '
+    '"deleted_at" INTEGER NULL, PRIMARY KEY ("id"))';
+const _v4BagsTable =
+    'CREATE TABLE "bags" ("id" TEXT NOT NULL, "bean_id" TEXT NOT NULL, '
+    '"roast_date" INTEGER NULL, "size_g" REAL NULL, "created_at" INTEGER NOT NULL, '
+    '"updated_at" INTEGER NOT NULL, "deleted_at" INTEGER NULL, PRIMARY KEY ("id"))';
+
+/// The brews table exactly as version 5 of the app created it.
+const _v5BrewsTable =
+    'CREATE TABLE "brews" ("id" TEXT NOT NULL, "brewed_at" INTEGER NOT NULL, '
+    '"dose_g" REAL NOT NULL, "yield_g" REAL NOT NULL, "shot_time_s" INTEGER NULL, '
+    '"grind_setting" TEXT NULL, "water_temp_c" REAL NULL, "pressure_bar" REAL NULL, '
+    '"preinfusion_s" INTEGER NULL, "rating" REAL NULL, "taste" TEXT NULL, '
+    '"notes" TEXT NULL, "bean_id" TEXT NULL, '
+    '"bag_shares" TEXT NOT NULL DEFAULT \'[]\', "created_at" INTEGER NOT NULL, '
+    '"updated_at" INTEGER NOT NULL, "deleted_at" INTEGER NULL, PRIMARY KEY ("id"))';
+
+/// The brews table exactly as version 6 of the app created it.
+final _v6BrewsTable = _v5BrewsTable.replaceFirst(
+  '"updated_at" INTEGER NOT NULL, "deleted_at" INTEGER NULL, PRIMARY KEY ("id"))',
+  '"based_on_brew_id" TEXT NULL, "updated_at" INTEGER NOT NULL, '
+      '"deleted_at" INTEGER NULL, PRIMARY KEY ("id"))',
+);
+
+final _uuid = RegExp(
+  r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$',
+);
+
+List<String> _columns(Database raw, String table) => [
+  for (final row in raw.select('PRAGMA table_info($table)'))
+    row['name'] as String,
+];
+
+int _version(Database raw) =>
+    raw.select('PRAGMA user_version').single.values.single! as int;
+
+void main() {
+  group('a new install', () {
+    late AppDatabase db;
+
+    setUp(() => db = AppDatabase(NativeDatabase.memory()));
+    tearDown(() => db.close());
+
+    test('schema version is 7', () {
+      expect(db.schemaVersion, 7);
+    });
+
+    test('starts with empty brews, beans and bags tables', () async {
+      expect(await db.select(db.brews).get(), isEmpty);
+      expect(await db.select(db.beans).get(), isEmpty);
+      expect(await db.select(db.bags).get(), isEmpty);
+    });
+  });
+
+  group('upgrading from version 1', () {
+    late Database raw;
+    late AppDatabase db;
+
+    setUp(() {
+      raw = sqlite3.openInMemory()
+        ..execute(_v1BrewsTable)
+        ..execute(
+          "INSERT INTO brews (id, brewed_at, dose_g, yield_g, shot_time_s, "
+          "grind_setting, rating, taste, notes, created_at, updated_at) "
+          "VALUES ('old-shot', 1796000000, 18.0, 36.0, 28, '14', 8.5, "
+          "'balanced', 'Great crema', 1796000000, 1796000000)",
+        )
+        ..execute('PRAGMA user_version = 1');
+      db = AppDatabase(NativeDatabase.opened(raw));
+    });
+    tearDown(() => db.close());
+
+    test('keeps every existing shot untouched', () async {
+      final rows = await db.select(db.brews).get();
+
+      expect(rows, hasLength(1));
+      expect(rows.single.id, 'old-shot');
+      expect(rows.single.doseG, 18);
+      expect(rows.single.yieldG, 36);
+      expect(rows.single.shotTimeS, 28);
+      expect(rows.single.grindSetting, '14');
+      expect(rows.single.rating, 8.5);
+      expect(rows.single.notes, 'Great crema');
+      expect(rows.single.beanId, isNull);
+      expect(rows.single.bagShares, isEmpty);
+    });
+
+    test('adds empty beans and bags tables that work', () async {
+      expect(await db.select(db.beans).get(), isEmpty);
+      expect(await db.select(db.bags).get(), isEmpty);
+
+      await db
+          .into(db.beans)
+          .insert(
+            BeansCompanion.insert(
+              id: 'b1',
+              name: 'Guji',
+              roastLevel: const Value(RoastLevel.light),
+              createdAt: DateTime(2026, 12, 1),
+              updatedAt: DateTime(2026, 12, 1),
+            ),
+          );
+      await db
+          .into(db.bags)
+          .insert(
+            BagsCompanion.insert(
+              id: 'g1',
+              beanId: 'b1',
+              sizeG: const Value(250),
+              createdAt: DateTime(2026, 12, 1),
+              updatedAt: DateTime(2026, 12, 1),
+            ),
+          );
+
+      expect(
+        (await db.select(db.beans).getSingle()).roastLevel,
+        RoastLevel.light,
+      );
+      expect((await db.select(db.bags).getSingle()).sizeG, 250);
+    });
+
+    test('the new beans table has no roast date or size', () async {
+      await db.select(db.beans).get();
+
+      expect(_columns(raw, 'beans'), isNot(contains('roast_date')));
+      expect(_columns(raw, 'beans'), isNot(contains('amount_g')));
+    });
+
+    test('moves the stored version to 7', () async {
+      await db.select(db.brews).get();
+
+      expect(_version(raw), 7);
+    });
+  });
+
+  group('upgrading from version 2', () {
+    late Database raw;
+    late AppDatabase db;
+
+    setUp(() {
+      raw = sqlite3.openInMemory()
+        ..execute(_v1BrewsTable)
+        ..execute(_v2BeansTable)
+        ..execute(
+          "INSERT INTO brews (id, brewed_at, dose_g, yield_g, rating, notes, "
+          "created_at, updated_at) VALUES ('old-shot', 1796000000, 18.0, 36.0, "
+          "8.5, 'Great crema', 1796000000, 1796000000)",
+        )
+        ..execute(
+          "INSERT INTO beans (id, name, roaster, origin, roast_level, roast_date, "
+          "amount_g, remaining_g, created_at, updated_at) VALUES ('old-bean', "
+          "'Guji', 'Onyx', 'Ethiopia', 'light', 1795000000, 250.0, 250.0, "
+          "1796000000, 1796000001)",
+        )
+        ..execute('PRAGMA user_version = 2');
+      db = AppDatabase(NativeDatabase.opened(raw));
+    });
+    tearDown(() => db.close());
+
+    test('keeps existing shots, with no bean or bag', () async {
+      final row = await db.select(db.brews).getSingle();
+
+      expect(row.id, 'old-shot');
+      expect(row.doseG, 18);
+      expect(row.notes, 'Great crema');
+      expect(row.beanId, isNull);
+      expect(row.bagShares, isEmpty);
+    });
+
+    test(
+      'keeps the bean with its name, roaster, origin and roast level',
+      () async {
+        final bean = await db.select(db.beans).getSingle();
+
+        expect(bean.id, 'old-bean');
+        expect(bean.name, 'Guji');
+        expect(bean.roaster, 'Onyx');
+        expect(bean.origin, 'Ethiopia');
+        expect(bean.roastLevel, RoastLevel.light);
+        expect(bean.createdAt.millisecondsSinceEpoch, 1796000000 * 1000);
+      },
+    );
+
+    test('gives the bean one bag carrying its roast date and size', () async {
+      final bag = await db.select(db.bags).getSingle();
+
+      expect(bag.beanId, 'old-bean');
+      expect(bag.sizeG, 250);
+      expect(bag.roastDate!.millisecondsSinceEpoch, 1795000000 * 1000);
+      expect(bag.createdAt.millisecondsSinceEpoch, 1796000000 * 1000);
+      expect(bag.deletedAt, isNull);
+    });
+
+    test('the bag gets a proper random id', () async {
+      final bag = await db.select(db.bags).getSingle();
+
+      expect(bag.id, matches(_uuid));
+      expect(bag.id, isNot('old-bean'));
+    });
+
+    test(
+      'drops the roast date, size and stored remaining from beans',
+      () async {
+        await db.select(db.beans).get();
+
+        expect(
+          _columns(raw, 'beans'),
+          unorderedEquals([
+            'id',
+            'name',
+            'roaster',
+            'origin',
+            'roast_level',
+            'created_at',
+            'updated_at',
+            'deleted_at',
+          ]),
+        );
+      },
+    );
+
+    test('moves the stored version to 7', () async {
+      await db.select(db.brews).get();
+
+      expect(_version(raw), 7);
+    });
+  });
+
+  group('upgrading from version 3', () {
+    late Database raw;
+    late AppDatabase db;
+
+    setUp(() {
+      raw = sqlite3.openInMemory()
+        ..execute(_v1BrewsTable)
+        ..execute('ALTER TABLE brews ADD COLUMN bean_id TEXT NULL')
+        ..execute(_v2BeansTable);
+      for (final shot in [
+        ('shot-a', 'bean-a'),
+        ('shot-a2', 'bean-a'),
+        ('shot-deleted-bean', 'bean-deleted'),
+        ('shot-orphan', 'bean-gone'),
+      ]) {
+        raw.execute(
+          "INSERT INTO brews (id, brewed_at, dose_g, yield_g, bean_id, created_at, "
+          "updated_at) VALUES ('${shot.$1}', 1796000000, 18.0, 36.0, '${shot.$2}', "
+          "1796000000, 1796000000)",
+        );
+      }
+      raw
+        ..execute(
+          "INSERT INTO brews (id, brewed_at, dose_g, yield_g, created_at, updated_at) "
+          "VALUES ('shot-no-bean', 1796000000, 18.0, 36.0, 1796000000, 1796000000)",
+        )
+        ..execute(
+          "INSERT INTO beans (id, name, roast_date, amount_g, remaining_g, "
+          "created_at, updated_at) VALUES ('bean-a', 'Guji', 1795000000, 250.0, "
+          "250.0, 1796000000, 1796000000)",
+        )
+        ..execute(
+          "INSERT INTO beans (id, name, amount_g, created_at, updated_at, "
+          "deleted_at) VALUES ('bean-deleted', 'Old Bean', 340.0, 1796000000, "
+          "1796000500, 1796000500)",
+        )
+        ..execute('PRAGMA user_version = 3');
+      db = AppDatabase(
+        NativeDatabase.opened(raw, closeUnderlyingOnClose: false),
+      );
+    });
+    tearDown(() async {
+      await db.close();
+      raw.close();
+    });
+
+    Future<Map<String, List<BagShare>>> sharesOfEachShot() async => {
+      for (final row in await db.select(db.brews).get()) row.id: row.bagShares,
+    };
+
+    test('every bean gets exactly one bag, deleted ones included', () async {
+      final bags = await db.select(db.bags).get();
+
+      expect(
+        bags.map((b) => b.beanId),
+        unorderedEquals(['bean-a', 'bean-deleted']),
+      );
+    });
+
+    test('a bag carries its bean\'s roast date, size and deletion', () async {
+      final bags = {
+        for (final b in await db.select(db.bags).get()) b.beanId: b,
+      };
+
+      expect(bags['bean-a']!.sizeG, 250);
+      expect(
+        bags['bean-a']!.roastDate!.millisecondsSinceEpoch,
+        1795000000 * 1000,
+      );
+      expect(bags['bean-a']!.deletedAt, isNull);
+      expect(bags['bean-deleted']!.sizeG, 340);
+      expect(bags['bean-deleted']!.roastDate, isNull);
+      expect(
+        bags['bean-deleted']!.deletedAt!.millisecondsSinceEpoch,
+        1796000500 * 1000,
+      );
+    });
+
+    test('every bag gets its own proper id', () async {
+      final ids = (await db.select(db.bags).get()).map((b) => b.id).toList();
+
+      expect(ids, everyElement(matches(_uuid)));
+      expect(ids.toSet(), hasLength(ids.length));
+    });
+
+    test(
+      'shots on a bean now take their whole dose from that bean\'s bag',
+      () async {
+        final bags = {
+          for (final b in await db.select(db.bags).get()) b.beanId: b.id,
+        };
+        final shots = await sharesOfEachShot();
+
+        expect(shots['shot-a'], [BagShare(bagId: bags['bean-a']!, grams: 18)]);
+        expect(shots['shot-a2'], [BagShare(bagId: bags['bean-a']!, grams: 18)]);
+        expect(shots['shot-deleted-bean'], [
+          BagShare(bagId: bags['bean-deleted']!, grams: 18),
+        ]);
+      },
+    );
+
+    test(
+      'a shot whose bean no longer exists, or that has none, has no shares',
+      () async {
+        final shots = await sharesOfEachShot();
+
+        expect(shots['shot-orphan'], isEmpty);
+        expect(shots['shot-no-bean'], isEmpty);
+      },
+    );
+
+    test('shots keep their bean link', () async {
+      final beans = {
+        for (final r in await db.select(db.brews).get()) r.id: r.beanId,
+      };
+
+      expect(beans['shot-a'], 'bean-a');
+      expect(beans['shot-orphan'], 'bean-gone');
+      expect(beans['shot-no-bean'], isNull);
+    });
+
+    test(
+      'keeps both beans, with the deletion time of the deleted one',
+      () async {
+        final beans = {
+          for (final b in await db.select(db.beans).get()) b.id: b,
+        };
+
+        expect(beans['bean-a']!.name, 'Guji');
+        expect(beans['bean-deleted']!.name, 'Old Bean');
+        expect(
+          beans['bean-deleted']!.deletedAt!.millisecondsSinceEpoch,
+          1796000500 * 1000,
+        );
+      },
+    );
+
+    test(
+      'the new beans table has no roast date, size or stored remaining',
+      () async {
+        await db.select(db.beans).get();
+
+        expect(_columns(raw, 'beans'), isNot(contains('roast_date')));
+        expect(_columns(raw, 'beans'), isNot(contains('amount_g')));
+        expect(_columns(raw, 'beans'), isNot(contains('remaining_g')));
+      },
+    );
+
+    test('moves the stored version to 7', () async {
+      await db.select(db.brews).get();
+
+      expect(_version(raw), 7);
+    });
+
+    test('can be opened again without redoing the upgrade', () async {
+      final firstBags = (await db.select(db.bags).get())
+          .map((b) => b.id)
+          .toSet();
+      await db.close();
+
+      final again = AppDatabase(
+        NativeDatabase.opened(raw, closeUnderlyingOnClose: false),
+      );
+      addTearDown(again.close);
+
+      expect(
+        (await again.select(again.bags).get()).map((b) => b.id).toSet(),
+        firstBags,
+      );
+    });
+  });
+
+  group('upgrading from version 4', () {
+    late Database raw;
+    late AppDatabase db;
+
+    setUp(() {
+      raw = sqlite3.openInMemory()
+        ..execute(_v1BrewsTable)
+        ..execute('ALTER TABLE brews ADD COLUMN bean_id TEXT NULL')
+        ..execute('ALTER TABLE brews ADD COLUMN bag_id TEXT NULL')
+        ..execute(_v4BeansTable)
+        ..execute(_v4BagsTable)
+        ..execute(
+          "INSERT INTO beans (id, name, created_at, updated_at) "
+          "VALUES ('bean-a', 'Guji', 1796000000, 1796000000)",
+        )
+        ..execute(
+          "INSERT INTO bags (id, bean_id, size_g, created_at, updated_at) "
+          "VALUES ('bag-1', 'bean-a', 250.0, 1796000000, 1796000000)",
+        )
+        ..execute(
+          "INSERT INTO brews (id, brewed_at, dose_g, yield_g, rating, notes, "
+          "bean_id, bag_id, created_at, updated_at) VALUES "
+          "('shot-1', 1796000100, 18.0, 36.0, 8.5, 'Great crema', 'bean-a', 'bag-1', 1796000100, 1796000100), "
+          "('shot-2', 1796000200, 17.5, 36.0, NULL, NULL, 'bean-a', 'bag-1', 1796000200, 1796000200), "
+          "('shot-no-bag', 1796000300, 18.0, 36.0, NULL, NULL, 'bean-a', NULL, 1796000300, 1796000300), "
+          "('shot-no-bean', 1796000400, 18.0, 36.0, NULL, NULL, NULL, NULL, 1796000400, 1796000400)",
+        )
+        ..execute('PRAGMA user_version = 4');
+      db = AppDatabase(NativeDatabase.opened(raw));
+    });
+    tearDown(() => db.close());
+
+    Future<Map<String, List<BagShare>>> shares() async => {
+      for (final row in await db.select(db.brews).get()) row.id: row.bagShares,
+    };
+
+    test('a shot on a bag takes its whole dose from that bag', () async {
+      final s = await shares();
+
+      expect(s['shot-1'], const [BagShare(bagId: 'bag-1', grams: 18)]);
+      expect(s['shot-2'], const [BagShare(bagId: 'bag-1', grams: 17.5)]);
+    });
+
+    test('a shot with no bag, or no bean, has no shares', () async {
+      final s = await shares();
+
+      expect(s['shot-no-bag'], isEmpty);
+      expect(s['shot-no-bean'], isEmpty);
+    });
+
+    test('the amount used from the bag is unchanged: 35.5 g', () async {
+      final shots = await DriftBrewRepository(db).watchAll().first;
+      final used = shots
+          .expand((b) => b.bagShares)
+          .where((s) => s.bagId == 'bag-1')
+          .fold<double>(0, (sum, s) => sum + s.grams);
+
+      expect(used, 35.5);
+    });
+
+    test('keeps every other value of every shot', () async {
+      final shot = (await db.select(db.brews).get()).firstWhere(
+        (r) => r.id == 'shot-1',
+      );
+
+      expect(shot.doseG, 18);
+      expect(shot.yieldG, 36);
+      expect(shot.rating, 8.5);
+      expect(shot.notes, 'Great crema');
+      expect(shot.beanId, 'bean-a');
+      expect(await db.select(db.brews).get(), hasLength(4));
+    });
+
+    test(
+      'drops the old single-bag column and adds the shares column',
+      () async {
+        await db.select(db.brews).get();
+
+        expect(_columns(raw, 'brews'), isNot(contains('bag_id')));
+        expect(_columns(raw, 'brews'), contains('bag_shares'));
+      },
+    );
+
+    test('keeps the bean and bag untouched', () async {
+      expect((await db.select(db.beans).getSingle()).name, 'Guji');
+      final bag = await db.select(db.bags).getSingle();
+      expect(bag.id, 'bag-1');
+      expect(bag.sizeG, 250);
+    });
+
+    test('moves the stored version to 7', () async {
+      await db.select(db.brews).get();
+
+      expect(_version(raw), 7);
+    });
+
+    test('new shots can be saved with several shares', () async {
+      await DriftBrewRepository(db).add(
+        EspressoBrew(
+          id: 'split',
+          brewedAt: DateTime(2026, 12, 1, 8),
+          doseG: 18,
+          yieldG: 36,
+          bagShares: const [
+            BagShare(bagId: 'bag-1', grams: 10),
+            BagShare(bagId: 'bag-2', grams: 8),
+          ],
+        ),
+      );
+
+      final saved = (await db.select(db.brews).get()).firstWhere(
+        (r) => r.id == 'split',
+      );
+      expect(saved.bagShares, const [
+        BagShare(bagId: 'bag-1', grams: 10),
+        BagShare(bagId: 'bag-2', grams: 8),
+      ]);
+    });
+  });
+
+  group('upgrading from version 5', () {
+    late Database raw;
+    late AppDatabase db;
+
+    setUp(() {
+      raw = sqlite3.openInMemory()
+        ..execute(_v5BrewsTable)
+        ..execute(_v4BeansTable)
+        ..execute(_v4BagsTable)
+        ..execute(
+          "INSERT INTO brews (id, brewed_at, dose_g, yield_g, rating, notes, "
+          "bean_id, bag_shares, created_at, updated_at) VALUES "
+          "('shot-1', 1796000100, 18.0, 36.0, 8.5, 'Great crema', 'bean-a', "
+          "'[{\"bagId\":\"bag-1\",\"grams\":18.0}]', 1796000100, 1796000100), "
+          "('shot-2', 1796000200, 18.0, 36.0, NULL, NULL, NULL, '[]', 1796000200, 1796000200)",
+        )
+        ..execute('PRAGMA user_version = 5');
+      db = AppDatabase(NativeDatabase.opened(raw));
+    });
+    tearDown(() => db.close());
+
+    test('existing shots are not a repeat of anything', () async {
+      final shots = await DriftBrewRepository(db).getAll();
+
+      expect(shots, hasLength(2));
+      expect(shots.map((s) => s.basedOnBrewId), everyElement(isNull));
+    });
+
+    test('keeps every other value of every shot', () async {
+      final shot = (await DriftBrewRepository(
+        db,
+      ).getAll()).firstWhere((s) => s.id == 'shot-1');
+
+      expect(shot.doseG, 18);
+      expect(shot.rating, 8.5);
+      expect(shot.notes, 'Great crema');
+      expect(shot.beanId, 'bean-a');
+      expect(shot.bagShares, const [BagShare(bagId: 'bag-1', grams: 18)]);
+    });
+
+    test('adds the column', () async {
+      await db.select(db.brews).get();
+
+      expect(_columns(raw, 'brews'), contains('based_on_brew_id'));
+      expect(_columns(raw, 'brews'), contains('flavors'));
+    });
+
+    test('a new shot can be saved as a repeat', () async {
+      final repo = DriftBrewRepository(db);
+
+      await repo.add(
+        EspressoBrew(
+          id: 'repeat',
+          brewedAt: DateTime(2026, 12, 2, 8),
+          doseG: 18,
+          yieldG: 36,
+          basedOnBrewId: 'shot-1',
+        ),
+      );
+
+      final saved = (await repo.getAll()).firstWhere((s) => s.id == 'repeat');
+      expect(saved.basedOnBrewId, 'shot-1');
+    });
+
+    test('moves the stored version to 7', () async {
+      await db.select(db.brews).get();
+
+      expect(_version(raw), 7);
+    });
+  });
+
+  group('upgrading from version 6', () {
+    late Database raw;
+    late AppDatabase db;
+
+    setUp(() {
+      expect(_v6BrewsTable, contains('based_on_brew_id'));
+      raw = sqlite3.openInMemory()
+        ..execute(_v6BrewsTable)
+        ..execute(_v4BeansTable)
+        ..execute(_v4BagsTable)
+        ..execute(
+          "INSERT INTO brews (id, brewed_at, dose_g, yield_g, rating, taste, "
+          "notes, bean_id, bag_shares, based_on_brew_id, created_at, updated_at) "
+          "VALUES ('shot-1', 1796000100, 18.0, 36.0, 8.5, 'sour', 'Bright', "
+          "'bean-a', '[]', 'shot-0', 1796000100, 1796000100)",
+        )
+        ..execute('PRAGMA user_version = 6');
+      db = AppDatabase(NativeDatabase.opened(raw));
+    });
+    tearDown(() => db.close());
+
+    test('existing shots have no flavors', () async {
+      final shots = await DriftBrewRepository(db).getAll();
+
+      expect(shots.single.flavors, isEmpty);
+    });
+
+    test('keeps every other value, including the repeat link', () async {
+      final shot = (await DriftBrewRepository(db).getAll()).single;
+
+      expect(shot.doseG, 18);
+      expect(shot.rating, 8.5);
+      expect(shot.notes, 'Bright');
+      expect(shot.beanId, 'bean-a');
+      expect(shot.basedOnBrewId, 'shot-0');
+    });
+
+    test('adds the column', () async {
+      await db.select(db.brews).get();
+
+      expect(_columns(raw, 'brews'), contains('flavors'));
+    });
+
+    test('a new shot can be saved with flavors', () async {
+      final repo = DriftBrewRepository(db);
+
+      await repo.add(
+        EspressoBrew(
+          id: 'new',
+          brewedAt: DateTime(2026, 12, 2, 8),
+          doseG: 18,
+          yieldG: 36,
+          flavors: const [FlavorTag.citrus],
+        ),
+      );
+
+      final saved = (await repo.getAll()).firstWhere((s) => s.id == 'new');
+      expect(saved.flavors, [FlavorTag.citrus]);
+    });
+
+    test('moves the stored version to 7', () async {
+      await db.select(db.brews).get();
+
+      expect(_version(raw), 7);
+    });
+  });
+}

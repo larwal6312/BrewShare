@@ -1,0 +1,146 @@
+import '../../../helpers/fake_bean_repository.dart';
+import 'package:brewshare/features/beans/data/bean_providers.dart';
+import 'package:brewshare/features/brews/data/brew_providers.dart';
+import 'package:brewshare/features/brews/domain/espresso_brew.dart';
+import 'package:brewshare/features/brews/domain/taste.dart';
+import 'package:brewshare/features/diary/ui/edit_brew_screen.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../../helpers/fake_brew_repository.dart';
+
+final _stored = EspressoBrew(
+  id: 'a',
+  brewedAt: DateTime(2026, 11, 20, 7, 15),
+  doseG: 18,
+  yieldG: 36,
+  shotTimeS: 28,
+  pressureBar: 9,
+  taste: Taste.sour,
+  rating: 6,
+  notes: 'Thin',
+);
+
+class _FailingUpdateRepository extends FakeBrewRepository {
+  _FailingUpdateRepository(super.initial);
+
+  @override
+  Future<void> update(EspressoBrew brew) => Future.error(StateError('disk'));
+}
+
+Future<void> _open(
+  WidgetTester tester,
+  FakeBrewRepository repo, {
+  FakeBeanRepository? beans,
+}) async {
+  tester.view.physicalSize = const Size(1000, 2400);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        brewRepositoryProvider.overrideWithValue(repo),
+        beanRepositoryProvider.overrideWithValue(beans ?? FakeBeanRepository()),
+      ],
+      child: MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: Center(
+              child: TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => EditBrewScreen(brew: _stored),
+                  ),
+                ),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.tap(find.text('open'));
+  await tester.pumpAndSettle();
+}
+
+String _text(WidgetTester tester, String key) =>
+    tester.widget<TextFormField>(find.byKey(Key(key))).controller!.text;
+
+void main() {
+  testWidgets('shows the form filled in with a Save changes button', (
+    tester,
+  ) async {
+    await _open(tester, FakeBrewRepository([_stored]));
+
+    expect(find.text('Edit brew'), findsOneWidget);
+    expect(find.text('Save changes'), findsOneWidget);
+    expect(_text(tester, 'dose-field'), '18');
+    expect(_text(tester, 'notes-field'), 'Thin');
+    expect(find.text('6 / 10'), findsOneWidget);
+  });
+
+  testWidgets('saves the changes, keeps the id and time, and closes', (
+    tester,
+  ) async {
+    final repo = FakeBrewRepository([_stored]);
+    await _open(tester, repo);
+
+    await tester.enterText(find.byKey(const Key('yield-field')), '40');
+    await tester.enterText(find.byKey(const Key('notes-field')), 'Better');
+    await tester.tap(find.text('Balanced'));
+    await tester.tap(find.byKey(const Key('save-button')));
+    await tester.pumpAndSettle();
+
+    final b = repo.brews.single;
+    expect(b.id, 'a');
+    expect(b.brewedAt, DateTime(2026, 11, 20, 7, 15));
+    expect(b.yieldG, 40);
+    expect(b.notes, 'Better');
+    expect(b.taste, Taste.balanced);
+    expect(
+      b.pressureBar,
+      9,
+      reason: 'values the form lacks fields for survive',
+    );
+    expect(find.byType(EditBrewScreen), findsNothing);
+  });
+
+  testWidgets('can clear the note', (tester) async {
+    final repo = FakeBrewRepository([_stored]);
+    await _open(tester, repo);
+
+    await tester.enterText(find.byKey(const Key('notes-field')), '');
+    await tester.tap(find.byKey(const Key('save-button')));
+    await tester.pumpAndSettle();
+
+    expect(repo.brews.single.notes, isNull);
+  });
+
+  testWidgets('invalid input blocks saving and stays open', (tester) async {
+    final repo = FakeBrewRepository([_stored]);
+    await _open(tester, repo);
+
+    await tester.enterText(find.byKey(const Key('dose-field')), '');
+    await tester.tap(find.byKey(const Key('save-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Required'), findsOneWidget);
+    expect(find.byType(EditBrewScreen), findsOneWidget);
+    expect(repo.brews.single.doseG, 18);
+  });
+
+  testWidgets('stays open with an error when saving fails', (tester) async {
+    await _open(tester, _FailingUpdateRepository([_stored]));
+
+    await tester.enterText(find.byKey(const Key('dose-field')), '19');
+    await tester.tap(find.byKey(const Key('save-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(EditBrewScreen), findsOneWidget);
+    expect(find.text('Could not save the shot. Try again.'), findsOneWidget);
+    expect(_text(tester, 'dose-field'), '19');
+  });
+}
