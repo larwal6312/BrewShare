@@ -144,4 +144,32 @@ void main() {
       expect(awake.calls, isEmpty);
     });
   });
+
+  group('pourOverTimerProvider', () {
+    test('is a separate stopwatch from the shot timer', () {
+      container.read(pourOverTimerProvider.notifier).start();
+      now = now.add(const Duration(seconds: 190));
+      container.read(pourOverTimerProvider.notifier).stop();
+
+      expect(
+        container.read(pourOverTimerProvider),
+        isA<ShotTimerState>().having(
+          (s) => s.elapsed,
+          'elapsed',
+          const Duration(seconds: 190),
+        ),
+      );
+      expect(state().isIdle, isTrue, reason: 'the shot timer is untouched');
+    });
+
+    test('resetting one leaves the other running', () {
+      timer().start();
+      container.read(pourOverTimerProvider.notifier).start();
+
+      container.read(pourOverTimerProvider.notifier).reset();
+
+      expect(state().isRunning, isTrue);
+      expect(container.read(pourOverTimerProvider).isIdle, isTrue);
+    });
+  });
 }

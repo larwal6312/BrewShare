@@ -1,11 +1,10 @@
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/clock/clock_provider.dart';
 import '../data/shot_timer.dart';
 import '../domain/shot_timer_zone.dart';
+import 'running_ticker.dart';
 
 /// A stopwatch for pulling a shot: Start when the pump starts, Stop when you
 /// take the cup away. The form picks up the stopped time (see [BrewForm]).
@@ -16,35 +15,14 @@ class ShotTimerCard extends ConsumerStatefulWidget {
   ConsumerState<ShotTimerCard> createState() => _ShotTimerCardState();
 }
 
-class _ShotTimerCardState extends ConsumerState<ShotTimerCard> {
-  Timer? _ticker;
-
-  @override
-  void dispose() {
-    _ticker?.cancel();
-    super.dispose();
-  }
-
-  // Redraws a few times a second while running. The time itself comes from the
-  // stored start, so a missed tick never loses time.
-  void _syncTicker(bool running) {
-    if (running && _ticker == null) {
-      _ticker = Timer.periodic(
-        const Duration(milliseconds: 200),
-        (_) => setState(() {}),
-      );
-    } else if (!running && _ticker != null) {
-      _ticker!.cancel();
-      _ticker = null;
-    }
-  }
-
+class _ShotTimerCardState extends ConsumerState<ShotTimerCard>
+    with RunningTicker {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final state = ref.watch(shotTimerProvider);
     final notifier = ref.read(shotTimerProvider.notifier);
-    _syncTicker(state.isRunning);
+    syncTicker(state.isRunning);
 
     final elapsed = state.elapsedAt(ref.read(nowProvider)());
     final zone = timerZone(elapsed);

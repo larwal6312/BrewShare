@@ -94,3 +94,9 @@ class ShotTimer extends Notifier<ShotTimerState> {
 final shotTimerProvider = NotifierProvider<ShotTimer, ShotTimerState>(
   ShotTimer.new,
 );
+
+/// The pour-over's own stopwatch, kept apart from the espresso one so a timer
+/// left running on one method never shows up on the other.
+final pourOverTimerProvider = NotifierProvider<ShotTimer, ShotTimerState>(
+  ShotTimer.new,
+);

@@ -23,8 +23,10 @@ import '../../../core/input/input_parsing.dart';
 import '../data/repeat_request.dart';
 import '../data/shot_timer.dart';
 import '../domain/brew_input.dart';
+import '../domain/pour_over_phase.dart';
 import 'flavor_selector.dart';
 import 'method_selector.dart';
+import 'pour_over_timer_card.dart';
 import 'rating_field.dart';
 import 'shot_timer_card.dart';
 import 'taste_selector.dart';
@@ -65,8 +67,9 @@ class BrewForm extends ConsumerStatefulWidget {
   /// [repeatRequestProvider]). For the Log tab.
   final bool acceptRepeat;
 
-  /// Show the shot timer above the form (espresso only); stopping it fills in
-  /// the Time field. For the Log tab.
+  /// Show the method's timer above the form: the shot timer for espresso, the
+  /// bloom timer for pour-over. Stopping it fills in the Time field. For the
+  /// Log tab.
   final bool showTimer;
 
   /// Show the dial-in hint for the chosen bean (espresso only). For the Log
@@ -202,7 +205,10 @@ class _BrewFormState extends ConsumerState<BrewForm> {
       _chosenBeanId = null;
       _basedOn = null;
     });
-    if (widget.showTimer) ref.read(shotTimerProvider.notifier).reset();
+    if (widget.showTimer) {
+      ref.read(shotTimerProvider.notifier).reset();
+      ref.read(pourOverTimerProvider.notifier).reset();
+    }
   }
 
   /// Fills the form in from [source], to make that brew again: its method,
@@ -449,6 +455,11 @@ class _BrewFormState extends ConsumerState<BrewForm> {
         final seconds = timer.elapsed?.inSeconds;
         if (seconds != null && seconds > 0) _time.text = '$seconds';
       });
+      ref.listen(pourOverTimerProvider, (_, timer) {
+        // A stopped pour-over's time is its total time.
+        final seconds = timer.elapsed?.inSeconds;
+        if (seconds != null && seconds > 0) _totalTime.text = '$seconds';
+      });
     }
     // The hints are written for espresso.
     final hint = widget.showHint && espresso && beanId != null
@@ -466,8 +477,14 @@ class _BrewFormState extends ConsumerState<BrewForm> {
             onChanged: (m) => setState(() => _chosenMethod = m),
           ),
           const SizedBox(height: 16),
-          if (widget.showTimer && espresso) ...[
-            const ShotTimerCard(),
+          if (widget.showTimer) ...[
+            if (espresso)
+              const ShotTimerCard()
+            else
+              PourOverTimerCard(
+                // Follows the Bloom time field as it is typed.
+                bloomSeconds: bloomTarget(parseWholeNumber(_bloomTime.text)),
+              ),
             const SizedBox(height: 16),
           ],
           if (hint != null) ...[
