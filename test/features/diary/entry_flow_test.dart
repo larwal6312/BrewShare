@@ -80,7 +80,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('No brews yet'), findsOneWidget);
-    expect(find.text('Shot deleted'), findsOneWidget);
+    expect(find.text('Brew deleted'), findsOneWidget);
 
     // Let the message finish sliding in before tapping it.
     await tester.pump(const Duration(milliseconds: 500));

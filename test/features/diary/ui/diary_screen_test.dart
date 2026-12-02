@@ -53,7 +53,7 @@ void main() {
 
     expect(find.text('Your diary'), findsOneWidget);
     expect(find.text('No brews yet'), findsOneWidget);
-    expect(find.text('Your espresso shots will show up here.'), findsOneWidget);
+    expect(find.text('Your brews will show up here.'), findsOneWidget);
     expect(find.byType(BrewCard), findsNothing);
   });
 

@@ -140,7 +140,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(EditBrewScreen), findsOneWidget);
-    expect(find.text('Could not save the shot. Try again.'), findsOneWidget);
+    expect(find.text('Could not save the brew. Try again.'), findsOneWidget);
     expect(_text(tester, 'dose-field'), '19');
   });
 }

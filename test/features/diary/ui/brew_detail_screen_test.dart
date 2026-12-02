@@ -196,7 +196,7 @@ void main() {
     testWidgets('says so when the brew does not exist', (tester) async {
       await _pumpDetail(tester, FakeBrewRepository(), 'missing');
 
-      expect(find.text('This shot no longer exists.'), findsOneWidget);
+      expect(find.text('This brew no longer exists.'), findsOneWidget);
       expect(find.byKey(const Key('edit-button')), findsNothing);
     });
 
@@ -219,7 +219,7 @@ void main() {
       );
       await tester.pump();
 
-      expect(find.text('Could not load this shot.'), findsOneWidget);
+      expect(find.text('Could not load this brew.'), findsOneWidget);
     });
 
     testWidgets('follows changes made elsewhere', (tester) async {
@@ -241,7 +241,7 @@ void main() {
       await repo.delete('min');
       await tester.pump();
 
-      expect(find.text('This shot no longer exists.'), findsOneWidget);
+      expect(find.text('This brew no longer exists.'), findsOneWidget);
     });
   });
 
@@ -322,7 +322,7 @@ void main() {
       expect(find.byType(BrewDetailScreen), findsNothing);
       expect(find.byType(BrewCard), findsNothing);
       expect(find.text('No brews yet'), findsOneWidget);
-      expect(find.text('Shot deleted'), findsOneWidget);
+      expect(find.text('Brew deleted'), findsOneWidget);
       expect(find.text('Undo'), findsOneWidget);
       expect(repo.brews, isEmpty);
     });
@@ -371,7 +371,7 @@ void main() {
       await tester.pump(const Duration(seconds: 10));
       await tester.pumpAndSettle();
 
-      expect(find.text('Shot deleted'), findsNothing);
+      expect(find.text('Brew deleted'), findsNothing);
     });
 
     testWidgets('Undo shows straight away even if another message is showing', (
@@ -391,7 +391,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
 
       expect(find.text('Undo'), findsOneWidget);
-      expect(find.text('Shot deleted'), findsOneWidget);
+      expect(find.text('Brew deleted'), findsOneWidget);
     });
 
     testWidgets('only the opened brew is deleted', (tester) async {
@@ -418,8 +418,8 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
 
-      expect(find.text('Could not delete the shot.'), findsOneWidget);
-      expect(find.text('Shot deleted'), findsNothing);
+      expect(find.text('Could not delete the brew.'), findsOneWidget);
+      expect(find.text('Brew deleted'), findsNothing);
       expect(find.byType(BrewCard), findsOneWidget);
     });
   });

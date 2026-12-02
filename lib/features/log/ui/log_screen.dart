@@ -24,7 +24,7 @@ class LogScreen extends ConsumerWidget {
         onSubmit: (brew) async {
           final messenger = ScaffoldMessenger.of(context);
           await ref.read(brewRepositoryProvider).add(brew);
-          messenger.showSnackBar(const SnackBar(content: Text('Shot saved')));
+          messenger.showSnackBar(const SnackBar(content: Text('Brew saved')));
           onSaved?.call();
         },
       ),

@@ -29,10 +29,10 @@ class BrewDetailScreen extends ConsumerWidget {
       loading: () =>
           const _Frame(child: Center(child: CircularProgressIndicator())),
       error: (_, _) =>
-          const _Frame(child: Center(child: Text('Could not load this shot.'))),
+          const _Frame(child: Center(child: Text('Could not load this brew.'))),
       data: (b) => b == null
           ? const _Frame(
-              child: Center(child: Text('This shot no longer exists.')),
+              child: Center(child: Text('This brew no longer exists.')),
             )
           : _Detail(brew: b),
     );
@@ -68,13 +68,13 @@ class _Detail extends ConsumerWidget {
         .then((_) {
           showUndoSnackBar(
             messenger,
-            message: 'Shot deleted',
+            message: 'Brew deleted',
             onUndo: () => repo.restore(brew.id),
           );
         })
         .catchError((Object _) {
           messenger.showSnackBar(
-            const SnackBar(content: Text('Could not delete the shot.')),
+            const SnackBar(content: Text('Could not delete the brew.')),
           );
         });
   }
@@ -108,7 +108,7 @@ class _Detail extends ConsumerWidget {
         IconButton(
           key: const Key('repeat-button'),
           icon: const Icon(Icons.repeat),
-          tooltip: 'Repeat this shot',
+          tooltip: 'Repeat this brew',
           onPressed: () {
             ref.read(repeatRequestProvider.notifier).request(brew);
             Navigator.of(context).popUntil((route) => route.isFirst);

@@ -209,7 +209,7 @@ void main() {
   });
 
   group('from a shot page', () {
-    testWidgets('Repeat this shot opens the Log tab filled in', (tester) async {
+    testWidgets('Repeat this brew opens the Log tab filled in', (tester) async {
       final older = _source.copyWith(
         id: 'older',
         brewedAt: DateTime(2026, 11, 1),
@@ -247,7 +247,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('repeat-last-button')), findsOneWidget);
-      expect(find.text('Repeat this shot'), findsNothing);
+      expect(find.text('Repeat this brew'), findsNothing);
     });
   });
 

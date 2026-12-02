@@ -328,7 +328,7 @@ class _BrewFormState extends ConsumerState<BrewForm> {
       await widget.onSubmit(brew);
     } catch (_) {
       messenger.showSnackBar(
-        const SnackBar(content: Text('Could not save the shot. Try again.')),
+        const SnackBar(content: Text('Could not save the brew. Try again.')),
       );
       if (mounted) setState(() => _saving = false);
       return;
@@ -511,7 +511,7 @@ class _BrewFormState extends ConsumerState<BrewForm> {
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                'Repeating your shot from ${formatDateTime(source.brewedAt)}. '
+                'Repeating your brew from ${formatDateTime(source.brewedAt)}. '
                 'Change what you want to try.',
                 style: theme.textTheme.bodyMedium,
               ),

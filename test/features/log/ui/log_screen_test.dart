@@ -382,7 +382,7 @@ void main() {
       expect(find.text('Not rated'), findsOneWidget);
       expect(_ratio(tester), '');
       expect(find.text('Required'), findsNothing);
-      expect(find.text('Shot saved'), findsOneWidget);
+      expect(find.text('Brew saved'), findsOneWidget);
       expect(saved, 1);
     });
 
@@ -396,8 +396,8 @@ void main() {
       await _type(tester, 'yield-field', '36');
       await _save(tester);
 
-      expect(find.text('Could not save the shot. Try again.'), findsOneWidget);
-      expect(find.text('Shot saved'), findsNothing);
+      expect(find.text('Could not save the brew. Try again.'), findsOneWidget);
+      expect(find.text('Brew saved'), findsNothing);
       expect(
         tester
             .widget<TextFormField>(find.byKey(const Key('dose-field')))

@@ -47,7 +47,7 @@ class DiaryScreen extends ConsumerWidget {
             return const MessageView(
               icon: Icons.coffee_outlined,
               title: 'No brews yet',
-              subtitle: 'Your espresso shots will show up here.',
+              subtitle: 'Your brews will show up here.',
             );
           }
           return _BrewList(
