@@ -1,5 +1,6 @@
 import '../../../helpers/shares.dart';
 import '../../../helpers/fake_brew_repository.dart';
+
 import 'package:brewshare/features/brews/domain/brew_repository.dart';
 import 'package:brewshare/features/brews/data/brew_providers.dart';
 import 'package:brewshare/core/clock/clock_provider.dart';
@@ -7,7 +8,7 @@ import 'package:brewshare/features/beans/data/bean_providers.dart';
 import 'package:brewshare/features/beans/domain/bag.dart';
 import 'package:brewshare/features/beans/domain/bean.dart';
 import 'package:brewshare/features/beans/domain/bean_repository.dart';
-import 'package:brewshare/features/brews/domain/espresso_brew.dart';
+import 'package:brewshare/features/brews/domain/brew.dart';
 import 'package:brewshare/features/beans/ui/add_bean_screen.dart';
 import 'package:brewshare/features/beans/ui/bag_tile.dart';
 import 'package:brewshare/features/beans/ui/bean_card.dart';
@@ -275,19 +276,15 @@ void main() {
     const guji = Bean(id: 'a', name: 'Guji');
     const kenya = Bean(id: 'b', name: 'Kenya');
 
-    EspressoBrew shot(
-      String id, {
-      String? bean = 'a',
-      String? bag,
-      double dose = 18,
-    }) => EspressoBrew(
-      id: id,
-      brewedAt: DateTime(2026, 12, 1, 8),
-      doseG: dose,
-      yieldG: 36,
-      beanId: bean,
-      bagShares: wholeFrom(bag ?? 'bag-$bean', dose),
-    );
+    Brew shot(String id, {String? bean = 'a', String? bag, double dose = 18}) =>
+        Brew(
+          id: id,
+          brewedAt: DateTime(2026, 12, 1, 8),
+          doseG: dose,
+          yieldG: 36,
+          beanId: bean,
+          bagShares: wholeFrom(bag ?? 'bag-$bean', dose),
+        );
 
     testWidgets('a bag with no shots against it is full', (tester) async {
       await _pump(tester, FakeBeanRepository([guji], [_bagOf('a', size: 250)]));
@@ -311,7 +308,7 @@ void main() {
         FakeBeanRepository([guji], [_bagOf('a', size: 250)]),
         brews: FakeBrewRepository([
           shot('1', bean: 'other'),
-          EspressoBrew(
+          Brew(
             id: '2',
             brewedAt: DateTime(2026, 12, 1, 8),
             doseG: 18,
@@ -435,15 +432,14 @@ void main() {
       size: 340,
     );
 
-    EspressoBrew shot(String id, String bag, {double dose = 18}) =>
-        EspressoBrew(
-          id: id,
-          brewedAt: DateTime(2026, 12, 1, 8),
-          doseG: dose,
-          yieldG: 36,
-          beanId: 'a',
-          bagShares: wholeFrom(bag, dose),
-        );
+    Brew shot(String id, String bag, {double dose = 18}) => Brew(
+      id: id,
+      brewedAt: DateTime(2026, 12, 1, 8),
+      doseG: dose,
+      yieldG: 36,
+      beanId: 'a',
+      bagShares: wholeFrom(bag, dose),
+    );
 
     testWidgets('the card shows the oldest bag first', (tester) async {
       await _pump(tester, FakeBeanRepository([guji], [newBag, oldBag]));

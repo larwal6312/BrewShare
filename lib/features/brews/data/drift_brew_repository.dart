@@ -2,7 +2,7 @@ import 'package:drift/drift.dart';
 
 import '../../../core/database/app_database.dart';
 import '../domain/brew_repository.dart';
-import '../domain/espresso_brew.dart';
+import '../domain/brew.dart';
 
 /// [BrewRepository] backed by the local drift database.
 class DriftBrewRepository implements BrewRepository {
@@ -13,7 +13,7 @@ class DriftBrewRepository implements BrewRepository {
   final DateTime Function() _now;
 
   @override
-  Future<void> add(EspressoBrew brew) async {
+  Future<void> add(Brew brew) async {
     final now = _now();
     await _db
         .into(_db.brews)
@@ -42,7 +42,7 @@ class DriftBrewRepository implements BrewRepository {
   }
 
   @override
-  Future<List<EspressoBrew>> getAll() async {
+  Future<List<Brew>> getAll() async {
     final query = _db.select(_db.brews)
       ..where((t) => t.deletedAt.isNull())
       ..orderBy([
@@ -53,7 +53,7 @@ class DriftBrewRepository implements BrewRepository {
   }
 
   @override
-  Stream<List<EspressoBrew>> watchAll() {
+  Stream<List<Brew>> watchAll() {
     final query = _db.select(_db.brews)
       ..where((t) => t.deletedAt.isNull())
       ..orderBy([
@@ -64,7 +64,7 @@ class DriftBrewRepository implements BrewRepository {
   }
 
   @override
-  Stream<EspressoBrew?> watchById(String id) {
+  Stream<Brew?> watchById(String id) {
     final query = _db.select(_db.brews)
       ..where((t) => t.id.equals(id) & t.deletedAt.isNull());
     return query.watchSingleOrNull().map(
@@ -73,7 +73,7 @@ class DriftBrewRepository implements BrewRepository {
   }
 
   @override
-  Future<void> update(EspressoBrew brew) async {
+  Future<void> update(Brew brew) async {
     final changed =
         await (_db.update(
           _db.brews,
@@ -129,7 +129,7 @@ class DriftBrewRepository implements BrewRepository {
         .go();
   }
 
-  EspressoBrew _toDomain(BrewRow row) => EspressoBrew(
+  Brew _toDomain(BrewRow row) => Brew(
     id: row.id,
     brewedAt: row.brewedAt,
     doseG: row.doseG,

@@ -1,12 +1,12 @@
 import 'dart:async';
 
 import 'package:brewshare/features/brews/domain/brew_repository.dart';
-import 'package:brewshare/features/brews/domain/espresso_brew.dart';
+import 'package:brewshare/features/brews/domain/brew.dart';
 
 /// In-memory [BrewRepository] for widget tests.
 class FakeBrewRepository implements BrewRepository {
   FakeBrewRepository([
-    Iterable<EspressoBrew> initial = const [],
+    Iterable<Brew> initial = const [],
     DateTime Function()? now,
   ]) : _clock = now ?? DateTime.now {
     _brews.addAll(initial);
@@ -15,28 +15,28 @@ class FakeBrewRepository implements BrewRepository {
   final DateTime Function() _clock;
   final _deletedAt = <String, DateTime>{};
 
-  final _brews = <EspressoBrew>[];
-  final _changes = StreamController<List<EspressoBrew>>.broadcast();
+  final _brews = <Brew>[];
+  final _changes = StreamController<List<Brew>>.broadcast();
 
   /// Everything saved so far, newest first. Synchronous, so widget tests can
   /// check it without waiting on a stream.
-  List<EspressoBrew> get brews => List.unmodifiable(_sorted);
+  List<Brew> get brews => List.unmodifiable(_sorted);
 
-  List<EspressoBrew> get _sorted =>
+  List<Brew> get _sorted =>
       [..._brews]..sort((a, b) => b.brewedAt.compareTo(a.brewedAt));
 
   @override
-  Future<void> add(EspressoBrew brew) async {
+  Future<void> add(Brew brew) async {
     _brews.add(brew);
     _changes.add(_sorted);
   }
 
   @override
-  Future<List<EspressoBrew>> getAll() async => brews;
+  Future<List<Brew>> getAll() async => brews;
 
   @override
-  Stream<EspressoBrew?> watchById(String id) {
-    EspressoBrew? find() {
+  Stream<Brew?> watchById(String id) {
+    Brew? find() {
       for (final b in _brews) {
         if (b.id == id) return b;
       }
@@ -51,14 +51,14 @@ class FakeBrewRepository implements BrewRepository {
   }
 
   @override
-  Future<void> update(EspressoBrew brew) async {
+  Future<void> update(Brew brew) async {
     final i = _brews.indexWhere((b) => b.id == brew.id);
     if (i < 0) throw StateError('No brew with id ${brew.id} to update');
     _brews[i] = brew;
     _changes.add(_sorted);
   }
 
-  final _deleted = <EspressoBrew>[];
+  final _deleted = <Brew>[];
 
   @override
   Future<void> restore(String id) async {
@@ -93,7 +93,7 @@ class FakeBrewRepository implements BrewRepository {
   }
 
   @override
-  Stream<List<EspressoBrew>> watchAll() {
+  Stream<List<Brew>> watchAll() {
     return Stream.multi((controller) {
       controller.add(_sorted);
       final sub = _changes.stream.listen(controller.add);
@@ -105,22 +105,19 @@ class FakeBrewRepository implements BrewRepository {
 /// A repository whose list never loads.
 class NeverLoadingBrewRepository extends FakeBrewRepository {
   @override
-  Stream<List<EspressoBrew>> watchAll() =>
-      StreamController<List<EspressoBrew>>().stream;
+  Stream<List<Brew>> watchAll() => StreamController<List<Brew>>().stream;
 
   @override
-  Stream<EspressoBrew?> watchById(String id) =>
-      StreamController<EspressoBrew?>().stream;
+  Stream<Brew?> watchById(String id) => StreamController<Brew?>().stream;
 }
 
 /// A repository whose list fails to load.
 class FailingBrewRepository extends FakeBrewRepository {
   @override
-  Stream<List<EspressoBrew>> watchAll() => Stream.error(StateError('boom'));
+  Stream<List<Brew>> watchAll() => Stream.error(StateError('boom'));
 
   @override
-  Stream<EspressoBrew?> watchById(String id) =>
-      Stream.error(StateError('boom'));
+  Stream<Brew?> watchById(String id) => Stream.error(StateError('boom'));
 }
 
 /// Records clean-up calls, and can be told to fail.

@@ -1,4 +1,4 @@
-import '../../brews/domain/espresso_brew.dart';
+import '../../brews/domain/brew.dart';
 import '../../brews/domain/taste.dart';
 
 /// One thing to change on the next shot.
@@ -82,7 +82,7 @@ const hintLookback = 3;
 /// Balanced means keep it. Otherwise the usual fix is suggested, skipping
 /// changes already tried between the previous shot and the latest one when
 /// both tasted the same.
-DialInHint? dialInHint(List<EspressoBrew> shots) {
+DialInHint? dialInHint(List<Brew> shots) {
   final tasted = shots.where((s) => s.taste != null).toList()
     ..sort((a, b) => b.brewedAt.compareTo(a.brewedAt));
   if (tasted.isEmpty) return null;
@@ -131,7 +131,7 @@ DialInHint? dialInHint(List<EspressoBrew> shots) {
 
 /// The shot [latest] was made from, if it is among [recent]; otherwise the
 /// one before it.
-EspressoBrew? _previousShot(EspressoBrew latest, List<EspressoBrew> recent) {
+Brew? _previousShot(Brew latest, List<Brew> recent) {
   final basedOn = latest.basedOnBrewId;
   if (basedOn != null) {
     for (final s in recent) {
@@ -145,7 +145,7 @@ EspressoBrew? _previousShot(EspressoBrew latest, List<EspressoBrew> recent) {
 ///
 /// Grind is free text and its direction depends on the grinder, so any change
 /// counts as trying it.
-bool _wasTried(Lever lever, EspressoBrew previous, EspressoBrew latest) {
+bool _wasTried(Lever lever, Brew previous, Brew latest) {
   switch (lever) {
     case Lever.finerGrind:
     case Lever.coarserGrind:

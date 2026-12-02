@@ -1,5 +1,6 @@
 import '../../../helpers/fake_brew_repository.dart';
-import 'package:brewshare/features/brews/domain/espresso_brew.dart';
+
+import 'package:brewshare/features/brews/domain/brew.dart';
 import 'package:brewshare/features/brews/data/brew_providers.dart';
 import 'package:brewshare/core/clock/clock_provider.dart';
 import 'package:brewshare/core/database/app_database.dart';
@@ -116,13 +117,13 @@ void main() {
   });
 
   group('values worked out from the shots and beans', () {
-    EspressoBrew shot(
+    Brew shot(
       String id, {
       String? bean,
       String? bag,
       double dose = 18,
       DateTime? at,
-    }) => EspressoBrew(
+    }) => Brew(
       id: id,
       brewedAt: at ?? DateTime(2026, 12, 1, 8),
       doseG: dose,
@@ -240,7 +241,7 @@ void main() {
 
       Future<ProviderContainer> ready({
         required List<Bag> bags,
-        List<EspressoBrew> shots = const [],
+        List<Brew> shots = const [],
       }) async {
         final container = containerFor(
           beans: FakeBeanRepository([
@@ -410,19 +411,18 @@ void main() {
       sizeG: size,
     );
 
-    EspressoBrew shot(String id, String bagId, double dose, DateTime at) =>
-        EspressoBrew(
-          id: id,
-          brewedAt: at,
-          doseG: dose,
-          yieldG: 36,
-          beanId: 'a',
-          bagShares: wholeFrom(bagId, dose),
-        );
+    Brew shot(String id, String bagId, double dose, DateTime at) => Brew(
+      id: id,
+      brewedAt: at,
+      doseG: dose,
+      yieldG: 36,
+      beanId: 'a',
+      bagShares: wholeFrom(bagId, dose),
+    );
 
     Future<ProviderContainer> ready({
       required List<Bag> bags,
-      List<EspressoBrew> shots = const [],
+      List<Brew> shots = const [],
       FakeBeanRepository? beans,
       FakeBrewRepository? brews,
     }) async {

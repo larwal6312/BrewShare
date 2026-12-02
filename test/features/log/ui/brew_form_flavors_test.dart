@@ -2,7 +2,7 @@ import 'package:brewshare/core/clock/clock_provider.dart';
 import 'package:brewshare/core/ids/id_provider.dart';
 import 'package:brewshare/features/beans/data/bean_providers.dart';
 import 'package:brewshare/features/brews/data/brew_providers.dart';
-import 'package:brewshare/features/brews/domain/espresso_brew.dart';
+import 'package:brewshare/features/brews/domain/brew.dart';
 import 'package:brewshare/features/brews/domain/flavor_tag.dart';
 import 'package:brewshare/features/log/data/repeat_request.dart';
 import 'package:brewshare/features/log/ui/brew_form.dart';
@@ -13,11 +13,11 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../../helpers/fake_bean_repository.dart';
 import '../../../helpers/fake_brew_repository.dart';
 
-late List<EspressoBrew> _submitted;
+late List<Brew> _submitted;
 
 Future<void> _pump(
   WidgetTester tester, {
-  EspressoBrew? initial,
+  Brew? initial,
   bool repeat = false,
 }) async {
   tester.view.physicalSize = const Size(1000, 3000);
@@ -118,7 +118,7 @@ void main() {
   testWidgets('editing starts with the saved tags chosen', (tester) async {
     await _pump(
       tester,
-      initial: EspressoBrew(
+      initial: Brew(
         id: 'a',
         brewedAt: DateTime(2026, 11, 20),
         doseG: 18,
@@ -137,7 +137,7 @@ void main() {
   testWidgets('editing can add and remove tags', (tester) async {
     await _pump(
       tester,
-      initial: EspressoBrew(
+      initial: Brew(
         id: 'a',
         brewedAt: DateTime(2026, 11, 20),
         doseG: 18,
@@ -167,7 +167,7 @@ void main() {
     container
         .read(repeatRequestProvider.notifier)
         .request(
-          EspressoBrew(
+          Brew(
             id: 'src',
             brewedAt: DateTime(2026, 11, 20),
             doseG: 18,
@@ -199,7 +199,7 @@ void main() {
     container
         .read(repeatRequestProvider.notifier)
         .request(
-          EspressoBrew(
+          Brew(
             id: 'src',
             brewedAt: DateTime(2026, 11, 20),
             doseG: 18,

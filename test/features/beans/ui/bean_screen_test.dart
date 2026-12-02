@@ -11,7 +11,7 @@ import 'package:brewshare/features/beans/ui/edit_bag_screen.dart';
 import 'package:brewshare/features/beans/ui/edit_bean_screen.dart';
 import 'package:brewshare/features/brews/data/brew_providers.dart';
 import 'package:brewshare/features/brews/domain/bag_share.dart';
-import 'package:brewshare/features/brews/domain/espresso_brew.dart';
+import 'package:brewshare/features/brews/domain/brew.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -42,7 +42,7 @@ Bag _bag(String id, String bean, DateTime roast, {double? size = 250}) => Bag(
 final _old = _bag('old', 'a', DateTime(2026, 10, 3));
 final _recent = _bag('new', 'a', DateTime(2026, 11, 21), size: 340);
 
-EspressoBrew _shot(String id, String bag, {double dose = 18}) => EspressoBrew(
+Brew _shot(String id, String bag, {double dose = 18}) => Brew(
   id: id,
   brewedAt: DateTime(2026, 12, 1, 8),
   doseG: dose,
@@ -567,7 +567,7 @@ void main() {
           [_bag('small', 'a', DateTime(2026, 10, 3), size: 10), _recent],
         ),
         brews: FakeBrewRepository([
-          EspressoBrew(
+          Brew(
             id: '1',
             brewedAt: DateTime(2026, 12, 1, 8),
             doseG: 18,

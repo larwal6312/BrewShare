@@ -4,7 +4,7 @@ import 'package:brewshare/core/ids/id_provider.dart';
 import 'package:brewshare/features/beans/data/bean_providers.dart';
 import 'package:brewshare/features/beans/domain/bean.dart';
 import 'package:brewshare/features/brews/data/brew_providers.dart';
-import 'package:brewshare/features/brews/domain/espresso_brew.dart';
+import 'package:brewshare/features/brews/domain/brew.dart';
 import 'package:brewshare/features/brews/domain/taste.dart';
 import 'package:brewshare/features/diary/ui/brew_card.dart';
 import 'package:brewshare/features/hints/data/hint_dismissals.dart';
@@ -19,13 +19,13 @@ import 'data/hint_dismissals_test.dart' show FakeStore;
 const _guji = Bean(id: 'guji', name: 'Guji Natural');
 const _kenya = Bean(id: 'kenya', name: 'Kenya AA');
 
-EspressoBrew _shot(
+Brew _shot(
   String id,
   int day, {
   Taste? taste,
   String? bean = 'guji',
   String? grind,
-}) => EspressoBrew(
+}) => Brew(
   id: id,
   brewedAt: DateTime(2026, 11, day, 8),
   doseG: 18,
@@ -37,7 +37,7 @@ EspressoBrew _shot(
 
 Future<FakeBrewRepository> _pumpApp(
   WidgetTester tester,
-  List<EspressoBrew> shots, {
+  List<Brew> shots, {
   FakeStore? store,
 }) async {
   tester.view.physicalSize = const Size(1000, 2800);

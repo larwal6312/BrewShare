@@ -1,24 +1,24 @@
-import 'espresso_brew.dart';
+import 'brew.dart';
 
 /// Where brews are stored. The UI depends on this, not on the database, so
 /// tests can use a fake and a backend can be added later.
 abstract interface class BrewRepository {
   /// Saves a new brew. Throws if a brew with the same id already exists.
-  Future<void> add(EspressoBrew brew);
+  Future<void> add(Brew brew);
 
   /// Live list of brews, newest first, without deleted ones.
-  Stream<List<EspressoBrew>> watchAll();
+  Stream<List<Brew>> watchAll();
 
   /// Every live brew, newest first, read once (not a live stream).
-  Future<List<EspressoBrew>> getAll();
+  Future<List<Brew>> getAll();
 
   /// Live view of one brew. Emits null if it doesn't exist or is deleted.
-  Stream<EspressoBrew?> watchById(String id);
+  Stream<Brew?> watchById(String id);
 
-  /// Replaces every field of the stored brew that has [EspressoBrew.id],
+  /// Replaces every field of the stored brew that has [Brew.id],
   /// including clearing optional fields that are now null. Keeps its creation
   /// time. Throws a [StateError] if there is no such brew or it is deleted.
-  Future<void> update(EspressoBrew brew);
+  Future<void> update(Brew brew);
 
   /// Soft-deletes the brew with [id]. Does nothing if it doesn't exist or is
   /// already deleted.

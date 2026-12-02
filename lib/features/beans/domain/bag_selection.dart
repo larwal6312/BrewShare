@@ -1,5 +1,5 @@
 import '../../brews/domain/bag_share.dart';
-import '../../brews/domain/espresso_brew.dart';
+import '../../brews/domain/brew.dart';
 import 'bag.dart';
 
 /// How long a used-up bag stays in the list before it is removed.
@@ -11,7 +11,7 @@ const usedUpBagRetention = Duration(days: 30);
 /// grams from. This is how "amount left" stays right when a shot is edited,
 /// deleted or restored: it is never stored, only worked out from the shots
 /// that exist.
-Map<String, double> gramsUsedByBag(Iterable<EspressoBrew> brews) {
+Map<String, double> gramsUsedByBag(Iterable<Brew> brews) {
   final used = <String, double>{};
   for (final brew in brews) {
     for (final share in brew.bagShares) {
@@ -77,7 +77,7 @@ List<BagShare> allocateDose(
 
 /// The day the last shot took coffee from [bag], or the day the bag was added
 /// if no shot has.
-DateTime lastUsedOn(Bag bag, Iterable<EspressoBrew> brews) {
+DateTime lastUsedOn(Bag bag, Iterable<Brew> brews) {
   DateTime? latest;
   for (final brew in brews) {
     if (!brew.bagShares.any((s) => s.bagId == bag.id)) continue;
@@ -93,7 +93,7 @@ DateTime lastUsedOn(Bag bag, Iterable<EspressoBrew> brews) {
 DateTime? removalDate(
   Bag bag,
   double usedG,
-  Iterable<EspressoBrew> brews, {
+  Iterable<Brew> brews, {
   Duration retention = usedUpBagRetention,
 }) {
   if (!bag.isUsedUp(usedG)) return null;
@@ -106,7 +106,7 @@ DateTime? removalDate(
 /// [removalDate] today or earlier.
 List<String> expiredBagIds(
   Iterable<Bag> bags,
-  Iterable<EspressoBrew> brews,
+  Iterable<Brew> brews,
   DateTime now, {
   Duration retention = usedUpBagRetention,
 }) {

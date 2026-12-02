@@ -1,23 +1,23 @@
 import 'package:brewshare/core/widgets/coffee_bean_icon.dart';
-import 'package:brewshare/features/brews/domain/espresso_brew.dart';
+import 'package:brewshare/features/brews/domain/brew.dart';
 import 'package:brewshare/features/brews/domain/taste.dart';
 import 'package:brewshare/features/diary/ui/brew_card.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Future<void> _pump(WidgetTester tester, EspressoBrew brew) => tester.pumpWidget(
+Future<void> _pump(WidgetTester tester, Brew brew) => tester.pumpWidget(
   MaterialApp(
     home: Scaffold(body: BrewCard(brew: brew)),
   ),
 );
 
-EspressoBrew _brew({
+Brew _brew({
   double dose = 18,
   double out = 36,
   int? time,
   double? rating,
   Taste? taste,
-}) => EspressoBrew(
+}) => Brew(
   id: 'a',
   brewedAt: DateTime(2026, 12, 1),
   doseG: dose,

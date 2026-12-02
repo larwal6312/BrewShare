@@ -13,7 +13,7 @@ import '../../beans/domain/bag.dart';
 import '../../beans/domain/bag_label.dart';
 import '../../brews/domain/flavor_tag.dart';
 import '../../brews/data/brew_providers.dart';
-import '../../brews/domain/espresso_brew.dart';
+import '../../brews/domain/brew.dart';
 import 'edit_brew_screen.dart';
 
 /// One shot in full: every value that was logged, plus edit and delete.
@@ -55,7 +55,7 @@ class _Frame extends StatelessWidget {
 class _Detail extends ConsumerWidget {
   const _Detail({required this.brew});
 
-  final EspressoBrew brew;
+  final Brew brew;
 
   /// Deletes the shot, goes back, and offers Undo.
   void _delete(BuildContext context, WidgetRef ref) {
@@ -191,7 +191,7 @@ class _Detail extends ConsumerWidget {
 /// A shot that took its whole dose from one bag just names the bag. Otherwise
 /// each line also says how many grams came from that bag. A bag that has since
 /// been removed is called that, since its details are gone.
-List<String> _bagLines(EspressoBrew brew, List<Bag> bags) {
+List<String> _bagLines(Brew brew, List<Bag> bags) {
   final shares = brew.bagShares;
   if (shares.isEmpty) return const [];
   final byId = {for (final bag in bags) bag.id: bag};

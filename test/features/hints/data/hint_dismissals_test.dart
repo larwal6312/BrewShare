@@ -1,6 +1,6 @@
 import 'package:brewshare/features/beans/data/bean_providers.dart';
 import 'package:brewshare/features/brews/data/brew_providers.dart';
-import 'package:brewshare/features/brews/domain/espresso_brew.dart';
+import 'package:brewshare/features/brews/domain/brew.dart';
 import 'package:brewshare/features/brews/domain/taste.dart';
 import 'package:brewshare/features/hints/data/hint_dismissals.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -29,15 +29,14 @@ class FakeStore implements HintDismissalStore {
   }
 }
 
-EspressoBrew shot(String id, int day, Taste? taste, {String? bean = 'guji'}) =>
-    EspressoBrew(
-      id: id,
-      brewedAt: DateTime(2026, 12, day, 8),
-      doseG: 18,
-      yieldG: 36,
-      beanId: bean,
-      taste: taste,
-    );
+Brew shot(String id, int day, Taste? taste, {String? bean = 'guji'}) => Brew(
+  id: id,
+  brewedAt: DateTime(2026, 12, day, 8),
+  doseG: 18,
+  yieldG: 36,
+  beanId: bean,
+  taste: taste,
+);
 
 void main() {
   group('PrefsHintDismissalStore', () {
@@ -85,7 +84,7 @@ void main() {
     late FakeStore store;
     late ProviderContainer container;
 
-    ProviderContainer make(FakeStore s, List<EspressoBrew> shots) {
+    ProviderContainer make(FakeStore s, List<Brew> shots) {
       final c = ProviderContainer(
         overrides: [
           hintDismissalStoreProvider.overrideWithValue(s),
@@ -176,7 +175,7 @@ void main() {
   });
 
   group('hint providers', () {
-    ProviderContainer make(List<EspressoBrew> shots, [FakeStore? store]) {
+    ProviderContainer make(List<Brew> shots, [FakeStore? store]) {
       final c = ProviderContainer(
         overrides: [
           hintDismissalStoreProvider.overrideWithValue(store ?? FakeStore()),

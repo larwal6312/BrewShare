@@ -6,7 +6,7 @@ import 'package:brewshare/features/beans/domain/bag.dart';
 import 'package:brewshare/features/beans/domain/bean.dart';
 import 'package:brewshare/features/brews/data/brew_providers.dart';
 import 'package:brewshare/features/brews/domain/bag_share.dart';
-import 'package:brewshare/features/brews/domain/espresso_brew.dart';
+import 'package:brewshare/features/brews/domain/brew.dart';
 import 'package:brewshare/features/brews/domain/taste.dart';
 import 'package:brewshare/features/diary/ui/brew_card.dart';
 import 'package:brewshare/features/log/data/repeat_request.dart';
@@ -18,7 +18,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/fake_bean_repository.dart';
 import '../../helpers/fake_brew_repository.dart';
 
-final _source = EspressoBrew(
+final _source = Brew(
   id: 'source',
   brewedAt: DateTime(2026, 11, 30, 7, 15),
   doseG: 18,
@@ -54,7 +54,7 @@ class _Harness {
 
 Future<_Harness> _pumpApp(
   WidgetTester tester, {
-  List<EspressoBrew>? shots,
+  List<Brew>? shots,
   List<Bean> beans = const [_guji, _kenya],
 }) async {
   tester.view.physicalSize = const Size(1000, 2800);
@@ -291,7 +291,7 @@ void main() {
         shots: [_source.copyWith(id: 'source2').copyWith()]
           ..clear()
           ..add(
-            EspressoBrew(
+            Brew(
               id: 'source',
               brewedAt: DateTime(2026, 11, 30),
               doseG: 18,

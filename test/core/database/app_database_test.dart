@@ -2,7 +2,7 @@ import 'package:brewshare/core/database/app_database.dart';
 import 'package:brewshare/features/beans/domain/bean.dart';
 import 'package:brewshare/features/brews/data/drift_brew_repository.dart';
 import 'package:brewshare/features/brews/domain/bag_share.dart';
-import 'package:brewshare/features/brews/domain/espresso_brew.dart';
+import 'package:brewshare/features/brews/domain/brew.dart';
 import 'package:brewshare/features/brews/domain/flavor_tag.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
@@ -529,7 +529,7 @@ void main() {
 
     test('new shots can be saved with several shares', () async {
       await DriftBrewRepository(db).add(
-        EspressoBrew(
+        Brew(
           id: 'split',
           brewedAt: DateTime(2026, 12, 1, 8),
           doseG: 18,
@@ -602,7 +602,7 @@ void main() {
       final repo = DriftBrewRepository(db);
 
       await repo.add(
-        EspressoBrew(
+        Brew(
           id: 'repeat',
           brewedAt: DateTime(2026, 12, 2, 8),
           doseG: 18,
@@ -669,7 +669,7 @@ void main() {
       final repo = DriftBrewRepository(db);
 
       await repo.add(
-        EspressoBrew(
+        Brew(
           id: 'new',
           brewedAt: DateTime(2026, 12, 2, 8),
           doseG: 18,

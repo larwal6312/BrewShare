@@ -73,20 +73,17 @@ void main() {
       expect(byId, {for (final l in RoastLevel.values) l.name: l});
     });
 
-    test(
-      'stores timestamps: the bean from the clock, the bag keeps its added time',
-      () async {
-        await repo.add(_bean('a'), _bag('g1', 'a'));
+    test('stores timestamps: the bean from the clock, the bag keeps its added time', () async {
+      await repo.add(_bean('a'), _bag('g1', 'a'));
 
-        final bean = await db.select(db.beans).getSingle();
-        expect(bean.createdAt, DateTime(2026, 12, 1, 12, 1));
-        expect(bean.deletedAt, isNull);
-        final bag = await db.select(db.bags).getSingle();
-        expect(bag.createdAt, _added);
-        expect(bag.updatedAt, DateTime(2026, 12, 1, 12, 1));
-        expect(bag.deletedAt, isNull);
-      },
-    );
+      final bean = await db.select(db.beans).getSingle();
+      expect(bean.createdAt, DateTime(2026, 12, 1, 12, 1));
+      expect(bean.deletedAt, isNull);
+      final bag = await db.select(db.bags).getSingle();
+      expect(bag.createdAt, _added);
+      expect(bag.updatedAt, DateTime(2026, 12, 1, 12, 1));
+      expect(bag.deletedAt, isNull);
+    });
 
     test('lists the most recently added bean first', () async {
       await repo.add(_bean('first'), _bag('g1', 'first'));

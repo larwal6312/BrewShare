@@ -1,7 +1,7 @@
 import 'package:brewshare/features/beans/domain/bag.dart';
 import 'package:brewshare/features/beans/domain/bag_selection.dart';
 import 'package:brewshare/features/brews/domain/bag_share.dart';
-import 'package:brewshare/features/brews/domain/espresso_brew.dart';
+import 'package:brewshare/features/brews/domain/brew.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../helpers/shares.dart';
@@ -15,13 +15,13 @@ Bag _bag(String id, {DateTime? roast, double? size = 250, DateTime? added}) =>
       sizeG: size,
     );
 
-EspressoBrew _shot(
+Brew _shot(
   String id, {
   String? bag,
   double dose = 18,
   List<BagShare>? shares,
   DateTime? at,
-}) => EspressoBrew(
+}) => Brew(
   id: id,
   brewedAt: at ?? DateTime(2026, 12, 1, 8),
   doseG: dose,

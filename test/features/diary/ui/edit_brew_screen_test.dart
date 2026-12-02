@@ -1,7 +1,8 @@
 import '../../../helpers/fake_bean_repository.dart';
+
 import 'package:brewshare/features/beans/data/bean_providers.dart';
 import 'package:brewshare/features/brews/data/brew_providers.dart';
-import 'package:brewshare/features/brews/domain/espresso_brew.dart';
+import 'package:brewshare/features/brews/domain/brew.dart';
 import 'package:brewshare/features/brews/domain/taste.dart';
 import 'package:brewshare/features/diary/ui/edit_brew_screen.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,7 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../../helpers/fake_brew_repository.dart';
 
-final _stored = EspressoBrew(
+final _stored = Brew(
   id: 'a',
   brewedAt: DateTime(2026, 11, 20, 7, 15),
   doseG: 18,
@@ -26,7 +27,7 @@ class _FailingUpdateRepository extends FakeBrewRepository {
   _FailingUpdateRepository(super.initial);
 
   @override
-  Future<void> update(EspressoBrew brew) => Future.error(StateError('disk'));
+  Future<void> update(Brew brew) => Future.error(StateError('disk'));
 }
 
 Future<void> _open(

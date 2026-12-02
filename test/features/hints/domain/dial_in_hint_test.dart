@@ -1,11 +1,11 @@
-import 'package:brewshare/features/brews/domain/espresso_brew.dart';
+import 'package:brewshare/features/brews/domain/brew.dart';
 import 'package:brewshare/features/brews/domain/taste.dart';
 import 'package:brewshare/features/hints/domain/dial_in_hint.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 int _n = 0;
 
-EspressoBrew shot(
+Brew shot(
   Taste? taste, {
   String? id,
   int day = 1,
@@ -15,7 +15,7 @@ EspressoBrew shot(
   String? grind,
   double? temp,
   String? basedOn,
-}) => EspressoBrew(
+}) => Brew(
   id: id ?? 's${++_n}',
   brewedAt: DateTime(2026, 12, day, 8),
   doseG: dose,

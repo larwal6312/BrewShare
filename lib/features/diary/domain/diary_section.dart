@@ -1,12 +1,12 @@
 import '../../../core/format/date_format.dart';
-import '../../brews/domain/espresso_brew.dart';
+import '../../brews/domain/brew.dart';
 
 /// Brews pulled on one calendar day, under a heading like "Today".
 class DiarySection {
   const DiarySection({required this.label, required this.brews});
 
   final String label;
-  final List<EspressoBrew> brews;
+  final List<Brew> brews;
 }
 
 /// Groups [brews] by calendar day, newest day first, newest brew first within
@@ -15,14 +15,14 @@ class DiarySection {
 ///
 /// Labels are "Today", "Yesterday", then "Nov 28" (with the year when it
 /// isn't the current year).
-List<DiarySection> groupBrewsByDay(List<EspressoBrew> brews, DateTime now) {
+List<DiarySection> groupBrewsByDay(List<Brew> brews, DateTime now) {
   final sorted = [...brews]..sort((a, b) => b.brewedAt.compareTo(a.brewedAt));
   final today = DateTime(now.year, now.month, now.day);
   final yesterday = DateTime(now.year, now.month, now.day - 1);
 
   final sections = <DiarySection>[];
   DateTime? currentDay;
-  var current = <EspressoBrew>[];
+  var current = <Brew>[];
 
   void close() {
     final day = currentDay;

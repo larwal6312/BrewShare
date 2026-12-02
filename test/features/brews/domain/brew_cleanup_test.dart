@@ -1,7 +1,7 @@
 import 'package:brewshare/core/database/app_database.dart';
 import 'package:brewshare/features/brews/data/drift_brew_repository.dart';
 import 'package:brewshare/features/brews/domain/brew_cleanup.dart';
-import 'package:brewshare/features/brews/domain/espresso_brew.dart';
+import 'package:brewshare/features/brews/domain/brew.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -15,16 +15,13 @@ void main() {
   });
 
   group('purgeExpiredDeletions', () {
-    test(
-      'asks the repository to purge everything deleted before now minus 30 days',
-      () async {
-        final repo = SpyBrewRepository();
+    test('asks the repository to purge everything deleted before now minus 30 days', () async {
+      final repo = SpyBrewRepository();
 
-        await purgeExpiredDeletions(repo, now);
+      await purgeExpiredDeletions(repo, now);
 
-        expect(repo.purgeCutoffs, [now.subtract(const Duration(days: 30))]);
-      },
-    );
+      expect(repo.purgeCutoffs, [now.subtract(const Duration(days: 30))]);
+    });
 
     test('uses a custom retention when given', () async {
       final repo = SpyBrewRepository();
@@ -58,9 +55,7 @@ void main() {
 
       Future<void> addDeletedDaysAgo(String id, int days) async {
         clock = now.subtract(Duration(days: days));
-        await repo.add(
-          EspressoBrew(id: id, brewedAt: clock, doseG: 18, yieldG: 36),
-        );
+        await repo.add(Brew(id: id, brewedAt: clock, doseG: 18, yieldG: 36));
         await repo.delete(id);
       }
 
@@ -76,7 +71,7 @@ void main() {
           await addDeletedDaysAgo('yesterday', 1);
           clock = now;
           await repo.add(
-            EspressoBrew(id: 'live', brewedAt: now, doseG: 18, yieldG: 36),
+            Brew(id: 'live', brewedAt: now, doseG: 18, yieldG: 36),
           );
 
           final removed = await purgeExpiredDeletions(repo, now);

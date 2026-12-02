@@ -5,7 +5,7 @@ import 'package:brewshare/features/beans/data/bean_providers.dart';
 import 'package:brewshare/features/beans/domain/bag.dart';
 import 'package:brewshare/features/beans/domain/bean.dart';
 import 'package:brewshare/features/brews/domain/bag_share.dart';
-import 'package:brewshare/features/brews/domain/espresso_brew.dart';
+import 'package:brewshare/features/brews/domain/brew.dart';
 import 'package:brewshare/features/brews/data/brew_providers.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -137,7 +137,7 @@ void main() {
         ],
       );
       final brews = FakeBrewRepository([
-        EspressoBrew(
+        Brew(
           id: '1',
           brewedAt: DateTime(2020, 2, 1, 8),
           doseG: 100,
@@ -179,7 +179,7 @@ void main() {
         ],
       );
       final brews = FakeBrewRepository([
-        EspressoBrew(
+        Brew(
           id: '1',
           brewedAt: DateTime.now().subtract(const Duration(days: 2)),
           doseG: 100,

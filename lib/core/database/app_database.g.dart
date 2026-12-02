@@ -2084,52 +2084,50 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   List<DatabaseSchemaEntity> get allSchemaEntities => [brews, beans, bags];
 }
 
-typedef $$BrewsTableCreateCompanionBuilder =
-    BrewsCompanion Function({
-      required String id,
-      required DateTime brewedAt,
-      required double doseG,
-      required double yieldG,
-      Value<int?> shotTimeS,
-      Value<String?> grindSetting,
-      Value<double?> waterTempC,
-      Value<double?> pressureBar,
-      Value<int?> preinfusionS,
-      Value<double?> rating,
-      Value<Taste?> taste,
-      Value<String?> notes,
-      Value<String?> beanId,
-      Value<List<BagShare>> bagShares,
-      Value<String?> basedOnBrewId,
-      Value<List<FlavorTag>> flavors,
-      required DateTime createdAt,
-      required DateTime updatedAt,
-      Value<DateTime?> deletedAt,
-      Value<int> rowid,
-    });
-typedef $$BrewsTableUpdateCompanionBuilder =
-    BrewsCompanion Function({
-      Value<String> id,
-      Value<DateTime> brewedAt,
-      Value<double> doseG,
-      Value<double> yieldG,
-      Value<int?> shotTimeS,
-      Value<String?> grindSetting,
-      Value<double?> waterTempC,
-      Value<double?> pressureBar,
-      Value<int?> preinfusionS,
-      Value<double?> rating,
-      Value<Taste?> taste,
-      Value<String?> notes,
-      Value<String?> beanId,
-      Value<List<BagShare>> bagShares,
-      Value<String?> basedOnBrewId,
-      Value<List<FlavorTag>> flavors,
-      Value<DateTime> createdAt,
-      Value<DateTime> updatedAt,
-      Value<DateTime?> deletedAt,
-      Value<int> rowid,
-    });
+typedef $$BrewsTableCreateCompanionBuilder = BrewsCompanion Function({
+  required String id,
+  required DateTime brewedAt,
+  required double doseG,
+  required double yieldG,
+  Value<int?> shotTimeS,
+  Value<String?> grindSetting,
+  Value<double?> waterTempC,
+  Value<double?> pressureBar,
+  Value<int?> preinfusionS,
+  Value<double?> rating,
+  Value<Taste?> taste,
+  Value<String?> notes,
+  Value<String?> beanId,
+  Value<List<BagShare>> bagShares,
+  Value<String?> basedOnBrewId,
+  Value<List<FlavorTag>> flavors,
+  required DateTime createdAt,
+  required DateTime updatedAt,
+  Value<DateTime?> deletedAt,
+  Value<int> rowid,
+});
+typedef $$BrewsTableUpdateCompanionBuilder = BrewsCompanion Function({
+  Value<String> id,
+  Value<DateTime> brewedAt,
+  Value<double> doseG,
+  Value<double> yieldG,
+  Value<int?> shotTimeS,
+  Value<String?> grindSetting,
+  Value<double?> waterTempC,
+  Value<double?> pressureBar,
+  Value<int?> preinfusionS,
+  Value<double?> rating,
+  Value<Taste?> taste,
+  Value<String?> notes,
+  Value<String?> beanId,
+  Value<List<BagShare>> bagShares,
+  Value<String?> basedOnBrewId,
+  Value<List<FlavorTag>> flavors,
+  Value<DateTime> createdAt,
+  Value<DateTime> updatedAt,
+  Value<DateTime?> deletedAt,
+  Value<int> rowid,
+});
 
 class $$BrewsTableFilterComposer extends Composer<_$AppDatabase, $BrewsTable> {
   $$BrewsTableFilterComposer({
@@ -2565,30 +2563,28 @@ typedef $$BrewsTableProcessedTableManager =
       BrewRow,
       PrefetchHooks Function()
     >;
-typedef $$BeansTableCreateCompanionBuilder =
-    BeansCompanion Function({
-      required String id,
-      required String name,
-      Value<String?> roaster,
-      Value<String?> origin,
-      Value<RoastLevel?> roastLevel,
-      required DateTime createdAt,
-      required DateTime updatedAt,
-      Value<DateTime?> deletedAt,
-      Value<int> rowid,
-    });
-typedef $$BeansTableUpdateCompanionBuilder =
-    BeansCompanion Function({
-      Value<String> id,
-      Value<String> name,
-      Value<String?> roaster,
-      Value<String?> origin,
-      Value<RoastLevel?> roastLevel,
-      Value<DateTime> createdAt,
-      Value<DateTime> updatedAt,
-      Value<DateTime?> deletedAt,
-      Value<int> rowid,
-    });
+typedef $$BeansTableCreateCompanionBuilder = BeansCompanion Function({
+  required String id,
+  required String name,
+  Value<String?> roaster,
+  Value<String?> origin,
+  Value<RoastLevel?> roastLevel,
+  required DateTime createdAt,
+  required DateTime updatedAt,
+  Value<DateTime?> deletedAt,
+  Value<int> rowid,
+});
+typedef $$BeansTableUpdateCompanionBuilder = BeansCompanion Function({
+  Value<String> id,
+  Value<String> name,
+  Value<String?> roaster,
+  Value<String?> origin,
+  Value<RoastLevel?> roastLevel,
+  Value<DateTime> createdAt,
+  Value<DateTime> updatedAt,
+  Value<DateTime?> deletedAt,
+  Value<int> rowid,
+});
 
 class $$BeansTableFilterComposer extends Composer<_$AppDatabase, $BeansTable> {
   $$BeansTableFilterComposer({
@@ -2828,28 +2824,26 @@ typedef $$BeansTableProcessedTableManager =
       BeanRow,
       PrefetchHooks Function()
     >;
-typedef $$BagsTableCreateCompanionBuilder =
-    BagsCompanion Function({
-      required String id,
-      required String beanId,
-      Value<DateTime?> roastDate,
-      Value<double?> sizeG,
-      required DateTime createdAt,
-      required DateTime updatedAt,
-      Value<DateTime?> deletedAt,
-      Value<int> rowid,
-    });
-typedef $$BagsTableUpdateCompanionBuilder =
-    BagsCompanion Function({
-      Value<String> id,
-      Value<String> beanId,
-      Value<DateTime?> roastDate,
-      Value<double?> sizeG,
-      Value<DateTime> createdAt,
-      Value<DateTime> updatedAt,
-      Value<DateTime?> deletedAt,
-      Value<int> rowid,
-    });
+typedef $$BagsTableCreateCompanionBuilder = BagsCompanion Function({
+  required String id,
+  required String beanId,
+  Value<DateTime?> roastDate,
+  Value<double?> sizeG,
+  required DateTime createdAt,
+  required DateTime updatedAt,
+  Value<DateTime?> deletedAt,
+  Value<int> rowid,
+});
+typedef $$BagsTableUpdateCompanionBuilder = BagsCompanion Function({
+  Value<String> id,
+  Value<String> beanId,
+  Value<DateTime?> roastDate,
+  Value<double?> sizeG,
+  Value<DateTime> createdAt,
+  Value<DateTime> updatedAt,
+  Value<DateTime?> deletedAt,
+  Value<int> rowid,
+});
 
 class $$BagsTableFilterComposer extends Composer<_$AppDatabase, $BagsTable> {
   $$BagsTableFilterComposer({

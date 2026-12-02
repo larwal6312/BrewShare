@@ -1,10 +1,10 @@
 import 'package:brewshare/features/brews/domain/bag_share.dart';
-import 'package:brewshare/features/brews/domain/espresso_brew.dart';
+import 'package:brewshare/features/brews/domain/brew.dart';
 import 'package:brewshare/features/brews/domain/flavor_tag.dart';
 import 'package:brewshare/features/brews/domain/taste.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-EspressoBrew _brew({double dose = 18, double out = 36}) => EspressoBrew(
+Brew _brew({double dose = 18, double out = 36}) => Brew(
   id: 'b1',
   brewedAt: DateTime(2026, 12, 1, 8, 30),
   doseG: dose,
@@ -35,7 +35,7 @@ void main() {
     });
 
     test('all optional fields can be set', () {
-      final brew = EspressoBrew(
+      final brew = Brew(
         id: 'b2',
         brewedAt: DateTime(2026, 12, 1),
         doseG: 18,
@@ -117,7 +117,7 @@ void main() {
     });
 
     test('replaces only the given fields', () {
-      final brew = EspressoBrew(
+      final brew = Brew(
         id: 'b1',
         brewedAt: DateTime(2026, 12, 1),
         doseG: 18,
@@ -243,7 +243,7 @@ void main() {
   });
 
   group('bag shares in equality', () {
-    EspressoBrew withShares(List<BagShare> shares) => EspressoBrew(
+    Brew withShares(List<BagShare> shares) => Brew(
       id: 'b1',
       brewedAt: DateTime(2026, 12, 1, 8, 30),
       doseG: 18,

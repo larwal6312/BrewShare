@@ -1,10 +1,11 @@
 import '../../../helpers/fake_bean_repository.dart';
+
 import 'package:brewshare/features/beans/data/bean_providers.dart';
 import 'package:brewshare/core/clock/clock_provider.dart';
 import 'package:brewshare/features/beans/domain/bean.dart';
 import 'package:brewshare/features/brews/data/brew_providers.dart';
 import 'package:brewshare/features/brews/domain/brew_repository.dart';
-import 'package:brewshare/features/brews/domain/espresso_brew.dart';
+import 'package:brewshare/features/brews/domain/brew.dart';
 import 'package:brewshare/features/brews/domain/taste.dart';
 import 'package:brewshare/features/diary/ui/brew_card.dart';
 import 'package:brewshare/features/diary/ui/diary_screen.dart';
@@ -34,8 +35,8 @@ Future<void> _pump(
   );
 }
 
-EspressoBrew _brew(String id, DateTime at, {Taste? taste}) =>
-    EspressoBrew(id: id, brewedAt: at, doseG: 18, yieldG: 36, taste: taste);
+Brew _brew(String id, DateTime at, {Taste? taste}) =>
+    Brew(id: id, brewedAt: at, doseG: 18, yieldG: 36, taste: taste);
 
 void main() {
   testWidgets('shows the title and the empty state when there are no brews', (
@@ -134,7 +135,7 @@ void main() {
       await _pump(
         tester,
         FakeBrewRepository([
-          EspressoBrew(
+          Brew(
             id: 'a',
             brewedAt: DateTime(2026, 12, 1, 8),
             doseG: 18,
@@ -170,7 +171,7 @@ void main() {
       await _pump(
         tester,
         FakeBrewRepository([
-          EspressoBrew(
+          Brew(
             id: 'a',
             brewedAt: DateTime(2026, 12, 1, 8),
             doseG: 18,
@@ -193,7 +194,7 @@ void main() {
       await _pump(
         tester,
         FakeBrewRepository([
-          EspressoBrew(
+          Brew(
             id: 'a',
             brewedAt: DateTime(2026, 12, 1, 8),
             doseG: 18,

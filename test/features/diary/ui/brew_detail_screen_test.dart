@@ -1,4 +1,5 @@
 import '../../../helpers/fake_bean_repository.dart';
+
 import 'package:brewshare/features/beans/data/bean_providers.dart';
 import 'package:brewshare/core/clock/clock_provider.dart';
 import 'package:brewshare/core/widgets/coffee_bean_icon.dart';
@@ -7,7 +8,7 @@ import 'package:brewshare/features/brews/domain/bag_share.dart';
 import 'package:brewshare/features/beans/domain/bean.dart';
 import 'package:brewshare/features/brews/data/brew_providers.dart';
 import 'package:brewshare/features/brews/domain/brew_repository.dart';
-import 'package:brewshare/features/brews/domain/espresso_brew.dart';
+import 'package:brewshare/features/brews/domain/brew.dart';
 import 'package:brewshare/features/brews/domain/taste.dart';
 import 'package:brewshare/features/diary/ui/brew_card.dart';
 import 'package:brewshare/features/diary/ui/brew_detail_screen.dart';
@@ -25,7 +26,7 @@ const _longNote =
     'sweet finish like brown sugar. Next time try a slightly finer grind and '
     'see if the acidity rounds out without turning bitter at the end.';
 
-final _full = EspressoBrew(
+final _full = Brew(
   id: 'full',
   brewedAt: DateTime(2026, 12, 1, 9, 30),
   doseG: 18,
@@ -40,7 +41,7 @@ final _full = EspressoBrew(
   notes: _longNote,
 );
 
-final _minimal = EspressoBrew(
+final _minimal = Brew(
   id: 'min',
   brewedAt: DateTime(2026, 12, 1, 8),
   doseG: 18,
@@ -177,7 +178,7 @@ void main() {
       tester,
     ) async {
       final repo = FakeBrewRepository([
-        EspressoBrew(id: 'z', brewedAt: _now, doseG: 0, yieldG: 36),
+        Brew(id: 'z', brewedAt: _now, doseG: 0, yieldG: 36),
       ]);
       await _pumpDetail(tester, repo, 'z');
 
@@ -471,19 +472,18 @@ void main() {
       sizeG: 340,
     );
 
-    EspressoBrew shot(List<BagShare> shares, {double dose = 18}) =>
-        EspressoBrew(
-          id: 's',
-          brewedAt: DateTime(2026, 12, 1, 8),
-          doseG: dose,
-          yieldG: 36,
-          beanId: 'guji',
-          bagShares: shares,
-        );
+    Brew shot(List<BagShare> shares, {double dose = 18}) => Brew(
+      id: 's',
+      brewedAt: DateTime(2026, 12, 1, 8),
+      doseG: dose,
+      yieldG: 36,
+      beanId: 'guji',
+      bagShares: shares,
+    );
 
     Future<void> open(
       WidgetTester tester,
-      EspressoBrew brew, {
+      Brew brew, {
       List<Bag>? bags,
       FakeBeanRepository? beans,
     }) async {

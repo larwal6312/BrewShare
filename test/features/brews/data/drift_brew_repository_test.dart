@@ -1,18 +1,14 @@
 import 'package:brewshare/core/database/app_database.dart';
 import 'package:brewshare/features/brews/data/drift_brew_repository.dart';
 import 'package:brewshare/features/brews/domain/bag_share.dart';
-import 'package:brewshare/features/brews/domain/espresso_brew.dart';
+import 'package:brewshare/features/brews/domain/brew.dart';
 import 'package:brewshare/features/brews/domain/flavor_tag.dart';
 import 'package:brewshare/features/brews/domain/taste.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-EspressoBrew _brew(
-  String id,
-  DateTime at, {
-  double dose = 18,
-  double out = 36,
-}) => EspressoBrew(id: id, brewedAt: at, doseG: dose, yieldG: out);
+Brew _brew(String id, DateTime at, {double dose = 18, double out = 36}) =>
+    Brew(id: id, brewedAt: at, doseG: dose, yieldG: out);
 
 void main() {
   late AppDatabase db;
@@ -43,7 +39,7 @@ void main() {
     });
 
     test('round-trips every field', () async {
-      final brew = EspressoBrew(
+      final brew = Brew(
         id: 'full',
         brewedAt: DateTime(2026, 12, 1, 8, 30),
         doseG: 18.5,
@@ -72,7 +68,7 @@ void main() {
     test('keeps every taste value intact', () async {
       for (final taste in Taste.values) {
         await repo.add(
-          EspressoBrew(
+          Brew(
             id: taste.name,
             brewedAt: DateTime(2026, 12, 1, 8),
             doseG: 18,
@@ -255,7 +251,7 @@ void main() {
   });
 
   group('update', () {
-    final full = EspressoBrew(
+    final full = Brew(
       id: 'a',
       brewedAt: DateTime(2026, 12, 1, 8),
       doseG: 18,
@@ -272,7 +268,7 @@ void main() {
 
     test('replaces every field', () async {
       await repo.add(full);
-      final changed = EspressoBrew(
+      final changed = Brew(
         id: 'a',
         brewedAt: DateTime(2026, 12, 2, 7),
         doseG: 19.5,
@@ -312,7 +308,7 @@ void main() {
       await repo.add(full);
 
       await repo.update(
-        EspressoBrew(id: 'a', brewedAt: full.brewedAt, doseG: 18, yieldG: 36),
+        Brew(id: 'a', brewedAt: full.brewedAt, doseG: 18, yieldG: 36),
       );
 
       final stored = (await repo.watchAll().first).single;
@@ -529,7 +525,7 @@ void main() {
   });
 
   group('bag shares', () {
-    EspressoBrew shot(String id, List<BagShare> shares) => EspressoBrew(
+    Brew shot(String id, List<BagShare> shares) => Brew(
       id: id,
       brewedAt: DateTime(2026, 12, 1, 8),
       doseG: 18,
@@ -611,7 +607,7 @@ void main() {
     });
 
     test('returns every field, including the bag shares', () async {
-      final brew = EspressoBrew(
+      final brew = Brew(
         id: 'a',
         brewedAt: DateTime(2026, 12, 1, 8),
         doseG: 18,
@@ -636,7 +632,7 @@ void main() {
   });
 
   group('based on another shot', () {
-    EspressoBrew shot(String id, {String? basedOn}) => EspressoBrew(
+    Brew shot(String id, {String? basedOn}) => Brew(
       id: id,
       brewedAt: DateTime(2026, 12, 1, 8),
       doseG: 18,
@@ -683,7 +679,7 @@ void main() {
   });
 
   group('flavors', () {
-    EspressoBrew shot(String id, List<FlavorTag> flavors) => EspressoBrew(
+    Brew shot(String id, List<FlavorTag> flavors) => Brew(
       id: id,
       brewedAt: DateTime(2026, 12, 1, 8),
       doseG: 18,

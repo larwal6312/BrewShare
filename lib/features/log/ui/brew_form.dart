@@ -12,7 +12,7 @@ import '../../beans/domain/bag_selection.dart';
 import '../../beans/domain/bean.dart';
 import '../../brews/data/brew_providers.dart';
 import '../../brews/domain/bag_share.dart';
-import '../../brews/domain/espresso_brew.dart';
+import '../../brews/domain/brew.dart';
 import '../../brews/domain/flavor_tag.dart';
 import '../../brews/domain/taste.dart';
 import '../../hints/data/hint_dismissals.dart';
@@ -28,7 +28,7 @@ import 'taste_selector.dart';
 
 /// The espresso shot form, used to log a new shot and to edit an existing one.
 ///
-/// It checks the input, builds an [EspressoBrew] and hands it to [onSubmit].
+/// It checks the input, builds an [Brew] and hands it to [onSubmit].
 /// If [onSubmit] throws, the form shows an error and keeps what was typed.
 class BrewForm extends ConsumerStatefulWidget {
   const BrewForm({
@@ -43,13 +43,13 @@ class BrewForm extends ConsumerStatefulWidget {
   });
 
   /// The brew being edited, or null to log a new one.
-  final EspressoBrew? initial;
+  final Brew? initial;
 
   /// Text on the submit button.
   final String submitLabel;
 
   /// Stores the brew.
-  final Future<void> Function(EspressoBrew brew) onSubmit;
+  final Future<void> Function(Brew brew) onSubmit;
 
   /// Clear the form after a successful submit (for logging back to back).
   final bool resetAfterSubmit;
@@ -97,7 +97,7 @@ class _BrewFormState extends ConsumerState<BrewForm> {
   String? _chosenBeanId;
 
   /// The shot being repeated, if this form was filled in from one.
-  EspressoBrew? _basedOn;
+  Brew? _basedOn;
 
   static final _decimalOnly = FilteringTextInputFormatter.allow(
     RegExp(r'[0-9.,]'),
@@ -161,7 +161,7 @@ class _BrewFormState extends ConsumerState<BrewForm> {
   /// Fills the form in from [source], to make that shot again: its bean, dose,
   /// yield, temperature, grind and time. How it turned out (taste, rating,
   /// notes) is left blank, since that is what the new shot will tell you.
-  void _applyRepeat(EspressoBrew source) {
+  void _applyRepeat(Brew source) {
     final beans = ref.read(beansProvider).value ?? const <Bean>[];
     _formKey.currentState?.reset();
     _dose.text = formatInput(source.doseG);
@@ -256,7 +256,7 @@ class _BrewFormState extends ConsumerState<BrewForm> {
       ref.listenManual(brewsProvider, (_, _) {}),
     ];
     final List<Bag> bags;
-    final List<EspressoBrew> brews;
+    final List<Brew> brews;
     try {
       bags = await ref.read(bagsProvider.future);
       brews = await ref.read(brewsProvider.future);
@@ -289,7 +289,7 @@ class _BrewFormState extends ConsumerState<BrewForm> {
     final messenger = ScaffoldMessenger.of(context);
 
     try {
-      final brew = EspressoBrew(
+      final brew = Brew(
         id: id,
         brewedAt: brewedAt,
         doseG: doseG,
@@ -488,7 +488,7 @@ class _BrewFormState extends ConsumerState<BrewForm> {
     );
   }
 
-  Widget _repeatBanner(ThemeData theme, EspressoBrew source) {
+  Widget _repeatBanner(ThemeData theme, Brew source) {
     return Card.outlined(
       key: const Key('repeat-banner'),
       margin: EdgeInsets.zero,

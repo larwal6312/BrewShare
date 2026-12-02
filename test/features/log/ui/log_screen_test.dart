@@ -1,5 +1,7 @@
 import '../../../helpers/fake_bean_repository.dart';
+
 import 'package:brewshare/features/beans/data/bean_providers.dart';
+
 import 'dart:async';
 
 import 'package:brewshare/core/clock/clock_provider.dart';
@@ -7,7 +9,7 @@ import 'package:brewshare/core/ids/id_provider.dart';
 import 'package:brewshare/features/beans/domain/bag.dart';
 import 'package:brewshare/features/beans/domain/bean.dart';
 import 'package:brewshare/features/brews/data/brew_providers.dart';
-import 'package:brewshare/features/brews/domain/espresso_brew.dart';
+import 'package:brewshare/features/brews/domain/brew.dart';
 import 'package:brewshare/features/brews/domain/taste.dart';
 import 'package:brewshare/features/log/ui/log_screen.dart';
 import 'package:material_ui/material_ui.dart';
@@ -20,7 +22,7 @@ final _now = DateTime(2026, 12, 1, 9, 30);
 
 class _ThrowingRepository extends FakeBrewRepository {
   @override
-  Future<void> add(EspressoBrew brew) => Future.error(StateError('disk full'));
+  Future<void> add(Brew brew) => Future.error(StateError('disk full'));
 }
 
 class _SlowRepository extends FakeBrewRepository {
@@ -28,7 +30,7 @@ class _SlowRepository extends FakeBrewRepository {
   int addCalls = 0;
 
   @override
-  Future<void> add(EspressoBrew brew) async {
+  Future<void> add(Brew brew) async {
     addCalls++;
     await completer.future;
     await super.add(brew);
@@ -71,7 +73,7 @@ Future<void> _save(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-List<EspressoBrew> _saved(FakeBrewRepository repo) => repo.brews;
+List<Brew> _saved(FakeBrewRepository repo) => repo.brews;
 
 String _ratio(WidgetTester tester) =>
     tester.widget<Text>(find.byKey(const Key('ratio-text'))).data!;
@@ -272,7 +274,7 @@ void main() {
       await _save(tester);
 
       expect(_saved(repo), [
-        EspressoBrew(id: 'id-1', brewedAt: _now, doseG: 18, yieldG: 36),
+        Brew(id: 'id-1', brewedAt: _now, doseG: 18, yieldG: 36),
       ]);
     });
 
@@ -292,7 +294,7 @@ void main() {
       await _save(tester);
 
       expect(_saved(repo), [
-        EspressoBrew(
+        Brew(
           id: 'id-1',
           brewedAt: _now,
           doseG: 18.5,

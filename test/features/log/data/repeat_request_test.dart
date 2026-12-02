@@ -1,10 +1,10 @@
-import 'package:brewshare/features/brews/domain/espresso_brew.dart';
+import 'package:brewshare/features/brews/domain/brew.dart';
 import 'package:brewshare/features/log/data/repeat_request.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  final shot = EspressoBrew(
+  final shot = Brew(
     id: 'a',
     brewedAt: DateTime(2026, 12, 1),
     doseG: 18,
@@ -32,7 +32,7 @@ void main() {
   test('asking again for the same shot is announced again', () {
     final container = ProviderContainer();
     addTearDown(container.dispose);
-    final seen = <EspressoBrew?>[];
+    final seen = <Brew?>[];
     container.listen(repeatRequestProvider, (_, v) => seen.add(v));
     final notifier = container.read(repeatRequestProvider.notifier);
 

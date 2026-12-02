@@ -1,5 +1,6 @@
 import '../../../helpers/fake_brew_repository.dart';
 import '../../../helpers/fake_bean_repository.dart';
+
 import 'package:brewshare/features/beans/domain/bag.dart';
 import 'package:brewshare/features/beans/domain/bean.dart';
 import 'package:brewshare/features/brews/data/brew_providers.dart';
@@ -7,7 +8,7 @@ import 'package:brewshare/features/beans/data/bean_providers.dart';
 import 'package:brewshare/core/clock/clock_provider.dart';
 import 'package:brewshare/core/ids/id_provider.dart';
 import 'package:brewshare/features/brews/domain/bag_share.dart';
-import 'package:brewshare/features/brews/domain/espresso_brew.dart';
+import 'package:brewshare/features/brews/domain/brew.dart';
 import 'package:brewshare/features/brews/domain/taste.dart';
 import 'package:brewshare/features/log/ui/brew_form.dart';
 import 'package:material_ui/material_ui.dart';
@@ -16,7 +17,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 final _now = DateTime(2026, 12, 1, 9, 30);
 
-final _stored = EspressoBrew(
+final _stored = Brew(
   id: 'stored-id',
   brewedAt: DateTime(2026, 11, 20, 7, 15),
   doseG: 18,
@@ -31,13 +32,13 @@ final _stored = EspressoBrew(
   notes: 'Sweet, caramel',
 );
 
-late List<EspressoBrew> _submitted;
+late List<Brew> _submitted;
 
 Future<void> _pump(
   WidgetTester tester, {
-  EspressoBrew? initial,
+  Brew? initial,
   bool resetAfterSubmit = false,
-  Future<void> Function(EspressoBrew)? onSubmit,
+  Future<void> Function(Brew)? onSubmit,
   FakeBeanRepository? beans,
   FakeBrewRepository? brews,
 }) async {
@@ -115,7 +116,7 @@ void main() {
       await _submit(tester);
 
       expect(_submitted, [
-        EspressoBrew(id: 'new-id', brewedAt: _now, doseG: 18, yieldG: 36),
+        Brew(id: 'new-id', brewedAt: _now, doseG: 18, yieldG: 36),
       ]);
     });
 
@@ -169,7 +170,7 @@ void main() {
     ) async {
       await _pump(
         tester,
-        initial: EspressoBrew(id: 'a', brewedAt: _now, doseG: 18, yieldG: 36),
+        initial: Brew(id: 'a', brewedAt: _now, doseG: 18, yieldG: 36),
       );
 
       for (final key in [
@@ -314,7 +315,7 @@ void main() {
     const guji = Bean(id: 'guji', name: 'Guji Natural');
     const kenya = Bean(id: 'kenya', name: 'Kenya AA');
 
-    EspressoBrew shot(String id, {String? bean, DateTime? at}) => EspressoBrew(
+    Brew shot(String id, {String? bean, DateTime? at}) => Brew(
       id: id,
       brewedAt: at ?? DateTime(2026, 11, 30, 8),
       doseG: 18,
@@ -677,12 +678,12 @@ void main() {
     final newGuji = bag('guji-new', 'guji', DateTime(2026, 11, 21), size: 340);
     final kenyaBag = bag('kenya-1', 'kenya', DateTime(2026, 11, 10));
 
-    EspressoBrew shot(
+    Brew shot(
       String id, {
       String? bean,
       List<BagShare> shares = const [],
       double dose = 18,
-    }) => EspressoBrew(
+    }) => Brew(
       id: id,
       brewedAt: DateTime(2026, 11, 30, 8),
       doseG: dose,

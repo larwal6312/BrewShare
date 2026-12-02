@@ -46,4 +46,5 @@ app.*.map.json
 
 # Local planning notes
 plan.md
+plan-*.md
 /android/build/

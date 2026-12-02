@@ -16,8 +16,8 @@ String formatRatio(double? ratio) =>
 ///
 /// Immutable. Units are stored metric (grams, °C, seconds, bar) and converted
 /// only for display.
-class EspressoBrew {
-  const EspressoBrew({
+class Brew {
+  const Brew({
     required this.id,
     required this.brewedAt,
     required this.doseG,
@@ -96,7 +96,7 @@ class EspressoBrew {
   /// A copy with the given fields replaced. Fields left out keep their value.
   ///
   /// This cannot clear an optional field back to null.
-  EspressoBrew copyWith({
+  Brew copyWith({
     String? id,
     DateTime? brewedAt,
     double? doseG,
@@ -114,7 +114,7 @@ class EspressoBrew {
     String? basedOnBrewId,
     List<FlavorTag>? flavors,
   }) {
-    return EspressoBrew(
+    return Brew(
       id: id ?? this.id,
       brewedAt: brewedAt ?? this.brewedAt,
       doseG: doseG ?? this.doseG,
@@ -137,7 +137,7 @@ class EspressoBrew {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is EspressoBrew &&
+      other is Brew &&
           other.id == id &&
           other.brewedAt == brewedAt &&
           other.doseG == doseG &&
@@ -177,7 +177,7 @@ class EspressoBrew {
 
   @override
   String toString() =>
-      'EspressoBrew($id, $brewedAt, ${doseG}g in, ${yieldG}g out, ${shotTimeS}s)';
+      'Brew($id, $brewedAt, ${doseG}g in, ${yieldG}g out, ${shotTimeS}s)';
 }
 
 bool _sameShares(List<BagShare> a, List<BagShare> b) {

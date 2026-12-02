@@ -4,7 +4,7 @@ import '../../../core/clock/clock_provider.dart';
 import '../../../core/database/database_providers.dart';
 import '../domain/brew_cleanup.dart';
 import '../domain/brew_repository.dart';
-import '../domain/espresso_brew.dart';
+import '../domain/brew.dart';
 import 'drift_brew_repository.dart';
 
 /// The brew store. Tests override this with a fake.
@@ -13,12 +13,12 @@ final brewRepositoryProvider = Provider<BrewRepository>(
 );
 
 /// Live list of brews, newest first.
-final brewsProvider = StreamProvider<List<EspressoBrew>>(
+final brewsProvider = StreamProvider<List<Brew>>(
   (ref) => ref.watch(brewRepositoryProvider).watchAll(),
 );
 
 /// Live view of one brew by id; null when it doesn't exist or is deleted.
-final brewProvider = StreamProvider.autoDispose.family<EspressoBrew?, String>(
+final brewProvider = StreamProvider.autoDispose.family<Brew?, String>(
   (ref, id) => ref.watch(brewRepositoryProvider).watchById(id),
 );
 

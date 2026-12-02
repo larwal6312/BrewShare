@@ -2,13 +2,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/format/number_format.dart';
 import '../../../core/widgets/coffee_bean_icon.dart';
-import '../../brews/domain/espresso_brew.dart';
+import '../../brews/domain/brew.dart';
 
 /// One shot in the diary list.
 class BrewCard extends StatelessWidget {
   const BrewCard({required this.brew, this.beanName, this.onTap, super.key});
 
-  final EspressoBrew brew;
+  final Brew brew;
 
   /// Name of the bean used, if any. It becomes the card's title.
   final String? beanName;
