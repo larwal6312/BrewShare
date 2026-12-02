@@ -2,6 +2,7 @@ import 'package:brewshare/features/beans/domain/bag.dart';
 import 'package:brewshare/features/beans/domain/bag_selection.dart';
 import 'package:brewshare/features/brews/domain/bag_share.dart';
 import 'package:brewshare/features/brews/domain/brew.dart';
+import 'package:brewshare/features/brews/domain/brew_details.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../helpers/shares.dart';
@@ -25,7 +26,7 @@ Brew _shot(
   id: id,
   brewedAt: at ?? DateTime(2026, 12, 1, 8),
   doseG: dose,
-  yieldG: 36,
+  details: EspressoDetails(yieldG: 36),
   bagShares: shares ?? wholeFrom(bag, dose),
 );
 

@@ -9,6 +9,7 @@ import 'package:brewshare/features/beans/domain/bean.dart';
 import 'package:brewshare/features/brews/data/brew_providers.dart';
 import 'package:brewshare/features/brews/domain/brew_repository.dart';
 import 'package:brewshare/features/brews/domain/brew.dart';
+import 'package:brewshare/features/brews/domain/brew_details.dart';
 import 'package:brewshare/features/brews/domain/taste.dart';
 import 'package:brewshare/features/diary/ui/brew_card.dart';
 import 'package:brewshare/features/diary/ui/brew_detail_screen.dart';
@@ -30,12 +31,14 @@ final _full = Brew(
   id: 'full',
   brewedAt: DateTime(2026, 12, 1, 9, 30),
   doseG: 18,
-  yieldG: 36,
-  shotTimeS: 28,
+  details: EspressoDetails(
+    yieldG: 36,
+    shotTimeS: 28,
+    pressureBar: 9,
+    preinfusionS: 6,
+  ),
   grindSetting: '14',
   waterTempC: 93.5,
-  pressureBar: 9,
-  preinfusionS: 6,
   rating: 8.5,
   taste: Taste.balanced,
   notes: _longNote,
@@ -45,7 +48,7 @@ final _minimal = Brew(
   id: 'min',
   brewedAt: DateTime(2026, 12, 1, 8),
   doseG: 18,
-  yieldG: 40,
+  details: EspressoDetails(yieldG: 40),
 );
 
 class _FailingDeleteRepository extends FakeBrewRepository {
@@ -178,7 +181,12 @@ void main() {
       tester,
     ) async {
       final repo = FakeBrewRepository([
-        Brew(id: 'z', brewedAt: _now, doseG: 0, yieldG: 36),
+        Brew(
+          id: 'z',
+          brewedAt: _now,
+          doseG: 0,
+          details: EspressoDetails(yieldG: 36),
+        ),
       ]);
       await _pumpDetail(tester, repo, 'z');
 
@@ -476,7 +484,7 @@ void main() {
       id: 's',
       brewedAt: DateTime(2026, 12, 1, 8),
       doseG: dose,
-      yieldG: 36,
+      details: EspressoDetails(yieldG: 36),
       beanId: 'guji',
       bagShares: shares,
     );

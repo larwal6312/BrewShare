@@ -1,5 +1,7 @@
 import 'package:brewshare/features/brews/domain/bag_share.dart';
 import 'package:brewshare/features/brews/domain/brew.dart';
+import 'package:brewshare/features/brews/domain/brew_details.dart';
+import 'package:brewshare/features/brews/domain/brew_method.dart';
 import 'package:brewshare/features/brews/domain/flavor_tag.dart';
 import 'package:brewshare/features/brews/domain/taste.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,7 +10,14 @@ Brew _brew({double dose = 18, double out = 36}) => Brew(
   id: 'b1',
   brewedAt: DateTime(2026, 12, 1, 8, 30),
   doseG: dose,
-  yieldG: out,
+  details: EspressoDetails(yieldG: out),
+);
+
+Brew _pourOver({double dose = 15}) => Brew(
+  id: 'p1',
+  brewedAt: DateTime(2026, 12, 1, 9),
+  doseG: dose,
+  details: const PourOverDetails(waterG: 250),
 );
 
 void main() {
@@ -19,12 +28,9 @@ void main() {
       expect(brew.id, 'b1');
       expect(brew.brewedAt, DateTime(2026, 12, 1, 8, 30));
       expect(brew.doseG, 18);
-      expect(brew.yieldG, 36);
-      expect(brew.shotTimeS, isNull);
+      expect(brew.details, const EspressoDetails(yieldG: 36));
       expect(brew.grindSetting, isNull);
       expect(brew.waterTempC, isNull);
-      expect(brew.pressureBar, isNull);
-      expect(brew.preinfusionS, isNull);
       expect(brew.rating, isNull);
       expect(brew.taste, isNull);
       expect(brew.notes, isNull);
@@ -39,12 +45,14 @@ void main() {
         id: 'b2',
         brewedAt: DateTime(2026, 12, 1),
         doseG: 18,
-        yieldG: 36,
-        shotTimeS: 28,
+        details: EspressoDetails(
+          yieldG: 36,
+          shotTimeS: 28,
+          pressureBar: 9,
+          preinfusionS: 6,
+        ),
         grindSetting: '14',
         waterTempC: 93,
-        pressureBar: 9,
-        preinfusionS: 6,
         rating: 8.5,
         taste: Taste.balanced,
         notes: 'Sweet',
@@ -55,11 +63,11 @@ void main() {
         ],
       );
 
-      expect(brew.shotTimeS, 28);
+      expect(brew.espresso!.shotTimeS, 28);
       expect(brew.grindSetting, '14');
       expect(brew.waterTempC, 93);
-      expect(brew.pressureBar, 9);
-      expect(brew.preinfusionS, 6);
+      expect(brew.espresso!.pressureBar, 9);
+      expect(brew.espresso!.preinfusionS, 6);
       expect(brew.rating, 8.5);
       expect(brew.taste, Taste.balanced);
       expect(brew.notes, 'Sweet');
@@ -71,7 +79,34 @@ void main() {
     });
   });
 
+  group('method and details', () {
+    test('an espresso brew reports espresso', () {
+      final brew = _brew();
+
+      expect(brew.method, BrewMethod.espresso);
+      expect(brew.espresso, const EspressoDetails(yieldG: 36));
+      expect(brew.pourOver, isNull);
+    });
+
+    test('a pour-over brew reports pour-over', () {
+      final brew = _pourOver();
+
+      expect(brew.method, BrewMethod.pourOver);
+      expect(brew.pourOver, const PourOverDetails(waterG: 250));
+      expect(brew.espresso, isNull);
+    });
+  });
+
   group('ratio', () {
+    test('for a pour-over is water divided by dose', () {
+      expect(_pourOver().ratio, closeTo(16.67, 0.01));
+      expect(_pourOver().ratioLabel, '1:16.7');
+    });
+
+    test('for a pour-over is null when dose is zero', () {
+      expect(_pourOver(dose: 0).ratio, isNull);
+    });
+
     test('is yield divided by dose', () {
       expect(_brew(dose: 18, out: 36).ratio, 2.0);
       expect(_brew(dose: 20, out: 50).ratio, 2.5);
@@ -121,15 +156,18 @@ void main() {
         id: 'b1',
         brewedAt: DateTime(2026, 12, 1),
         doseG: 18,
-        yieldG: 36,
+        details: EspressoDetails(yieldG: 36),
         grindSetting: '14',
         taste: Taste.sour,
       );
 
-      final tweaked = brew.copyWith(grindSetting: '12', yieldG: 38);
+      final tweaked = brew.copyWith(
+        grindSetting: '12',
+        details: const EspressoDetails(yieldG: 38),
+      );
 
       expect(tweaked.grindSetting, '12');
-      expect(tweaked.yieldG, 38);
+      expect(tweaked.espresso!.yieldG, 38);
       expect(tweaked.doseG, 18);
       expect(tweaked.taste, Taste.sour);
       expect(tweaked.id, 'b1');
@@ -141,12 +179,9 @@ void main() {
         id: 'b9',
         brewedAt: DateTime(2027),
         doseG: 19,
-        yieldG: 40,
-        shotTimeS: 30,
+        details: const PourOverDetails(waterG: 300),
         grindSetting: '10',
         waterTempC: 94,
-        pressureBar: 8,
-        preinfusionS: 5,
         rating: 7,
         taste: Taste.bitter,
         notes: 'Harsh',
@@ -159,12 +194,10 @@ void main() {
       expect(copy.id, 'b9');
       expect(copy.brewedAt, DateTime(2027));
       expect(copy.doseG, 19);
-      expect(copy.yieldG, 40);
-      expect(copy.shotTimeS, 30);
+      expect(copy.details, const PourOverDetails(waterG: 300));
+      expect(copy.method, BrewMethod.pourOver);
       expect(copy.grindSetting, '10');
       expect(copy.waterTempC, 94);
-      expect(copy.pressureBar, 8);
-      expect(copy.preinfusionS, 5);
       expect(copy.rating, 7);
       expect(copy.taste, Taste.bitter);
       expect(copy.notes, 'Harsh');
@@ -186,12 +219,25 @@ void main() {
       expect(base, isNot(base.copyWith(id: 'other')));
       expect(base, isNot(base.copyWith(brewedAt: DateTime(2030))));
       expect(base, isNot(base.copyWith(doseG: 19)));
-      expect(base, isNot(base.copyWith(yieldG: 40)));
-      expect(base, isNot(base.copyWith(shotTimeS: 28)));
+      expect(
+        base,
+        isNot(base.copyWith(details: const EspressoDetails(yieldG: 40))),
+      );
+      expect(
+        base,
+        isNot(
+          base.copyWith(
+            details: const EspressoDetails(yieldG: 36, shotTimeS: 28),
+          ),
+        ),
+      );
+      expect(
+        base,
+        isNot(base.copyWith(details: const PourOverDetails(waterG: 36))),
+        reason: 'same number, different method',
+      );
       expect(base, isNot(base.copyWith(grindSetting: '14')));
       expect(base, isNot(base.copyWith(waterTempC: 93)));
-      expect(base, isNot(base.copyWith(pressureBar: 9)));
-      expect(base, isNot(base.copyWith(preinfusionS: 6)));
       expect(base, isNot(base.copyWith(rating: 8)));
       expect(base, isNot(base.copyWith(taste: Taste.weak)));
       expect(base, isNot(base.copyWith(notes: 'x')));
@@ -222,6 +268,7 @@ void main() {
     expect(_brew().toString(), contains('b1'));
     expect(_brew().toString(), contains('18.0g in'));
     expect(_brew().toString(), contains('36.0g out'));
+    expect(_pourOver().toString(), contains('250.0g water'));
   });
 
   group('brewRatio and formatRatio', () {
@@ -247,7 +294,7 @@ void main() {
       id: 'b1',
       brewedAt: DateTime(2026, 12, 1, 8, 30),
       doseG: 18,
-      yieldG: 36,
+      details: EspressoDetails(yieldG: 36),
       bagShares: shares,
     );
 

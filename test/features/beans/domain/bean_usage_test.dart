@@ -1,13 +1,14 @@
 import 'package:brewshare/features/beans/domain/bean.dart';
 import 'package:brewshare/features/beans/domain/bean_usage.dart';
 import 'package:brewshare/features/brews/domain/brew.dart';
+import 'package:brewshare/features/brews/domain/brew_details.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Brew _shot(String id, {String? bean, double dose = 18, DateTime? at}) => Brew(
   id: id,
   brewedAt: at ?? DateTime(2026, 12, 1, 8),
   doseG: dose,
-  yieldG: 36,
+  details: EspressoDetails(yieldG: 36),
   beanId: bean,
 );
 

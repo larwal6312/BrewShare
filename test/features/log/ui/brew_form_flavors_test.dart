@@ -3,6 +3,7 @@ import 'package:brewshare/core/ids/id_provider.dart';
 import 'package:brewshare/features/beans/data/bean_providers.dart';
 import 'package:brewshare/features/brews/data/brew_providers.dart';
 import 'package:brewshare/features/brews/domain/brew.dart';
+import 'package:brewshare/features/brews/domain/brew_details.dart';
 import 'package:brewshare/features/brews/domain/flavor_tag.dart';
 import 'package:brewshare/features/log/data/repeat_request.dart';
 import 'package:brewshare/features/log/ui/brew_form.dart';
@@ -122,7 +123,7 @@ void main() {
         id: 'a',
         brewedAt: DateTime(2026, 11, 20),
         doseG: 18,
-        yieldG: 36,
+        details: EspressoDetails(yieldG: 36),
         flavors: const [FlavorTag.berry, FlavorTag.vanilla],
       ),
     );
@@ -141,7 +142,7 @@ void main() {
         id: 'a',
         brewedAt: DateTime(2026, 11, 20),
         doseG: 18,
-        yieldG: 36,
+        details: EspressoDetails(yieldG: 36),
         flavors: const [FlavorTag.berry],
       ),
     );
@@ -171,7 +172,7 @@ void main() {
             id: 'src',
             brewedAt: DateTime(2026, 11, 20),
             doseG: 18,
-            yieldG: 36,
+            details: EspressoDetails(yieldG: 36),
             flavors: const [FlavorTag.citrus, FlavorTag.honey],
           ),
         );
@@ -203,7 +204,7 @@ void main() {
             id: 'src',
             brewedAt: DateTime(2026, 11, 20),
             doseG: 18,
-            yieldG: 36,
+            details: EspressoDetails(yieldG: 36),
           ),
         );
     await tester.pumpAndSettle();

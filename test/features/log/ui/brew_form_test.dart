@@ -9,6 +9,7 @@ import 'package:brewshare/core/clock/clock_provider.dart';
 import 'package:brewshare/core/ids/id_provider.dart';
 import 'package:brewshare/features/brews/domain/bag_share.dart';
 import 'package:brewshare/features/brews/domain/brew.dart';
+import 'package:brewshare/features/brews/domain/brew_details.dart';
 import 'package:brewshare/features/brews/domain/taste.dart';
 import 'package:brewshare/features/log/ui/brew_form.dart';
 import 'package:material_ui/material_ui.dart';
@@ -21,12 +22,14 @@ final _stored = Brew(
   id: 'stored-id',
   brewedAt: DateTime(2026, 11, 20, 7, 15),
   doseG: 18,
-  yieldG: 37.25,
-  shotTimeS: 28,
+  details: EspressoDetails(
+    yieldG: 37.25,
+    shotTimeS: 28,
+    pressureBar: 9,
+    preinfusionS: 6,
+  ),
   grindSetting: '14',
   waterTempC: 93.5,
-  pressureBar: 9,
-  preinfusionS: 6,
   rating: 8.5,
   taste: Taste.balanced,
   notes: 'Sweet, caramel',
@@ -116,7 +119,12 @@ void main() {
       await _submit(tester);
 
       expect(_submitted, [
-        Brew(id: 'new-id', brewedAt: _now, doseG: 18, yieldG: 36),
+        Brew(
+          id: 'new-id',
+          brewedAt: _now,
+          doseG: 18,
+          details: EspressoDetails(yieldG: 36),
+        ),
       ]);
     });
 
@@ -170,7 +178,12 @@ void main() {
     ) async {
       await _pump(
         tester,
-        initial: Brew(id: 'a', brewedAt: _now, doseG: 18, yieldG: 36),
+        initial: Brew(
+          id: 'a',
+          brewedAt: _now,
+          doseG: 18,
+          details: EspressoDetails(yieldG: 36),
+        ),
       );
 
       for (final key in [
@@ -213,8 +226,8 @@ void main() {
         await _type(tester, 'dose-field', '19');
         await _submit(tester);
 
-        expect(_submitted.single.pressureBar, 9);
-        expect(_submitted.single.preinfusionS, 6);
+        expect(_submitted.single.espresso!.pressureBar, 9);
+        expect(_submitted.single.espresso!.preinfusionS, 6);
       },
     );
 
@@ -228,9 +241,9 @@ void main() {
       await _submit(tester);
 
       final b = _submitted.single;
-      expect(b.yieldG, 40);
+      expect(b.espresso!.yieldG, 40);
       expect(b.grindSetting, '12');
-      expect(b.shotTimeS, 31);
+      expect(b.espresso!.shotTimeS, 31);
       expect(b.taste, Taste.sour);
     });
 
@@ -246,7 +259,7 @@ void main() {
       final b = _submitted.single;
       expect(b.waterTempC, isNull);
       expect(b.grindSetting, isNull);
-      expect(b.shotTimeS, isNull);
+      expect(b.espresso!.shotTimeS, isNull);
       expect(b.notes, isNull);
     });
 
@@ -319,7 +332,7 @@ void main() {
       id: id,
       brewedAt: at ?? DateTime(2026, 11, 30, 8),
       doseG: 18,
-      yieldG: 36,
+      details: EspressoDetails(yieldG: 36),
       beanId: bean,
     );
 
@@ -687,7 +700,7 @@ void main() {
       id: id,
       brewedAt: DateTime(2026, 11, 30, 8),
       doseG: dose,
-      yieldG: 36,
+      details: EspressoDetails(yieldG: 36),
       beanId: bean,
       bagShares: shares,
     );

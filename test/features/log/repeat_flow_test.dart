@@ -7,6 +7,7 @@ import 'package:brewshare/features/beans/domain/bean.dart';
 import 'package:brewshare/features/brews/data/brew_providers.dart';
 import 'package:brewshare/features/brews/domain/bag_share.dart';
 import 'package:brewshare/features/brews/domain/brew.dart';
+import 'package:brewshare/features/brews/domain/brew_details.dart';
 import 'package:brewshare/features/brews/domain/taste.dart';
 import 'package:brewshare/features/diary/ui/brew_card.dart';
 import 'package:brewshare/features/log/data/repeat_request.dart';
@@ -22,12 +23,14 @@ final _source = Brew(
   id: 'source',
   brewedAt: DateTime(2026, 11, 30, 7, 15),
   doseG: 18,
-  yieldG: 36.5,
-  shotTimeS: 28,
+  details: EspressoDetails(
+    yieldG: 36.5,
+    shotTimeS: 28,
+    pressureBar: 9,
+    preinfusionS: 6,
+  ),
   grindSetting: '14',
   waterTempC: 93,
-  pressureBar: 9,
-  preinfusionS: 6,
   rating: 8.5,
   taste: Taste.sour,
   notes: 'Bright, sharp',
@@ -165,10 +168,14 @@ void main() {
       final saved = h.brews.brews.firstWhere((b) => b.id != 'source');
       expect(saved.basedOnBrewId, 'source');
       expect(saved.doseG, 18);
-      expect(saved.yieldG, 36.5);
+      expect(saved.espresso!.yieldG, 36.5);
       expect(saved.beanId, 'guji');
-      expect(saved.pressureBar, 9, reason: 'carried over, not on the form');
-      expect(saved.preinfusionS, 6);
+      expect(
+        saved.espresso!.pressureBar,
+        9,
+        reason: 'carried over, not on the form',
+      );
+      expect(saved.espresso!.preinfusionS, 6);
       expect(saved.rating, isNull);
       expect(saved.taste, isNull);
       expect(saved.notes, isNull);
@@ -195,7 +202,7 @@ void main() {
       await _save(tester);
 
       final latest = h.brews.brews.firstWhere(
-        (b) => b.doseG == 19 && b.yieldG == 38,
+        (b) => b.doseG == 19 && b.espresso!.yieldG == 38,
       );
       expect(latest.basedOnBrewId, isNull);
     });
@@ -207,7 +214,7 @@ void main() {
         id: 'older',
         brewedAt: DateTime(2026, 11, 1),
         doseG: 20,
-        yieldG: 40,
+        details: _source.espresso!.copyWith(yieldG: 40),
       );
       await _pumpApp(tester, shots: [_source, older]);
 
@@ -295,7 +302,7 @@ void main() {
               id: 'source',
               brewedAt: DateTime(2026, 11, 30),
               doseG: 18,
-              yieldG: 36,
+              details: EspressoDetails(yieldG: 36),
               beanId: 'guji',
             ),
           ),

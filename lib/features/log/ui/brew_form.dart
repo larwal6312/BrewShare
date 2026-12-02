@@ -13,6 +13,7 @@ import '../../beans/domain/bean.dart';
 import '../../brews/data/brew_providers.dart';
 import '../../brews/domain/bag_share.dart';
 import '../../brews/domain/brew.dart';
+import '../../brews/domain/brew_details.dart';
 import '../../brews/domain/flavor_tag.dart';
 import '../../brews/domain/taste.dart';
 import '../../hints/data/hint_dismissals.dart';
@@ -75,14 +76,14 @@ class _BrewFormState extends ConsumerState<BrewForm> {
     text: _initialNumber(widget.initial?.doseG),
   );
   late final _yield = TextEditingController(
-    text: _initialNumber(widget.initial?.yieldG),
+    text: _initialNumber(widget.initial?.espresso?.yieldG),
   );
   late final _temp = TextEditingController(
     text: _initialNumber(widget.initial?.waterTempC),
   );
   late final _grind = TextEditingController(text: widget.initial?.grindSetting);
   late final _time = TextEditingController(
-    text: widget.initial?.shotTimeS?.toString(),
+    text: widget.initial?.espresso?.shotTimeS?.toString(),
   );
   late final _notes = TextEditingController(text: widget.initial?.notes);
 
@@ -165,12 +166,13 @@ class _BrewFormState extends ConsumerState<BrewForm> {
     final beans = ref.read(beansProvider).value ?? const <Bean>[];
     _formKey.currentState?.reset();
     _dose.text = formatInput(source.doseG);
-    _yield.text = formatInput(source.yieldG);
+    final espresso = source.espresso;
+    _yield.text = espresso == null ? '' : formatInput(espresso.yieldG);
     _temp.text = source.waterTempC == null
         ? ''
         : formatInput(source.waterTempC!);
     _grind.text = source.grindSetting ?? '';
-    _time.text = source.shotTimeS?.toString() ?? '';
+    _time.text = espresso?.shotTimeS?.toString() ?? '';
     _notes.clear();
     setState(() {
       _taste = null;
@@ -191,21 +193,24 @@ class _BrewFormState extends ConsumerState<BrewForm> {
     final base = _basedOn;
     if (base == null) return const {};
     String was(Object? v) => v == null ? 'not set' : '$v';
+    final baseEspresso = base.espresso;
     final baseBean = beans.where((b) => b.id == base.beanId).firstOrNull;
     final shownBean = beans.where((b) => b.id == beanId).firstOrNull;
     return {
       if (parseDecimal(_dose.text) != base.doseG)
         'dose': formatInput(base.doseG),
-      if (parseDecimal(_yield.text) != base.yieldG)
-        'yield': formatInput(base.yieldG),
+      if (parseDecimal(_yield.text) != baseEspresso?.yieldG)
+        'yield': was(
+          baseEspresso == null ? null : formatInput(baseEspresso.yieldG),
+        ),
       if (parseDecimal(_temp.text) != base.waterTempC)
         'temp': was(
           base.waterTempC == null ? null : formatInput(base.waterTempC!),
         ),
       if (trimmedOrNull(_grind.text) != base.grindSetting)
         'grind': was(base.grindSetting),
-      if (parseWholeNumber(_time.text) != base.shotTimeS)
-        'time': was(base.shotTimeS),
+      if (parseWholeNumber(_time.text) != baseEspresso?.shotTimeS)
+        'time': was(baseEspresso?.shotTimeS),
       if (baseBean?.id != shownBean?.id) 'bean': baseBean?.name ?? 'None',
     };
   }
@@ -293,13 +298,19 @@ class _BrewFormState extends ConsumerState<BrewForm> {
         id: id,
         brewedAt: brewedAt,
         doseG: doseG,
-        yieldG: yieldG,
-        shotTimeS: parseWholeNumber(_time.text),
+        details: EspressoDetails(
+          yieldG: yieldG,
+          shotTimeS: parseWholeNumber(_time.text),
+          // Not on this form yet: keep whatever is stored instead of erasing
+          // it.
+          pressureBar:
+              initial?.espresso?.pressureBar ?? _basedOn?.espresso?.pressureBar,
+          preinfusionS:
+              initial?.espresso?.preinfusionS ??
+              _basedOn?.espresso?.preinfusionS,
+        ),
         grindSetting: trimmedOrNull(_grind.text),
         waterTempC: parseDecimal(_temp.text),
-        // Not on this form yet: keep whatever is stored instead of erasing it.
-        pressureBar: initial?.pressureBar ?? _basedOn?.pressureBar,
-        preinfusionS: initial?.preinfusionS ?? _basedOn?.preinfusionS,
         rating: _rating,
         taste: _taste,
         notes: trimmedOrNull(_notes.text),

@@ -1,4 +1,5 @@
 import 'package:brewshare/features/brews/domain/brew.dart';
+import 'package:brewshare/features/brews/domain/brew_details.dart';
 import 'package:brewshare/features/log/data/repeat_request.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,7 +9,7 @@ void main() {
     id: 'a',
     brewedAt: DateTime(2026, 12, 1),
     doseG: 18,
-    yieldG: 36,
+    details: EspressoDetails(yieldG: 36),
   );
 
   test('starts with nothing waiting', () {

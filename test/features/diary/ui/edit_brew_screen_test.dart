@@ -3,6 +3,7 @@ import '../../../helpers/fake_bean_repository.dart';
 import 'package:brewshare/features/beans/data/bean_providers.dart';
 import 'package:brewshare/features/brews/data/brew_providers.dart';
 import 'package:brewshare/features/brews/domain/brew.dart';
+import 'package:brewshare/features/brews/domain/brew_details.dart';
 import 'package:brewshare/features/brews/domain/taste.dart';
 import 'package:brewshare/features/diary/ui/edit_brew_screen.dart';
 import 'package:material_ui/material_ui.dart';
@@ -15,9 +16,7 @@ final _stored = Brew(
   id: 'a',
   brewedAt: DateTime(2026, 11, 20, 7, 15),
   doseG: 18,
-  yieldG: 36,
-  shotTimeS: 28,
-  pressureBar: 9,
+  details: EspressoDetails(yieldG: 36, shotTimeS: 28, pressureBar: 9),
   taste: Taste.sour,
   rating: 6,
   notes: 'Thin',
@@ -98,11 +97,11 @@ void main() {
     final b = repo.brews.single;
     expect(b.id, 'a');
     expect(b.brewedAt, DateTime(2026, 11, 20, 7, 15));
-    expect(b.yieldG, 40);
+    expect(b.espresso!.yieldG, 40);
     expect(b.notes, 'Better');
     expect(b.taste, Taste.balanced);
     expect(
-      b.pressureBar,
+      b.espresso!.pressureBar,
       9,
       reason: 'values the form lacks fields for survive',
     );

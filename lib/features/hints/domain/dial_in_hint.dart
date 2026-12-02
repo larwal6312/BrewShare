@@ -151,11 +151,27 @@ bool _wasTried(Lever lever, Brew previous, Brew latest) {
     case Lever.coarserGrind:
       return latest.grindSetting != previous.grindSetting;
     case Lever.longerShot:
-      return _moved(previous.yieldG, latest.yieldG, up: true) ||
-          _moved(previous.shotTimeS, latest.shotTimeS, up: true);
+      return _moved(
+            previous.espresso?.yieldG,
+            latest.espresso?.yieldG,
+            up: true,
+          ) ||
+          _moved(
+            previous.espresso?.shotTimeS,
+            latest.espresso?.shotTimeS,
+            up: true,
+          );
     case Lever.shorterShot:
-      return _moved(previous.yieldG, latest.yieldG, up: false) ||
-          _moved(previous.shotTimeS, latest.shotTimeS, up: false);
+      return _moved(
+            previous.espresso?.yieldG,
+            latest.espresso?.yieldG,
+            up: false,
+          ) ||
+          _moved(
+            previous.espresso?.shotTimeS,
+            latest.espresso?.shotTimeS,
+            up: false,
+          );
     case Lever.hotterBrew:
       return _moved(previous.waterTempC, latest.waterTempC, up: true);
     case Lever.coolerBrew:

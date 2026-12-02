@@ -6,6 +6,7 @@ import 'package:brewshare/features/beans/domain/bean.dart';
 import 'package:brewshare/features/brews/data/brew_providers.dart';
 import 'package:brewshare/features/brews/domain/brew_repository.dart';
 import 'package:brewshare/features/brews/domain/brew.dart';
+import 'package:brewshare/features/brews/domain/brew_details.dart';
 import 'package:brewshare/features/brews/domain/taste.dart';
 import 'package:brewshare/features/diary/ui/brew_card.dart';
 import 'package:brewshare/features/diary/ui/diary_screen.dart';
@@ -35,8 +36,13 @@ Future<void> _pump(
   );
 }
 
-Brew _brew(String id, DateTime at, {Taste? taste}) =>
-    Brew(id: id, brewedAt: at, doseG: 18, yieldG: 36, taste: taste);
+Brew _brew(String id, DateTime at, {Taste? taste}) => Brew(
+  id: id,
+  brewedAt: at,
+  doseG: 18,
+  details: EspressoDetails(yieldG: 36),
+  taste: taste,
+);
 
 void main() {
   testWidgets('shows the title and the empty state when there are no brews', (
@@ -139,7 +145,7 @@ void main() {
             id: 'a',
             brewedAt: DateTime(2026, 12, 1, 8),
             doseG: 18,
-            yieldG: 36,
+            details: EspressoDetails(yieldG: 36),
             beanId: 'guji',
           ),
         ]),
@@ -175,7 +181,7 @@ void main() {
             id: 'a',
             brewedAt: DateTime(2026, 12, 1, 8),
             doseG: 18,
-            yieldG: 36,
+            details: EspressoDetails(yieldG: 36),
             beanId: 'gone',
           ),
         ]),
@@ -198,7 +204,7 @@ void main() {
             id: 'a',
             brewedAt: DateTime(2026, 12, 1, 8),
             doseG: 18,
-            yieldG: 36,
+            details: EspressoDetails(yieldG: 36),
             beanId: 'guji',
           ),
         ]),

@@ -1,18 +1,16 @@
 import 'bag_share.dart';
+import 'brew_details.dart';
+import 'brew_method.dart';
 import 'flavor_tag.dart';
+import 'ratio.dart';
 import 'taste.dart';
 
-/// Brew ratio as yield divided by dose, so 18 g in and 36 g out is 2.0.
+export 'ratio.dart';
+
+/// One logged brew: what was dialed in and how it turned out.
 ///
-/// Null when the dose is zero or negative, since the ratio is meaningless.
-double? brewRatio(double doseG, double yieldG) =>
-    doseG > 0 ? yieldG / doseG : null;
-
-/// Ratio as text like `1:2.0`, or `-` when it can't be calculated.
-String formatRatio(double? ratio) =>
-    ratio == null ? '-' : '1:${ratio.toStringAsFixed(1)}';
-
-/// One logged espresso shot: what was dialed in and how it turned out.
+/// The fields every method shares live here; the rest are in [details], one
+/// subclass per method.
 ///
 /// Immutable. Units are stored metric (grams, °C, seconds, bar) and converted
 /// only for display.
@@ -21,12 +19,9 @@ class Brew {
     required this.id,
     required this.brewedAt,
     required this.doseG,
-    required this.yieldG,
-    this.shotTimeS,
+    required this.details,
     this.grindSetting,
     this.waterTempC,
-    this.pressureBar,
-    this.preinfusionS,
     this.rating,
     this.taste,
     this.notes,
@@ -39,29 +34,21 @@ class Brew {
   /// Stable unique id (a UUID string, assigned when the brew is created).
   final String id;
 
-  /// When the shot was pulled.
+  /// When it was brewed.
   final DateTime brewedAt;
 
   /// Ground coffee in, in grams.
   final double doseG;
 
-  /// Liquid espresso out, in grams.
-  final double yieldG;
-
-  /// Extraction time in seconds.
-  final int? shotTimeS;
+  /// What only this brew's method records (espresso yield, pour-over water,
+  /// and so on).
+  final BrewDetails details;
 
   /// Grinder setting. Text, because grinders use numbers, clicks or marks.
   final String? grindSetting;
 
   /// Water temperature in °C.
   final double? waterTempC;
-
-  /// Pump pressure in bar.
-  final double? pressureBar;
-
-  /// Pre-infusion time in seconds.
-  final int? preinfusionS;
 
   /// Overall rating, 1 to 10 (half points allowed).
   final double? rating;
@@ -87,8 +74,23 @@ class Brew {
   /// What was tasted, from the fixed [FlavorTag] list. No repeats.
   final List<FlavorTag> flavors;
 
-  /// Brew ratio as yield divided by dose. See [brewRatio].
-  double? get ratio => brewRatio(doseG, yieldG);
+  /// How this was brewed.
+  BrewMethod get method => details.method;
+
+  /// The espresso details, or null if this isn't an espresso.
+  EspressoDetails? get espresso => switch (details) {
+    EspressoDetails d => d,
+    _ => null,
+  };
+
+  /// The pour-over details, or null if this isn't a pour-over.
+  PourOverDetails? get pourOver => switch (details) {
+    PourOverDetails d => d,
+    _ => null,
+  };
+
+  /// Brew ratio for this method (see [BrewDetails.ratio]).
+  double? get ratio => details.ratio(doseG);
 
   /// Ratio as text like `1:2.0`, or `-` when it can't be calculated.
   String get ratioLabel => formatRatio(ratio);
@@ -100,12 +102,9 @@ class Brew {
     String? id,
     DateTime? brewedAt,
     double? doseG,
-    double? yieldG,
-    int? shotTimeS,
+    BrewDetails? details,
     String? grindSetting,
     double? waterTempC,
-    double? pressureBar,
-    int? preinfusionS,
     double? rating,
     Taste? taste,
     String? notes,
@@ -118,12 +117,9 @@ class Brew {
       id: id ?? this.id,
       brewedAt: brewedAt ?? this.brewedAt,
       doseG: doseG ?? this.doseG,
-      yieldG: yieldG ?? this.yieldG,
-      shotTimeS: shotTimeS ?? this.shotTimeS,
+      details: details ?? this.details,
       grindSetting: grindSetting ?? this.grindSetting,
       waterTempC: waterTempC ?? this.waterTempC,
-      pressureBar: pressureBar ?? this.pressureBar,
-      preinfusionS: preinfusionS ?? this.preinfusionS,
       rating: rating ?? this.rating,
       taste: taste ?? this.taste,
       notes: notes ?? this.notes,
@@ -141,12 +137,9 @@ class Brew {
           other.id == id &&
           other.brewedAt == brewedAt &&
           other.doseG == doseG &&
-          other.yieldG == yieldG &&
-          other.shotTimeS == shotTimeS &&
+          other.details == details &&
           other.grindSetting == grindSetting &&
           other.waterTempC == waterTempC &&
-          other.pressureBar == pressureBar &&
-          other.preinfusionS == preinfusionS &&
           other.rating == rating &&
           other.taste == taste &&
           other.notes == notes &&
@@ -160,12 +153,9 @@ class Brew {
     id,
     brewedAt,
     doseG,
-    yieldG,
-    shotTimeS,
+    details,
     grindSetting,
     waterTempC,
-    pressureBar,
-    preinfusionS,
     rating,
     taste,
     notes,
@@ -176,8 +166,7 @@ class Brew {
   );
 
   @override
-  String toString() =>
-      'Brew($id, $brewedAt, ${doseG}g in, ${yieldG}g out, ${shotTimeS}s)';
+  String toString() => 'Brew($id, $brewedAt, ${doseG}g in, $details)';
 }
 
 bool _sameShares(List<BagShare> a, List<BagShare> b) {

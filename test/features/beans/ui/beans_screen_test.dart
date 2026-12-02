@@ -9,6 +9,7 @@ import 'package:brewshare/features/beans/domain/bag.dart';
 import 'package:brewshare/features/beans/domain/bean.dart';
 import 'package:brewshare/features/beans/domain/bean_repository.dart';
 import 'package:brewshare/features/brews/domain/brew.dart';
+import 'package:brewshare/features/brews/domain/brew_details.dart';
 import 'package:brewshare/features/beans/ui/add_bean_screen.dart';
 import 'package:brewshare/features/beans/ui/bag_tile.dart';
 import 'package:brewshare/features/beans/ui/bean_card.dart';
@@ -281,7 +282,7 @@ void main() {
           id: id,
           brewedAt: DateTime(2026, 12, 1, 8),
           doseG: dose,
-          yieldG: 36,
+          details: EspressoDetails(yieldG: 36),
           beanId: bean,
           bagShares: wholeFrom(bag ?? 'bag-$bean', dose),
         );
@@ -312,7 +313,7 @@ void main() {
             id: '2',
             brewedAt: DateTime(2026, 12, 1, 8),
             doseG: 18,
-            yieldG: 36,
+            details: EspressoDetails(yieldG: 36),
           ),
         ]),
       );
@@ -436,7 +437,7 @@ void main() {
       id: id,
       brewedAt: DateTime(2026, 12, 1, 8),
       doseG: dose,
-      yieldG: 36,
+      details: EspressoDetails(yieldG: 36),
       beanId: 'a',
       bagShares: wholeFrom(bag, dose),
     );

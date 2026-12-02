@@ -1,6 +1,7 @@
 import '../../../helpers/fake_brew_repository.dart';
 
 import 'package:brewshare/features/brews/domain/brew.dart';
+import 'package:brewshare/features/brews/domain/brew_details.dart';
 import 'package:brewshare/features/brews/data/brew_providers.dart';
 import 'package:brewshare/core/clock/clock_provider.dart';
 import 'package:brewshare/core/database/app_database.dart';
@@ -127,7 +128,7 @@ void main() {
       id: id,
       brewedAt: at ?? DateTime(2026, 12, 1, 8),
       doseG: dose,
-      yieldG: 36,
+      details: EspressoDetails(yieldG: 36),
       beanId: bean,
       bagShares: wholeFrom(bag, dose),
     );
@@ -415,7 +416,7 @@ void main() {
       id: id,
       brewedAt: at,
       doseG: dose,
-      yieldG: 36,
+      details: EspressoDetails(yieldG: 36),
       beanId: 'a',
       bagShares: wholeFrom(bagId, dose),
     );

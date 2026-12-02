@@ -1,4 +1,5 @@
 import 'package:brewshare/features/brews/domain/brew.dart';
+import 'package:brewshare/features/brews/domain/brew_details.dart';
 import 'package:brewshare/features/brews/domain/taste.dart';
 import 'package:brewshare/features/hints/domain/dial_in_hint.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,8 +20,7 @@ Brew shot(
   id: id ?? 's${++_n}',
   brewedAt: DateTime(2026, 12, day, 8),
   doseG: dose,
-  yieldG: yieldG,
-  shotTimeS: time,
+  details: EspressoDetails(yieldG: yieldG, shotTimeS: time),
   grindSetting: grind,
   waterTempC: temp,
   taste: taste,

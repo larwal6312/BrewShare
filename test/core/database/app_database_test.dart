@@ -3,6 +3,7 @@ import 'package:brewshare/features/beans/domain/bean.dart';
 import 'package:brewshare/features/brews/data/drift_brew_repository.dart';
 import 'package:brewshare/features/brews/domain/bag_share.dart';
 import 'package:brewshare/features/brews/domain/brew.dart';
+import 'package:brewshare/features/brews/domain/brew_details.dart';
 import 'package:brewshare/features/brews/domain/flavor_tag.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
@@ -533,7 +534,7 @@ void main() {
           id: 'split',
           brewedAt: DateTime(2026, 12, 1, 8),
           doseG: 18,
-          yieldG: 36,
+          details: EspressoDetails(yieldG: 36),
           bagShares: const [
             BagShare(bagId: 'bag-1', grams: 10),
             BagShare(bagId: 'bag-2', grams: 8),
@@ -606,7 +607,7 @@ void main() {
           id: 'repeat',
           brewedAt: DateTime(2026, 12, 2, 8),
           doseG: 18,
-          yieldG: 36,
+          details: EspressoDetails(yieldG: 36),
           basedOnBrewId: 'shot-1',
         ),
       );
@@ -673,7 +674,7 @@ void main() {
           id: 'new',
           brewedAt: DateTime(2026, 12, 2, 8),
           doseG: 18,
-          yieldG: 36,
+          details: EspressoDetails(yieldG: 36),
           flavors: const [FlavorTag.citrus],
         ),
       );

@@ -12,6 +12,7 @@ import 'package:brewshare/features/beans/ui/edit_bean_screen.dart';
 import 'package:brewshare/features/brews/data/brew_providers.dart';
 import 'package:brewshare/features/brews/domain/bag_share.dart';
 import 'package:brewshare/features/brews/domain/brew.dart';
+import 'package:brewshare/features/brews/domain/brew_details.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -46,7 +47,7 @@ Brew _shot(String id, String bag, {double dose = 18}) => Brew(
   id: id,
   brewedAt: DateTime(2026, 12, 1, 8),
   doseG: dose,
-  yieldG: 36,
+  details: EspressoDetails(yieldG: 36),
   beanId: 'a',
   bagShares: wholeFrom(bag, dose),
 );
@@ -571,7 +572,7 @@ void main() {
             id: '1',
             brewedAt: DateTime(2026, 12, 1, 8),
             doseG: 18,
-            yieldG: 36,
+            details: EspressoDetails(yieldG: 36),
             beanId: 'a',
             bagShares: const [
               BagShare(bagId: 'small', grams: 10),

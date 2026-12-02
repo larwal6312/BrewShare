@@ -1,6 +1,7 @@
 import 'package:brewshare/core/clock/clock_provider.dart';
 import 'package:brewshare/features/beans/data/bean_providers.dart';
 import 'package:brewshare/features/brews/data/brew_providers.dart';
+import 'package:brewshare/features/brews/domain/brew.dart';
 import 'package:brewshare/features/log/data/shot_timer.dart';
 import 'package:brewshare/features/log/ui/brew_form.dart';
 import 'package:brewshare/features/log/ui/shot_timer_card.dart';
@@ -14,7 +15,7 @@ import '../data/shot_timer_test.dart' show FakeScreenAwake;
 
 late DateTime _now;
 late FakeScreenAwake _awake;
-late List<Object> _saved;
+late List<Brew> _saved;
 
 Future<void> _pump(WidgetTester tester, {bool form = false}) async {
   tester.view.physicalSize = const Size(1000, 2400);
@@ -303,7 +304,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(_saved, hasLength(1));
-      expect((_saved.single as dynamic).shotTimeS, 28);
+      expect(_saved.single.espresso!.shotTimeS, 28);
     });
 
     testWidgets('saving resets the timer for the next shot', (tester) async {

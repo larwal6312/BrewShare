@@ -1,9 +1,10 @@
 import 'package:brewshare/features/brews/domain/brew.dart';
+import 'package:brewshare/features/brews/domain/brew_details.dart';
 import 'package:brewshare/features/diary/domain/diary_section.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Brew _brew(String id, DateTime at) =>
-    Brew(id: id, brewedAt: at, doseG: 18, yieldG: 36);
+    Brew(id: id, brewedAt: at, doseG: 18, details: EspressoDetails(yieldG: 36));
 
 List<String> _ids(DiarySection s) => s.brews.map((b) => b.id).toList();
 

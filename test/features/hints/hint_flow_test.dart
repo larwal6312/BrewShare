@@ -5,6 +5,7 @@ import 'package:brewshare/features/beans/data/bean_providers.dart';
 import 'package:brewshare/features/beans/domain/bean.dart';
 import 'package:brewshare/features/brews/data/brew_providers.dart';
 import 'package:brewshare/features/brews/domain/brew.dart';
+import 'package:brewshare/features/brews/domain/brew_details.dart';
 import 'package:brewshare/features/brews/domain/taste.dart';
 import 'package:brewshare/features/diary/ui/brew_card.dart';
 import 'package:brewshare/features/hints/data/hint_dismissals.dart';
@@ -29,7 +30,7 @@ Brew _shot(
   id: id,
   brewedAt: DateTime(2026, 11, day, 8),
   doseG: 18,
-  yieldG: 36,
+  details: EspressoDetails(yieldG: 36),
   beanId: bean,
   taste: taste,
   grindSetting: grind,

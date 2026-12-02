@@ -1,8 +1,9 @@
 import 'package:drift/drift.dart';
 
 import '../../../core/database/app_database.dart';
-import '../domain/brew_repository.dart';
 import '../domain/brew.dart';
+import '../domain/brew_details.dart';
+import '../domain/brew_repository.dart';
 
 /// [BrewRepository] backed by the local drift database.
 class DriftBrewRepository implements BrewRepository {
@@ -14,6 +15,7 @@ class DriftBrewRepository implements BrewRepository {
 
   @override
   Future<void> add(Brew brew) async {
+    final espresso = _espressoOf(brew);
     final now = _now();
     await _db
         .into(_db.brews)
@@ -22,12 +24,12 @@ class DriftBrewRepository implements BrewRepository {
             id: brew.id,
             brewedAt: brew.brewedAt,
             doseG: brew.doseG,
-            yieldG: brew.yieldG,
-            shotTimeS: Value.absentIfNull(brew.shotTimeS),
+            yieldG: espresso.yieldG,
+            shotTimeS: Value.absentIfNull(espresso.shotTimeS),
             grindSetting: Value.absentIfNull(brew.grindSetting),
             waterTempC: Value.absentIfNull(brew.waterTempC),
-            pressureBar: Value.absentIfNull(brew.pressureBar),
-            preinfusionS: Value.absentIfNull(brew.preinfusionS),
+            pressureBar: Value.absentIfNull(espresso.pressureBar),
+            preinfusionS: Value.absentIfNull(espresso.preinfusionS),
             rating: Value.absentIfNull(brew.rating),
             taste: Value.absentIfNull(brew.taste),
             notes: Value.absentIfNull(brew.notes),
@@ -74,6 +76,7 @@ class DriftBrewRepository implements BrewRepository {
 
   @override
   Future<void> update(Brew brew) async {
+    final espresso = _espressoOf(brew);
     final changed =
         await (_db.update(
           _db.brews,
@@ -81,13 +84,13 @@ class DriftBrewRepository implements BrewRepository {
           BrewsCompanion(
             brewedAt: Value(brew.brewedAt),
             doseG: Value(brew.doseG),
-            yieldG: Value(brew.yieldG),
+            yieldG: Value(espresso.yieldG),
             // Value(null), not absent: a cleared field must be cleared.
-            shotTimeS: Value(brew.shotTimeS),
+            shotTimeS: Value(espresso.shotTimeS),
             grindSetting: Value(brew.grindSetting),
             waterTempC: Value(brew.waterTempC),
-            pressureBar: Value(brew.pressureBar),
-            preinfusionS: Value(brew.preinfusionS),
+            pressureBar: Value(espresso.pressureBar),
+            preinfusionS: Value(espresso.preinfusionS),
             rating: Value(brew.rating),
             taste: Value(brew.taste),
             notes: Value(brew.notes),
@@ -133,12 +136,14 @@ class DriftBrewRepository implements BrewRepository {
     id: row.id,
     brewedAt: row.brewedAt,
     doseG: row.doseG,
-    yieldG: row.yieldG,
-    shotTimeS: row.shotTimeS,
+    details: EspressoDetails(
+      yieldG: row.yieldG,
+      shotTimeS: row.shotTimeS,
+      pressureBar: row.pressureBar,
+      preinfusionS: row.preinfusionS,
+    ),
     grindSetting: row.grindSetting,
     waterTempC: row.waterTempC,
-    pressureBar: row.pressureBar,
-    preinfusionS: row.preinfusionS,
     rating: row.rating,
     taste: row.taste,
     notes: row.notes,
@@ -147,4 +152,14 @@ class DriftBrewRepository implements BrewRepository {
     basedOnBrewId: row.basedOnBrewId,
     flavors: row.flavors,
   );
+
+  /// The espresso details of [brew]. The table only holds espresso until it
+  /// gets pour-over columns, so anything else is refused rather than stored
+  /// wrong.
+  EspressoDetails _espressoOf(Brew brew) => switch (brew.details) {
+    EspressoDetails d => d,
+    PourOverDetails() => throw UnsupportedError(
+      'Pour-over brews cannot be stored yet',
+    ),
+  };
 }

@@ -23,10 +23,11 @@ class BrewCard extends StatelessWidget {
       color: theme.colorScheme.onSurfaceVariant,
     );
 
+    final espresso = brew.espresso;
     final numbers = [
       '${formatNumber(brew.doseG)} g in',
-      '${formatNumber(brew.yieldG)} g out',
-      if (brew.shotTimeS != null) '${brew.shotTimeS} s',
+      if (espresso != null) '${formatNumber(espresso.yieldG)} g out',
+      if (espresso?.shotTimeS != null) '${espresso!.shotTimeS} s',
     ].join(', ');
 
     final ratio = brew.ratioLabel;

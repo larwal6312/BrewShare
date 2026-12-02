@@ -10,6 +10,7 @@ import 'package:brewshare/features/beans/domain/bag.dart';
 import 'package:brewshare/features/beans/domain/bean.dart';
 import 'package:brewshare/features/brews/data/brew_providers.dart';
 import 'package:brewshare/features/brews/domain/brew.dart';
+import 'package:brewshare/features/brews/domain/brew_details.dart';
 import 'package:brewshare/features/brews/domain/taste.dart';
 import 'package:brewshare/features/log/ui/log_screen.dart';
 import 'package:material_ui/material_ui.dart';
@@ -274,7 +275,12 @@ void main() {
       await _save(tester);
 
       expect(_saved(repo), [
-        Brew(id: 'id-1', brewedAt: _now, doseG: 18, yieldG: 36),
+        Brew(
+          id: 'id-1',
+          brewedAt: _now,
+          doseG: 18,
+          details: EspressoDetails(yieldG: 36),
+        ),
       ]);
     });
 
@@ -298,10 +304,9 @@ void main() {
           id: 'id-1',
           brewedAt: _now,
           doseG: 18.5,
-          yieldG: 37,
+          details: EspressoDetails(yieldG: 37, shotTimeS: 28),
           waterTempC: 93.5,
           grindSetting: '14',
-          shotTimeS: 28,
           notes: 'Sweet, caramel',
           taste: Taste.balanced,
           rating: 5.5,
@@ -319,7 +324,7 @@ void main() {
 
       final brew = (_saved(repo)).single;
       expect(brew.doseG, 18.5);
-      expect(brew.yieldG, 37.25);
+      expect(brew.espresso!.yieldG, 37.25);
     });
 
     testWidgets('trims grind and notes, and blank text is saved as nothing', (

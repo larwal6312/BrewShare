@@ -1,6 +1,7 @@
 import 'package:brewshare/features/beans/data/bean_providers.dart';
 import 'package:brewshare/features/brews/data/brew_providers.dart';
 import 'package:brewshare/features/brews/domain/brew.dart';
+import 'package:brewshare/features/brews/domain/brew_details.dart';
 import 'package:brewshare/features/brews/domain/flavor_tag.dart';
 import 'package:brewshare/features/diary/ui/brew_detail_screen.dart';
 import 'package:material_ui/material_ui.dart';
@@ -20,7 +21,7 @@ Future<void> _pump(WidgetTester tester, List<FlavorTag> flavors) async {
               id: 's',
               brewedAt: DateTime(2026, 12, 1, 8),
               doseG: 18,
-              yieldG: 36,
+              details: EspressoDetails(yieldG: 36),
               flavors: flavors,
             ),
           ]),

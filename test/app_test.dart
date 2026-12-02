@@ -6,6 +6,7 @@ import 'package:brewshare/features/beans/domain/bag.dart';
 import 'package:brewshare/features/beans/domain/bean.dart';
 import 'package:brewshare/features/brews/domain/bag_share.dart';
 import 'package:brewshare/features/brews/domain/brew.dart';
+import 'package:brewshare/features/brews/domain/brew_details.dart';
 import 'package:brewshare/features/brews/data/brew_providers.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -141,7 +142,7 @@ void main() {
           id: '1',
           brewedAt: DateTime(2020, 2, 1, 8),
           doseG: 100,
-          yieldG: 36,
+          details: EspressoDetails(yieldG: 36),
           beanId: 'a',
           bagShares: const [BagShare(bagId: 'old', grams: 100)],
         ),
@@ -183,7 +184,7 @@ void main() {
           id: '1',
           brewedAt: DateTime.now().subtract(const Duration(days: 2)),
           doseG: 100,
-          yieldG: 36,
+          details: EspressoDetails(yieldG: 36),
           beanId: 'a',
           bagShares: const [BagShare(bagId: 'recent', grams: 100)],
         ),

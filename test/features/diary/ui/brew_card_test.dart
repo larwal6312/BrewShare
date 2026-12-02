@@ -1,5 +1,6 @@
 import 'package:brewshare/core/widgets/coffee_bean_icon.dart';
 import 'package:brewshare/features/brews/domain/brew.dart';
+import 'package:brewshare/features/brews/domain/brew_details.dart';
 import 'package:brewshare/features/brews/domain/taste.dart';
 import 'package:brewshare/features/diary/ui/brew_card.dart';
 import 'package:material_ui/material_ui.dart';
@@ -21,8 +22,7 @@ Brew _brew({
   id: 'a',
   brewedAt: DateTime(2026, 12, 1),
   doseG: dose,
-  yieldG: out,
-  shotTimeS: time,
+  details: EspressoDetails(yieldG: out, shotTimeS: time),
   rating: rating,
   taste: taste,
 );

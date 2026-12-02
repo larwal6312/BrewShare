@@ -4,14 +4,19 @@ import 'package:brewshare/core/database/database_providers.dart';
 import 'package:brewshare/features/brews/data/brew_providers.dart';
 import 'package:brewshare/features/brews/data/drift_brew_repository.dart';
 import 'package:brewshare/features/brews/domain/brew.dart';
+import 'package:brewshare/features/brews/domain/brew_details.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../helpers/fake_brew_repository.dart';
 
-Brew _brew(String id) =>
-    Brew(id: id, brewedAt: DateTime(2026, 12, 1, 8), doseG: 18, yieldG: 36);
+Brew _brew(String id) => Brew(
+  id: id,
+  brewedAt: DateTime(2026, 12, 1, 8),
+  doseG: 18,
+  details: EspressoDetails(yieldG: 36),
+);
 
 void main() {
   test(

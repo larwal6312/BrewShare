@@ -1,5 +1,5 @@
-import 'brew.dart';
 import 'brew_method.dart';
+import 'ratio.dart';
 
 /// The values only one brew method records. Each method has its own subclass,
 /// so espresso values can't end up on a pour-over and the other way round.

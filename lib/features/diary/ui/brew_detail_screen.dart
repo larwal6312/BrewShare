@@ -86,6 +86,7 @@ class _Detail extends ConsumerWidget {
       color: theme.colorScheme.onSurfaceVariant,
     );
     final ratio = brew.ratioLabel;
+    final espresso = brew.espresso;
     final beanName = ref.watch(beanNamesProvider)[brew.beanId];
     final bags = ref.watch(bagsProvider).value ?? const <Bag>[];
     final bagLines = _bagLines(brew, bags);
@@ -140,10 +141,11 @@ class _Detail extends ConsumerWidget {
               value: bagLines.join('\n'),
             ),
           _Row(label: 'Dose', value: '${formatNumber(brew.doseG)} g'),
-          _Row(label: 'Yield', value: '${formatNumber(brew.yieldG)} g'),
+          if (espresso != null)
+            _Row(label: 'Yield', value: '${formatNumber(espresso.yieldG)} g'),
           if (ratio != '-') _Row(label: 'Ratio', value: ratio),
-          if (brew.shotTimeS != null)
-            _Row(label: 'Time', value: '${brew.shotTimeS} s'),
+          if (espresso?.shotTimeS != null)
+            _Row(label: 'Time', value: '${espresso!.shotTimeS} s'),
           if (brew.waterTempC != null)
             _Row(
               label: 'Temperature',
@@ -151,13 +153,13 @@ class _Detail extends ConsumerWidget {
             ),
           if (brew.grindSetting != null)
             _Row(label: 'Grind', value: brew.grindSetting!),
-          if (brew.pressureBar != null)
+          if (espresso?.pressureBar != null)
             _Row(
               label: 'Pressure',
-              value: '${formatNumber(brew.pressureBar!)} bar',
+              value: '${formatNumber(espresso!.pressureBar!)} bar',
             ),
-          if (brew.preinfusionS != null)
-            _Row(label: 'Pre-infusion', value: '${brew.preinfusionS} s'),
+          if (espresso?.preinfusionS != null)
+            _Row(label: 'Pre-infusion', value: '${espresso!.preinfusionS} s'),
           if (brew.taste != null)
             _Row(label: 'Taste', value: brew.taste!.label),
           if (brew.flavors.isNotEmpty) _Flavors(tags: brew.flavors),

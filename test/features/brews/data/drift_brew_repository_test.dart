@@ -2,13 +2,18 @@ import 'package:brewshare/core/database/app_database.dart';
 import 'package:brewshare/features/brews/data/drift_brew_repository.dart';
 import 'package:brewshare/features/brews/domain/bag_share.dart';
 import 'package:brewshare/features/brews/domain/brew.dart';
+import 'package:brewshare/features/brews/domain/brew_details.dart';
 import 'package:brewshare/features/brews/domain/flavor_tag.dart';
 import 'package:brewshare/features/brews/domain/taste.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Brew _brew(String id, DateTime at, {double dose = 18, double out = 36}) =>
-    Brew(id: id, brewedAt: at, doseG: dose, yieldG: out);
+Brew _brew(String id, DateTime at, {double dose = 18, double out = 36}) => Brew(
+  id: id,
+  brewedAt: at,
+  doseG: dose,
+  details: EspressoDetails(yieldG: out),
+);
 
 void main() {
   late AppDatabase db;
@@ -43,12 +48,14 @@ void main() {
         id: 'full',
         brewedAt: DateTime(2026, 12, 1, 8, 30),
         doseG: 18.5,
-        yieldG: 37.2,
-        shotTimeS: 28,
+        details: EspressoDetails(
+          yieldG: 37.2,
+          shotTimeS: 28,
+          pressureBar: 9,
+          preinfusionS: 6,
+        ),
         grindSetting: '14',
         waterTempC: 93.5,
-        pressureBar: 9,
-        preinfusionS: 6,
         rating: 8.5,
         taste: Taste.balanced,
         notes: 'Sweet, caramel',
@@ -72,7 +79,7 @@ void main() {
             id: taste.name,
             brewedAt: DateTime(2026, 12, 1, 8),
             doseG: 18,
-            yieldG: 36,
+            details: EspressoDetails(yieldG: 36),
             taste: taste,
           ),
         );
@@ -151,6 +158,54 @@ void main() {
         throwsA(anything),
       );
       expect(await repo.watchAll().first, hasLength(1));
+    });
+
+    test('reads back as espresso with its details', () async {
+      final brew = Brew(
+        id: 'a',
+        brewedAt: DateTime(2026, 12, 1, 8),
+        doseG: 18,
+        details: const EspressoDetails(
+          yieldG: 36,
+          shotTimeS: 28,
+          pressureBar: 9,
+          preinfusionS: 6,
+        ),
+      );
+      await repo.add(brew);
+
+      final read = (await repo.watchAll().first).single;
+      expect(read.espresso, brew.details);
+    });
+  });
+
+  // Until the table gets pour-over columns (next step), a pour-over can't be
+  // stored, and must be refused rather than saved as a broken espresso.
+  group('pour-over not storable yet', () {
+    Brew pourOver(String id) => Brew(
+      id: id,
+      brewedAt: DateTime(2026, 12, 1, 8),
+      doseG: 15,
+      details: const PourOverDetails(waterG: 250),
+    );
+
+    test('add refuses it and stores nothing', () async {
+      await expectLater(
+        repo.add(pourOver('p')),
+        throwsA(isA<UnsupportedError>()),
+      );
+      expect(await repo.watchAll().first, isEmpty);
+    });
+
+    test('update refuses turning a shot into one', () async {
+      final shot = _brew('a', DateTime(2026, 12, 1, 8));
+      await repo.add(shot);
+
+      await expectLater(
+        repo.update(pourOver('a')),
+        throwsA(isA<UnsupportedError>()),
+      );
+      expect(await repo.watchAll().first, [shot]);
     });
   });
 
@@ -255,12 +310,14 @@ void main() {
       id: 'a',
       brewedAt: DateTime(2026, 12, 1, 8),
       doseG: 18,
-      yieldG: 36,
-      shotTimeS: 28,
+      details: EspressoDetails(
+        yieldG: 36,
+        shotTimeS: 28,
+        pressureBar: 9,
+        preinfusionS: 6,
+      ),
       grindSetting: '14',
       waterTempC: 93,
-      pressureBar: 9,
-      preinfusionS: 6,
       rating: 8,
       taste: Taste.balanced,
       notes: 'Sweet',
@@ -272,12 +329,14 @@ void main() {
         id: 'a',
         brewedAt: DateTime(2026, 12, 2, 7),
         doseG: 19.5,
-        yieldG: 41,
-        shotTimeS: 31,
+        details: EspressoDetails(
+          yieldG: 41,
+          shotTimeS: 31,
+          pressureBar: 8,
+          preinfusionS: 4,
+        ),
         grindSetting: '12',
         waterTempC: 94.5,
-        pressureBar: 8,
-        preinfusionS: 4,
         rating: 6.5,
         taste: Taste.sour,
         notes: 'Thin',
@@ -308,15 +367,20 @@ void main() {
       await repo.add(full);
 
       await repo.update(
-        Brew(id: 'a', brewedAt: full.brewedAt, doseG: 18, yieldG: 36),
+        Brew(
+          id: 'a',
+          brewedAt: full.brewedAt,
+          doseG: 18,
+          details: EspressoDetails(yieldG: 36),
+        ),
       );
 
       final stored = (await repo.watchAll().first).single;
-      expect(stored.shotTimeS, isNull);
+      expect(stored.espresso!.shotTimeS, isNull);
       expect(stored.grindSetting, isNull);
       expect(stored.waterTempC, isNull);
-      expect(stored.pressureBar, isNull);
-      expect(stored.preinfusionS, isNull);
+      expect(stored.espresso!.pressureBar, isNull);
+      expect(stored.espresso!.preinfusionS, isNull);
       expect(stored.rating, isNull);
       expect(stored.taste, isNull);
       expect(stored.notes, isNull);
@@ -529,7 +593,7 @@ void main() {
       id: id,
       brewedAt: DateTime(2026, 12, 1, 8),
       doseG: 18,
-      yieldG: 36,
+      details: EspressoDetails(yieldG: 36),
       beanId: 'bean-1',
       bagShares: shares,
     );
@@ -611,7 +675,7 @@ void main() {
         id: 'a',
         brewedAt: DateTime(2026, 12, 1, 8),
         doseG: 18,
-        yieldG: 36,
+        details: EspressoDetails(yieldG: 36),
         beanId: 'bean',
         bagShares: const [
           BagShare(bagId: 'old', grams: 10),
@@ -636,7 +700,7 @@ void main() {
       id: id,
       brewedAt: DateTime(2026, 12, 1, 8),
       doseG: 18,
-      yieldG: 36,
+      details: EspressoDetails(yieldG: 36),
       basedOnBrewId: basedOn,
     );
 
@@ -683,7 +747,7 @@ void main() {
       id: id,
       brewedAt: DateTime(2026, 12, 1, 8),
       doseG: 18,
-      yieldG: 36,
+      details: EspressoDetails(yieldG: 36),
       flavors: flavors,
     );
 
