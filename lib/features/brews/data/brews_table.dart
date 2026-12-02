@@ -2,21 +2,40 @@ import 'package:drift/drift.dart';
 
 import 'bag_shares_converter.dart';
 import 'flavor_tags_converter.dart';
+import '../domain/brew_method.dart';
 import '../domain/taste.dart';
 
-/// Espresso shots. Rows are never removed: deleting sets [deletedAt], so a
-/// future sync can tell "deleted" from "never existed".
+/// Brews of every method. Rows are never removed: deleting sets [deletedAt],
+/// so a future sync can tell "deleted" from "never existed".
+///
+/// Shared values have their own columns; each method's own values sit in
+/// nullable columns that only that method fills in.
 @DataClassName('BrewRow')
 class Brews extends Table {
   TextColumn get id => text()();
   DateTimeColumn get brewedAt => dateTime()();
   RealColumn get doseG => real()();
-  RealColumn get yieldG => real()();
+
+  /// How it was brewed. Rows from before methods existed are espresso.
+  TextColumn get method =>
+      textEnum<BrewMethod>().withDefault(Constant(BrewMethod.espresso.name))();
+
+  // Espresso only. Yield is set on every espresso (see [customConstraints]).
+  RealColumn get yieldG => real().nullable()();
   IntColumn get shotTimeS => integer().nullable()();
   TextColumn get grindSetting => text().nullable()();
   RealColumn get waterTempC => real().nullable()();
   RealColumn get pressureBar => real().nullable()();
   IntColumn get preinfusionS => integer().nullable()();
+
+  // Pour-over only. Water is set on every pour-over (see
+  // [customConstraints]).
+  RealColumn get waterG => real().nullable()();
+  RealColumn get bloomWaterG => real().nullable()();
+  IntColumn get bloomS => integer().nullable()();
+  IntColumn get pours => integer().nullable()();
+  IntColumn get totalTimeS => integer().nullable()();
+
   RealColumn get rating => real().nullable()();
   TextColumn get taste => textEnum<Taste>().nullable()();
   TextColumn get notes => text().nullable()();
@@ -45,4 +64,12 @@ class Brews extends Table {
 
   @override
   Set<Column> get primaryKey => {id};
+
+  /// Each method's main value must be there, so a half-written brew can't be
+  /// stored.
+  @override
+  List<String> get customConstraints => const [
+    "CHECK ((method = 'espresso' AND yield_g IS NOT NULL) OR "
+        "(method = 'pourOver' AND water_g IS NOT NULL))",
+  ];
 }

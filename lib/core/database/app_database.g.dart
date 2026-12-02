@@ -37,14 +37,24 @@ class $BrewsTable extends Brews with TableInfo<$BrewsTable, BrewRow> {
     type: DriftSqlType.double,
     requiredDuringInsert: true,
   );
+  @override
+  late final GeneratedColumnWithTypeConverter<BrewMethod, String> method =
+      GeneratedColumn<String>(
+        'method',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: Constant(BrewMethod.espresso.name),
+      ).withConverter<BrewMethod>($BrewsTable.$convertermethod);
   static const VerificationMeta _yieldGMeta = const VerificationMeta('yieldG');
   @override
   late final GeneratedColumn<double> yieldG = GeneratedColumn<double>(
     'yield_g',
     aliasedName,
-    false,
+    true,
     type: DriftSqlType.double,
-    requiredDuringInsert: true,
+    requiredDuringInsert: false,
   );
   static const VerificationMeta _shotTimeSMeta = const VerificationMeta(
     'shotTimeS',
@@ -96,6 +106,55 @@ class $BrewsTable extends Brews with TableInfo<$BrewsTable, BrewRow> {
   @override
   late final GeneratedColumn<int> preinfusionS = GeneratedColumn<int>(
     'preinfusion_s',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _waterGMeta = const VerificationMeta('waterG');
+  @override
+  late final GeneratedColumn<double> waterG = GeneratedColumn<double>(
+    'water_g',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _bloomWaterGMeta = const VerificationMeta(
+    'bloomWaterG',
+  );
+  @override
+  late final GeneratedColumn<double> bloomWaterG = GeneratedColumn<double>(
+    'bloom_water_g',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _bloomSMeta = const VerificationMeta('bloomS');
+  @override
+  late final GeneratedColumn<int> bloomS = GeneratedColumn<int>(
+    'bloom_s',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _poursMeta = const VerificationMeta('pours');
+  @override
+  late final GeneratedColumn<int> pours = GeneratedColumn<int>(
+    'pours',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _totalTimeSMeta = const VerificationMeta(
+    'totalTimeS',
+  );
+  @override
+  late final GeneratedColumn<int> totalTimeS = GeneratedColumn<int>(
+    'total_time_s',
     aliasedName,
     true,
     type: DriftSqlType.int,
@@ -206,12 +265,18 @@ class $BrewsTable extends Brews with TableInfo<$BrewsTable, BrewRow> {
     id,
     brewedAt,
     doseG,
+    method,
     yieldG,
     shotTimeS,
     grindSetting,
     waterTempC,
     pressureBar,
     preinfusionS,
+    waterG,
+    bloomWaterG,
+    bloomS,
+    pours,
+    totalTimeS,
     rating,
     taste,
     notes,
@@ -261,8 +326,6 @@ class $BrewsTable extends Brews with TableInfo<$BrewsTable, BrewRow> {
         _yieldGMeta,
         yieldG.isAcceptableOrUnknown(data['yield_g']!, _yieldGMeta),
       );
-    } else if (isInserting) {
-      context.missing(_yieldGMeta);
     }
     if (data.containsKey('shot_time_s')) {
       context.handle(
@@ -303,6 +366,42 @@ class $BrewsTable extends Brews with TableInfo<$BrewsTable, BrewRow> {
         preinfusionS.isAcceptableOrUnknown(
           data['preinfusion_s']!,
           _preinfusionSMeta,
+        ),
+      );
+    }
+    if (data.containsKey('water_g')) {
+      context.handle(
+        _waterGMeta,
+        waterG.isAcceptableOrUnknown(data['water_g']!, _waterGMeta),
+      );
+    }
+    if (data.containsKey('bloom_water_g')) {
+      context.handle(
+        _bloomWaterGMeta,
+        bloomWaterG.isAcceptableOrUnknown(
+          data['bloom_water_g']!,
+          _bloomWaterGMeta,
+        ),
+      );
+    }
+    if (data.containsKey('bloom_s')) {
+      context.handle(
+        _bloomSMeta,
+        bloomS.isAcceptableOrUnknown(data['bloom_s']!, _bloomSMeta),
+      );
+    }
+    if (data.containsKey('pours')) {
+      context.handle(
+        _poursMeta,
+        pours.isAcceptableOrUnknown(data['pours']!, _poursMeta),
+      );
+    }
+    if (data.containsKey('total_time_s')) {
+      context.handle(
+        _totalTimeSMeta,
+        totalTimeS.isAcceptableOrUnknown(
+          data['total_time_s']!,
+          _totalTimeSMeta,
         ),
       );
     }
@@ -376,10 +475,16 @@ class $BrewsTable extends Brews with TableInfo<$BrewsTable, BrewRow> {
         DriftSqlType.double,
         data['${effectivePrefix}dose_g'],
       )!,
+      method: $BrewsTable.$convertermethod.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}method'],
+        )!,
+      ),
       yieldG: attachedDatabase.typeMapping.read(
         DriftSqlType.double,
         data['${effectivePrefix}yield_g'],
-      )!,
+      ),
       shotTimeS: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}shot_time_s'],
@@ -399,6 +504,26 @@ class $BrewsTable extends Brews with TableInfo<$BrewsTable, BrewRow> {
       preinfusionS: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}preinfusion_s'],
+      ),
+      waterG: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}water_g'],
+      ),
+      bloomWaterG: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}bloom_water_g'],
+      ),
+      bloomS: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}bloom_s'],
+      ),
+      pours: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}pours'],
+      ),
+      totalTimeS: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}total_time_s'],
       ),
       rating: attachedDatabase.typeMapping.read(
         DriftSqlType.double,
@@ -454,6 +579,8 @@ class $BrewsTable extends Brews with TableInfo<$BrewsTable, BrewRow> {
     return $BrewsTable(attachedDatabase, alias);
   }
 
+  static JsonTypeConverter2<BrewMethod, String, String> $convertermethod =
+      const EnumNameConverter<BrewMethod>(BrewMethod.values);
   static JsonTypeConverter2<Taste, String, String> $convertertaste =
       const EnumNameConverter<Taste>(Taste.values);
   static JsonTypeConverter2<Taste?, String?, String?> $convertertasten =
@@ -468,12 +595,20 @@ class BrewRow extends DataClass implements Insertable<BrewRow> {
   final String id;
   final DateTime brewedAt;
   final double doseG;
-  final double yieldG;
+
+  /// How it was brewed. Rows from before methods existed are espresso.
+  final BrewMethod method;
+  final double? yieldG;
   final int? shotTimeS;
   final String? grindSetting;
   final double? waterTempC;
   final double? pressureBar;
   final int? preinfusionS;
+  final double? waterG;
+  final double? bloomWaterG;
+  final int? bloomS;
+  final int? pours;
+  final int? totalTimeS;
   final double? rating;
   final Taste? taste;
   final String? notes;
@@ -498,12 +633,18 @@ class BrewRow extends DataClass implements Insertable<BrewRow> {
     required this.id,
     required this.brewedAt,
     required this.doseG,
-    required this.yieldG,
+    required this.method,
+    this.yieldG,
     this.shotTimeS,
     this.grindSetting,
     this.waterTempC,
     this.pressureBar,
     this.preinfusionS,
+    this.waterG,
+    this.bloomWaterG,
+    this.bloomS,
+    this.pours,
+    this.totalTimeS,
     this.rating,
     this.taste,
     this.notes,
@@ -521,7 +662,14 @@ class BrewRow extends DataClass implements Insertable<BrewRow> {
     map['id'] = Variable<String>(id);
     map['brewed_at'] = Variable<DateTime>(brewedAt);
     map['dose_g'] = Variable<double>(doseG);
-    map['yield_g'] = Variable<double>(yieldG);
+    {
+      map['method'] = Variable<String>(
+        $BrewsTable.$convertermethod.toSql(method),
+      );
+    }
+    if (!nullToAbsent || yieldG != null) {
+      map['yield_g'] = Variable<double>(yieldG);
+    }
     if (!nullToAbsent || shotTimeS != null) {
       map['shot_time_s'] = Variable<int>(shotTimeS);
     }
@@ -536,6 +684,21 @@ class BrewRow extends DataClass implements Insertable<BrewRow> {
     }
     if (!nullToAbsent || preinfusionS != null) {
       map['preinfusion_s'] = Variable<int>(preinfusionS);
+    }
+    if (!nullToAbsent || waterG != null) {
+      map['water_g'] = Variable<double>(waterG);
+    }
+    if (!nullToAbsent || bloomWaterG != null) {
+      map['bloom_water_g'] = Variable<double>(bloomWaterG);
+    }
+    if (!nullToAbsent || bloomS != null) {
+      map['bloom_s'] = Variable<int>(bloomS);
+    }
+    if (!nullToAbsent || pours != null) {
+      map['pours'] = Variable<int>(pours);
+    }
+    if (!nullToAbsent || totalTimeS != null) {
+      map['total_time_s'] = Variable<int>(totalTimeS);
     }
     if (!nullToAbsent || rating != null) {
       map['rating'] = Variable<double>(rating);
@@ -577,7 +740,10 @@ class BrewRow extends DataClass implements Insertable<BrewRow> {
       id: Value(id),
       brewedAt: Value(brewedAt),
       doseG: Value(doseG),
-      yieldG: Value(yieldG),
+      method: Value(method),
+      yieldG: yieldG == null && nullToAbsent
+          ? const Value.absent()
+          : Value(yieldG),
       shotTimeS: shotTimeS == null && nullToAbsent
           ? const Value.absent()
           : Value(shotTimeS),
@@ -593,6 +759,21 @@ class BrewRow extends DataClass implements Insertable<BrewRow> {
       preinfusionS: preinfusionS == null && nullToAbsent
           ? const Value.absent()
           : Value(preinfusionS),
+      waterG: waterG == null && nullToAbsent
+          ? const Value.absent()
+          : Value(waterG),
+      bloomWaterG: bloomWaterG == null && nullToAbsent
+          ? const Value.absent()
+          : Value(bloomWaterG),
+      bloomS: bloomS == null && nullToAbsent
+          ? const Value.absent()
+          : Value(bloomS),
+      pours: pours == null && nullToAbsent
+          ? const Value.absent()
+          : Value(pours),
+      totalTimeS: totalTimeS == null && nullToAbsent
+          ? const Value.absent()
+          : Value(totalTimeS),
       rating: rating == null && nullToAbsent
           ? const Value.absent()
           : Value(rating),
@@ -627,12 +808,20 @@ class BrewRow extends DataClass implements Insertable<BrewRow> {
       id: serializer.fromJson<String>(json['id']),
       brewedAt: serializer.fromJson<DateTime>(json['brewedAt']),
       doseG: serializer.fromJson<double>(json['doseG']),
-      yieldG: serializer.fromJson<double>(json['yieldG']),
+      method: $BrewsTable.$convertermethod.fromJson(
+        serializer.fromJson<String>(json['method']),
+      ),
+      yieldG: serializer.fromJson<double?>(json['yieldG']),
       shotTimeS: serializer.fromJson<int?>(json['shotTimeS']),
       grindSetting: serializer.fromJson<String?>(json['grindSetting']),
       waterTempC: serializer.fromJson<double?>(json['waterTempC']),
       pressureBar: serializer.fromJson<double?>(json['pressureBar']),
       preinfusionS: serializer.fromJson<int?>(json['preinfusionS']),
+      waterG: serializer.fromJson<double?>(json['waterG']),
+      bloomWaterG: serializer.fromJson<double?>(json['bloomWaterG']),
+      bloomS: serializer.fromJson<int?>(json['bloomS']),
+      pours: serializer.fromJson<int?>(json['pours']),
+      totalTimeS: serializer.fromJson<int?>(json['totalTimeS']),
       rating: serializer.fromJson<double?>(json['rating']),
       taste: $BrewsTable.$convertertasten.fromJson(
         serializer.fromJson<String?>(json['taste']),
@@ -654,12 +843,20 @@ class BrewRow extends DataClass implements Insertable<BrewRow> {
       'id': serializer.toJson<String>(id),
       'brewedAt': serializer.toJson<DateTime>(brewedAt),
       'doseG': serializer.toJson<double>(doseG),
-      'yieldG': serializer.toJson<double>(yieldG),
+      'method': serializer.toJson<String>(
+        $BrewsTable.$convertermethod.toJson(method),
+      ),
+      'yieldG': serializer.toJson<double?>(yieldG),
       'shotTimeS': serializer.toJson<int?>(shotTimeS),
       'grindSetting': serializer.toJson<String?>(grindSetting),
       'waterTempC': serializer.toJson<double?>(waterTempC),
       'pressureBar': serializer.toJson<double?>(pressureBar),
       'preinfusionS': serializer.toJson<int?>(preinfusionS),
+      'waterG': serializer.toJson<double?>(waterG),
+      'bloomWaterG': serializer.toJson<double?>(bloomWaterG),
+      'bloomS': serializer.toJson<int?>(bloomS),
+      'pours': serializer.toJson<int?>(pours),
+      'totalTimeS': serializer.toJson<int?>(totalTimeS),
       'rating': serializer.toJson<double?>(rating),
       'taste': serializer.toJson<String?>(
         $BrewsTable.$convertertasten.toJson(taste),
@@ -679,12 +876,18 @@ class BrewRow extends DataClass implements Insertable<BrewRow> {
     String? id,
     DateTime? brewedAt,
     double? doseG,
-    double? yieldG,
+    BrewMethod? method,
+    Value<double?> yieldG = const Value.absent(),
     Value<int?> shotTimeS = const Value.absent(),
     Value<String?> grindSetting = const Value.absent(),
     Value<double?> waterTempC = const Value.absent(),
     Value<double?> pressureBar = const Value.absent(),
     Value<int?> preinfusionS = const Value.absent(),
+    Value<double?> waterG = const Value.absent(),
+    Value<double?> bloomWaterG = const Value.absent(),
+    Value<int?> bloomS = const Value.absent(),
+    Value<int?> pours = const Value.absent(),
+    Value<int?> totalTimeS = const Value.absent(),
     Value<double?> rating = const Value.absent(),
     Value<Taste?> taste = const Value.absent(),
     Value<String?> notes = const Value.absent(),
@@ -699,12 +902,18 @@ class BrewRow extends DataClass implements Insertable<BrewRow> {
     id: id ?? this.id,
     brewedAt: brewedAt ?? this.brewedAt,
     doseG: doseG ?? this.doseG,
-    yieldG: yieldG ?? this.yieldG,
+    method: method ?? this.method,
+    yieldG: yieldG.present ? yieldG.value : this.yieldG,
     shotTimeS: shotTimeS.present ? shotTimeS.value : this.shotTimeS,
     grindSetting: grindSetting.present ? grindSetting.value : this.grindSetting,
     waterTempC: waterTempC.present ? waterTempC.value : this.waterTempC,
     pressureBar: pressureBar.present ? pressureBar.value : this.pressureBar,
     preinfusionS: preinfusionS.present ? preinfusionS.value : this.preinfusionS,
+    waterG: waterG.present ? waterG.value : this.waterG,
+    bloomWaterG: bloomWaterG.present ? bloomWaterG.value : this.bloomWaterG,
+    bloomS: bloomS.present ? bloomS.value : this.bloomS,
+    pours: pours.present ? pours.value : this.pours,
+    totalTimeS: totalTimeS.present ? totalTimeS.value : this.totalTimeS,
     rating: rating.present ? rating.value : this.rating,
     taste: taste.present ? taste.value : this.taste,
     notes: notes.present ? notes.value : this.notes,
@@ -723,6 +932,7 @@ class BrewRow extends DataClass implements Insertable<BrewRow> {
       id: data.id.present ? data.id.value : this.id,
       brewedAt: data.brewedAt.present ? data.brewedAt.value : this.brewedAt,
       doseG: data.doseG.present ? data.doseG.value : this.doseG,
+      method: data.method.present ? data.method.value : this.method,
       yieldG: data.yieldG.present ? data.yieldG.value : this.yieldG,
       shotTimeS: data.shotTimeS.present ? data.shotTimeS.value : this.shotTimeS,
       grindSetting: data.grindSetting.present
@@ -737,6 +947,15 @@ class BrewRow extends DataClass implements Insertable<BrewRow> {
       preinfusionS: data.preinfusionS.present
           ? data.preinfusionS.value
           : this.preinfusionS,
+      waterG: data.waterG.present ? data.waterG.value : this.waterG,
+      bloomWaterG: data.bloomWaterG.present
+          ? data.bloomWaterG.value
+          : this.bloomWaterG,
+      bloomS: data.bloomS.present ? data.bloomS.value : this.bloomS,
+      pours: data.pours.present ? data.pours.value : this.pours,
+      totalTimeS: data.totalTimeS.present
+          ? data.totalTimeS.value
+          : this.totalTimeS,
       rating: data.rating.present ? data.rating.value : this.rating,
       taste: data.taste.present ? data.taste.value : this.taste,
       notes: data.notes.present ? data.notes.value : this.notes,
@@ -758,12 +977,18 @@ class BrewRow extends DataClass implements Insertable<BrewRow> {
           ..write('id: $id, ')
           ..write('brewedAt: $brewedAt, ')
           ..write('doseG: $doseG, ')
+          ..write('method: $method, ')
           ..write('yieldG: $yieldG, ')
           ..write('shotTimeS: $shotTimeS, ')
           ..write('grindSetting: $grindSetting, ')
           ..write('waterTempC: $waterTempC, ')
           ..write('pressureBar: $pressureBar, ')
           ..write('preinfusionS: $preinfusionS, ')
+          ..write('waterG: $waterG, ')
+          ..write('bloomWaterG: $bloomWaterG, ')
+          ..write('bloomS: $bloomS, ')
+          ..write('pours: $pours, ')
+          ..write('totalTimeS: $totalTimeS, ')
           ..write('rating: $rating, ')
           ..write('taste: $taste, ')
           ..write('notes: $notes, ')
@@ -779,16 +1004,22 @@ class BrewRow extends DataClass implements Insertable<BrewRow> {
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     id,
     brewedAt,
     doseG,
+    method,
     yieldG,
     shotTimeS,
     grindSetting,
     waterTempC,
     pressureBar,
     preinfusionS,
+    waterG,
+    bloomWaterG,
+    bloomS,
+    pours,
+    totalTimeS,
     rating,
     taste,
     notes,
@@ -799,7 +1030,7 @@ class BrewRow extends DataClass implements Insertable<BrewRow> {
     createdAt,
     updatedAt,
     deletedAt,
-  );
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -807,12 +1038,18 @@ class BrewRow extends DataClass implements Insertable<BrewRow> {
           other.id == this.id &&
           other.brewedAt == this.brewedAt &&
           other.doseG == this.doseG &&
+          other.method == this.method &&
           other.yieldG == this.yieldG &&
           other.shotTimeS == this.shotTimeS &&
           other.grindSetting == this.grindSetting &&
           other.waterTempC == this.waterTempC &&
           other.pressureBar == this.pressureBar &&
           other.preinfusionS == this.preinfusionS &&
+          other.waterG == this.waterG &&
+          other.bloomWaterG == this.bloomWaterG &&
+          other.bloomS == this.bloomS &&
+          other.pours == this.pours &&
+          other.totalTimeS == this.totalTimeS &&
           other.rating == this.rating &&
           other.taste == this.taste &&
           other.notes == this.notes &&
@@ -829,12 +1066,18 @@ class BrewsCompanion extends UpdateCompanion<BrewRow> {
   final Value<String> id;
   final Value<DateTime> brewedAt;
   final Value<double> doseG;
-  final Value<double> yieldG;
+  final Value<BrewMethod> method;
+  final Value<double?> yieldG;
   final Value<int?> shotTimeS;
   final Value<String?> grindSetting;
   final Value<double?> waterTempC;
   final Value<double?> pressureBar;
   final Value<int?> preinfusionS;
+  final Value<double?> waterG;
+  final Value<double?> bloomWaterG;
+  final Value<int?> bloomS;
+  final Value<int?> pours;
+  final Value<int?> totalTimeS;
   final Value<double?> rating;
   final Value<Taste?> taste;
   final Value<String?> notes;
@@ -850,12 +1093,18 @@ class BrewsCompanion extends UpdateCompanion<BrewRow> {
     this.id = const Value.absent(),
     this.brewedAt = const Value.absent(),
     this.doseG = const Value.absent(),
+    this.method = const Value.absent(),
     this.yieldG = const Value.absent(),
     this.shotTimeS = const Value.absent(),
     this.grindSetting = const Value.absent(),
     this.waterTempC = const Value.absent(),
     this.pressureBar = const Value.absent(),
     this.preinfusionS = const Value.absent(),
+    this.waterG = const Value.absent(),
+    this.bloomWaterG = const Value.absent(),
+    this.bloomS = const Value.absent(),
+    this.pours = const Value.absent(),
+    this.totalTimeS = const Value.absent(),
     this.rating = const Value.absent(),
     this.taste = const Value.absent(),
     this.notes = const Value.absent(),
@@ -872,12 +1121,18 @@ class BrewsCompanion extends UpdateCompanion<BrewRow> {
     required String id,
     required DateTime brewedAt,
     required double doseG,
-    required double yieldG,
+    this.method = const Value.absent(),
+    this.yieldG = const Value.absent(),
     this.shotTimeS = const Value.absent(),
     this.grindSetting = const Value.absent(),
     this.waterTempC = const Value.absent(),
     this.pressureBar = const Value.absent(),
     this.preinfusionS = const Value.absent(),
+    this.waterG = const Value.absent(),
+    this.bloomWaterG = const Value.absent(),
+    this.bloomS = const Value.absent(),
+    this.pours = const Value.absent(),
+    this.totalTimeS = const Value.absent(),
     this.rating = const Value.absent(),
     this.taste = const Value.absent(),
     this.notes = const Value.absent(),
@@ -892,19 +1147,24 @@ class BrewsCompanion extends UpdateCompanion<BrewRow> {
   }) : id = Value(id),
        brewedAt = Value(brewedAt),
        doseG = Value(doseG),
-       yieldG = Value(yieldG),
        createdAt = Value(createdAt),
        updatedAt = Value(updatedAt);
   static Insertable<BrewRow> custom({
     Expression<String>? id,
     Expression<DateTime>? brewedAt,
     Expression<double>? doseG,
+    Expression<String>? method,
     Expression<double>? yieldG,
     Expression<int>? shotTimeS,
     Expression<String>? grindSetting,
     Expression<double>? waterTempC,
     Expression<double>? pressureBar,
     Expression<int>? preinfusionS,
+    Expression<double>? waterG,
+    Expression<double>? bloomWaterG,
+    Expression<int>? bloomS,
+    Expression<int>? pours,
+    Expression<int>? totalTimeS,
     Expression<double>? rating,
     Expression<String>? taste,
     Expression<String>? notes,
@@ -921,12 +1181,18 @@ class BrewsCompanion extends UpdateCompanion<BrewRow> {
       if (id != null) 'id': id,
       if (brewedAt != null) 'brewed_at': brewedAt,
       if (doseG != null) 'dose_g': doseG,
+      if (method != null) 'method': method,
       if (yieldG != null) 'yield_g': yieldG,
       if (shotTimeS != null) 'shot_time_s': shotTimeS,
       if (grindSetting != null) 'grind_setting': grindSetting,
       if (waterTempC != null) 'water_temp_c': waterTempC,
       if (pressureBar != null) 'pressure_bar': pressureBar,
       if (preinfusionS != null) 'preinfusion_s': preinfusionS,
+      if (waterG != null) 'water_g': waterG,
+      if (bloomWaterG != null) 'bloom_water_g': bloomWaterG,
+      if (bloomS != null) 'bloom_s': bloomS,
+      if (pours != null) 'pours': pours,
+      if (totalTimeS != null) 'total_time_s': totalTimeS,
       if (rating != null) 'rating': rating,
       if (taste != null) 'taste': taste,
       if (notes != null) 'notes': notes,
@@ -945,12 +1211,18 @@ class BrewsCompanion extends UpdateCompanion<BrewRow> {
     Value<String>? id,
     Value<DateTime>? brewedAt,
     Value<double>? doseG,
-    Value<double>? yieldG,
+    Value<BrewMethod>? method,
+    Value<double?>? yieldG,
     Value<int?>? shotTimeS,
     Value<String?>? grindSetting,
     Value<double?>? waterTempC,
     Value<double?>? pressureBar,
     Value<int?>? preinfusionS,
+    Value<double?>? waterG,
+    Value<double?>? bloomWaterG,
+    Value<int?>? bloomS,
+    Value<int?>? pours,
+    Value<int?>? totalTimeS,
     Value<double?>? rating,
     Value<Taste?>? taste,
     Value<String?>? notes,
@@ -967,12 +1239,18 @@ class BrewsCompanion extends UpdateCompanion<BrewRow> {
       id: id ?? this.id,
       brewedAt: brewedAt ?? this.brewedAt,
       doseG: doseG ?? this.doseG,
+      method: method ?? this.method,
       yieldG: yieldG ?? this.yieldG,
       shotTimeS: shotTimeS ?? this.shotTimeS,
       grindSetting: grindSetting ?? this.grindSetting,
       waterTempC: waterTempC ?? this.waterTempC,
       pressureBar: pressureBar ?? this.pressureBar,
       preinfusionS: preinfusionS ?? this.preinfusionS,
+      waterG: waterG ?? this.waterG,
+      bloomWaterG: bloomWaterG ?? this.bloomWaterG,
+      bloomS: bloomS ?? this.bloomS,
+      pours: pours ?? this.pours,
+      totalTimeS: totalTimeS ?? this.totalTimeS,
       rating: rating ?? this.rating,
       taste: taste ?? this.taste,
       notes: notes ?? this.notes,
@@ -999,6 +1277,11 @@ class BrewsCompanion extends UpdateCompanion<BrewRow> {
     if (doseG.present) {
       map['dose_g'] = Variable<double>(doseG.value);
     }
+    if (method.present) {
+      map['method'] = Variable<String>(
+        $BrewsTable.$convertermethod.toSql(method.value),
+      );
+    }
     if (yieldG.present) {
       map['yield_g'] = Variable<double>(yieldG.value);
     }
@@ -1016,6 +1299,21 @@ class BrewsCompanion extends UpdateCompanion<BrewRow> {
     }
     if (preinfusionS.present) {
       map['preinfusion_s'] = Variable<int>(preinfusionS.value);
+    }
+    if (waterG.present) {
+      map['water_g'] = Variable<double>(waterG.value);
+    }
+    if (bloomWaterG.present) {
+      map['bloom_water_g'] = Variable<double>(bloomWaterG.value);
+    }
+    if (bloomS.present) {
+      map['bloom_s'] = Variable<int>(bloomS.value);
+    }
+    if (pours.present) {
+      map['pours'] = Variable<int>(pours.value);
+    }
+    if (totalTimeS.present) {
+      map['total_time_s'] = Variable<int>(totalTimeS.value);
     }
     if (rating.present) {
       map['rating'] = Variable<double>(rating.value);
@@ -1065,12 +1363,18 @@ class BrewsCompanion extends UpdateCompanion<BrewRow> {
           ..write('id: $id, ')
           ..write('brewedAt: $brewedAt, ')
           ..write('doseG: $doseG, ')
+          ..write('method: $method, ')
           ..write('yieldG: $yieldG, ')
           ..write('shotTimeS: $shotTimeS, ')
           ..write('grindSetting: $grindSetting, ')
           ..write('waterTempC: $waterTempC, ')
           ..write('pressureBar: $pressureBar, ')
           ..write('preinfusionS: $preinfusionS, ')
+          ..write('waterG: $waterG, ')
+          ..write('bloomWaterG: $bloomWaterG, ')
+          ..write('bloomS: $bloomS, ')
+          ..write('pours: $pours, ')
+          ..write('totalTimeS: $totalTimeS, ')
           ..write('rating: $rating, ')
           ..write('taste: $taste, ')
           ..write('notes: $notes, ')
@@ -2088,12 +2392,18 @@ typedef $$BrewsTableCreateCompanionBuilder = BrewsCompanion Function({
   required String id,
   required DateTime brewedAt,
   required double doseG,
-  required double yieldG,
+  Value<BrewMethod> method,
+  Value<double?> yieldG,
   Value<int?> shotTimeS,
   Value<String?> grindSetting,
   Value<double?> waterTempC,
   Value<double?> pressureBar,
   Value<int?> preinfusionS,
+  Value<double?> waterG,
+  Value<double?> bloomWaterG,
+  Value<int?> bloomS,
+  Value<int?> pours,
+  Value<int?> totalTimeS,
   Value<double?> rating,
   Value<Taste?> taste,
   Value<String?> notes,
@@ -2110,12 +2420,18 @@ typedef $$BrewsTableUpdateCompanionBuilder = BrewsCompanion Function({
   Value<String> id,
   Value<DateTime> brewedAt,
   Value<double> doseG,
-  Value<double> yieldG,
+  Value<BrewMethod> method,
+  Value<double?> yieldG,
   Value<int?> shotTimeS,
   Value<String?> grindSetting,
   Value<double?> waterTempC,
   Value<double?> pressureBar,
   Value<int?> preinfusionS,
+  Value<double?> waterG,
+  Value<double?> bloomWaterG,
+  Value<int?> bloomS,
+  Value<int?> pours,
+  Value<int?> totalTimeS,
   Value<double?> rating,
   Value<Taste?> taste,
   Value<String?> notes,
@@ -2152,6 +2468,12 @@ class $$BrewsTableFilterComposer extends Composer<_$AppDatabase, $BrewsTable> {
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnWithTypeConverterFilters<BrewMethod, BrewMethod, String> get method =>
+      $composableBuilder(
+        column: $table.method,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
   ColumnFilters<double> get yieldG => $composableBuilder(
     column: $table.yieldG,
     builder: (column) => ColumnFilters(column),
@@ -2179,6 +2501,31 @@ class $$BrewsTableFilterComposer extends Composer<_$AppDatabase, $BrewsTable> {
 
   ColumnFilters<int> get preinfusionS => $composableBuilder(
     column: $table.preinfusionS,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get waterG => $composableBuilder(
+    column: $table.waterG,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get bloomWaterG => $composableBuilder(
+    column: $table.bloomWaterG,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get bloomS => $composableBuilder(
+    column: $table.bloomS,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get pours => $composableBuilder(
+    column: $table.pours,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get totalTimeS => $composableBuilder(
+    column: $table.totalTimeS,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2260,6 +2607,11 @@ class $$BrewsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get method => $composableBuilder(
+    column: $table.method,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<double> get yieldG => $composableBuilder(
     column: $table.yieldG,
     builder: (column) => ColumnOrderings(column),
@@ -2287,6 +2639,31 @@ class $$BrewsTableOrderingComposer
 
   ColumnOrderings<int> get preinfusionS => $composableBuilder(
     column: $table.preinfusionS,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get waterG => $composableBuilder(
+    column: $table.waterG,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get bloomWaterG => $composableBuilder(
+    column: $table.bloomWaterG,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get bloomS => $composableBuilder(
+    column: $table.bloomS,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get pours => $composableBuilder(
+    column: $table.pours,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get totalTimeS => $composableBuilder(
+    column: $table.totalTimeS,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -2359,6 +2736,9 @@ class $$BrewsTableAnnotationComposer
   GeneratedColumn<double> get doseG =>
       $composableBuilder(column: $table.doseG, builder: (column) => column);
 
+  GeneratedColumnWithTypeConverter<BrewMethod, String> get method =>
+      $composableBuilder(column: $table.method, builder: (column) => column);
+
   GeneratedColumn<double> get yieldG =>
       $composableBuilder(column: $table.yieldG, builder: (column) => column);
 
@@ -2382,6 +2762,25 @@ class $$BrewsTableAnnotationComposer
 
   GeneratedColumn<int> get preinfusionS => $composableBuilder(
     column: $table.preinfusionS,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get waterG =>
+      $composableBuilder(column: $table.waterG, builder: (column) => column);
+
+  GeneratedColumn<double> get bloomWaterG => $composableBuilder(
+    column: $table.bloomWaterG,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get bloomS =>
+      $composableBuilder(column: $table.bloomS, builder: (column) => column);
+
+  GeneratedColumn<int> get pours =>
+      $composableBuilder(column: $table.pours, builder: (column) => column);
+
+  GeneratedColumn<int> get totalTimeS => $composableBuilder(
+    column: $table.totalTimeS,
     builder: (column) => column,
   );
 
@@ -2449,12 +2848,18 @@ class $$BrewsTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<DateTime> brewedAt = const Value.absent(),
                 Value<double> doseG = const Value.absent(),
-                Value<double> yieldG = const Value.absent(),
+                Value<BrewMethod> method = const Value.absent(),
+                Value<double?> yieldG = const Value.absent(),
                 Value<int?> shotTimeS = const Value.absent(),
                 Value<String?> grindSetting = const Value.absent(),
                 Value<double?> waterTempC = const Value.absent(),
                 Value<double?> pressureBar = const Value.absent(),
                 Value<int?> preinfusionS = const Value.absent(),
+                Value<double?> waterG = const Value.absent(),
+                Value<double?> bloomWaterG = const Value.absent(),
+                Value<int?> bloomS = const Value.absent(),
+                Value<int?> pours = const Value.absent(),
+                Value<int?> totalTimeS = const Value.absent(),
                 Value<double?> rating = const Value.absent(),
                 Value<Taste?> taste = const Value.absent(),
                 Value<String?> notes = const Value.absent(),
@@ -2470,12 +2875,18 @@ class $$BrewsTableTableManager
                 id: id,
                 brewedAt: brewedAt,
                 doseG: doseG,
+                method: method,
                 yieldG: yieldG,
                 shotTimeS: shotTimeS,
                 grindSetting: grindSetting,
                 waterTempC: waterTempC,
                 pressureBar: pressureBar,
                 preinfusionS: preinfusionS,
+                waterG: waterG,
+                bloomWaterG: bloomWaterG,
+                bloomS: bloomS,
+                pours: pours,
+                totalTimeS: totalTimeS,
                 rating: rating,
                 taste: taste,
                 notes: notes,
@@ -2493,12 +2904,18 @@ class $$BrewsTableTableManager
                 required String id,
                 required DateTime brewedAt,
                 required double doseG,
-                required double yieldG,
+                Value<BrewMethod> method = const Value.absent(),
+                Value<double?> yieldG = const Value.absent(),
                 Value<int?> shotTimeS = const Value.absent(),
                 Value<String?> grindSetting = const Value.absent(),
                 Value<double?> waterTempC = const Value.absent(),
                 Value<double?> pressureBar = const Value.absent(),
                 Value<int?> preinfusionS = const Value.absent(),
+                Value<double?> waterG = const Value.absent(),
+                Value<double?> bloomWaterG = const Value.absent(),
+                Value<int?> bloomS = const Value.absent(),
+                Value<int?> pours = const Value.absent(),
+                Value<int?> totalTimeS = const Value.absent(),
                 Value<double?> rating = const Value.absent(),
                 Value<Taste?> taste = const Value.absent(),
                 Value<String?> notes = const Value.absent(),
@@ -2514,12 +2931,18 @@ class $$BrewsTableTableManager
                 id: id,
                 brewedAt: brewedAt,
                 doseG: doseG,
+                method: method,
                 yieldG: yieldG,
                 shotTimeS: shotTimeS,
                 grindSetting: grindSetting,
                 waterTempC: waterTempC,
                 pressureBar: pressureBar,
                 preinfusionS: preinfusionS,
+                waterG: waterG,
+                bloomWaterG: bloomWaterG,
+                bloomS: bloomS,
+                pours: pours,
+                totalTimeS: totalTimeS,
                 rating: rating,
                 taste: taste,
                 notes: notes,

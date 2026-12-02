@@ -3,8 +3,10 @@ import 'package:brewshare/features/brews/data/drift_brew_repository.dart';
 import 'package:brewshare/features/brews/domain/bag_share.dart';
 import 'package:brewshare/features/brews/domain/brew.dart';
 import 'package:brewshare/features/brews/domain/brew_details.dart';
+import 'package:brewshare/features/brews/domain/brew_method.dart';
 import 'package:brewshare/features/brews/domain/flavor_tag.dart';
 import 'package:brewshare/features/brews/domain/taste.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -179,33 +181,227 @@ void main() {
     });
   });
 
-  // Until the table gets pour-over columns (next step), a pour-over can't be
-  // stored, and must be refused rather than saved as a broken espresso.
-  group('pour-over not storable yet', () {
-    Brew pourOver(String id) => Brew(
+  group('pour-over', () {
+    Brew pourOver(String id, {PourOverDetails? details}) => Brew(
       id: id,
       brewedAt: DateTime(2026, 12, 1, 8),
       doseG: 15,
-      details: const PourOverDetails(waterG: 250),
+      details: details ?? const PourOverDetails(waterG: 250),
+      grindSetting: '24',
+      waterTempC: 94,
     );
 
-    test('add refuses it and stores nothing', () async {
-      await expectLater(
-        repo.add(pourOver('p')),
-        throwsA(isA<UnsupportedError>()),
+    test('is stored and read back with all its details', () async {
+      final brew = pourOver(
+        'p',
+        details: const PourOverDetails(
+          waterG: 250,
+          bloomWaterG: 45,
+          bloomS: 40,
+          pours: 3,
+          totalTimeS: 190,
+        ),
       );
-      expect(await repo.watchAll().first, isEmpty);
+      await repo.add(brew);
+
+      final read = (await repo.watchAll().first).single;
+      expect(read, brew);
+      expect(read.method, BrewMethod.pourOver);
     });
 
-    test('update refuses turning a shot into one', () async {
-      final shot = _brew('a', DateTime(2026, 12, 1, 8));
-      await repo.add(shot);
+    test('only the required water is needed', () async {
+      await repo.add(pourOver('p'));
 
-      await expectLater(
-        repo.update(pourOver('a')),
-        throwsA(isA<UnsupportedError>()),
+      expect(
+        (await repo.watchAll().first).single.details,
+        const PourOverDetails(waterG: 250),
       );
-      expect(await repo.watchAll().first, [shot]);
+    });
+
+    test('leaves the espresso columns empty', () async {
+      await repo.add(pourOver('p'));
+
+      final row = await db.select(db.brews).getSingle();
+      expect(row.method, BrewMethod.pourOver);
+      expect(row.yieldG, isNull);
+      expect(row.shotTimeS, isNull);
+      expect(row.pressureBar, isNull);
+      expect(row.preinfusionS, isNull);
+    });
+
+    test('an espresso leaves the pour-over columns empty', () async {
+      await repo.add(
+        Brew(
+          id: 'e',
+          brewedAt: DateTime(2026, 12, 1, 8),
+          doseG: 18,
+          details: const EspressoDetails(yieldG: 36, shotTimeS: 28),
+        ),
+      );
+
+      final row = await db.select(db.brews).getSingle();
+      expect(row.method, BrewMethod.espresso);
+      expect(row.waterG, isNull);
+      expect(row.bloomWaterG, isNull);
+      expect(row.bloomS, isNull);
+      expect(row.pours, isNull);
+      expect(row.totalTimeS, isNull);
+    });
+
+    test('lists alongside espresso shots, newest first', () async {
+      await repo.add(_brew('older', DateTime(2026, 12, 1, 7)));
+      await repo.add(pourOver('newer'));
+
+      expect((await repo.getAll()).map((b) => b.method), [
+        BrewMethod.pourOver,
+        BrewMethod.espresso,
+      ]);
+    });
+
+    test('an edit can change its details', () async {
+      await repo.add(pourOver('p'));
+      final edited = pourOver(
+        'p',
+        details: const PourOverDetails(waterG: 300, pours: 4),
+      );
+
+      await repo.update(edited);
+
+      expect((await repo.watchAll().first).single, edited);
+    });
+
+    test('an edit can clear an optional detail', () async {
+      await repo.add(
+        pourOver('p', details: const PourOverDetails(waterG: 250, pours: 3)),
+      );
+
+      await repo.update(pourOver('p'));
+
+      expect((await repo.watchAll().first).single.pourOver!.pours, isNull);
+    });
+
+    test(
+      'turning a shot into a pour-over clears its espresso values',
+      () async {
+        await repo.add(
+          Brew(
+            id: 'a',
+            brewedAt: DateTime(2026, 12, 1, 8),
+            doseG: 18,
+            details: const EspressoDetails(
+              yieldG: 36,
+              shotTimeS: 28,
+              pressureBar: 9,
+              preinfusionS: 6,
+            ),
+          ),
+        );
+
+        await repo.update(pourOver('a'));
+
+        final row = await db.select(db.brews).getSingle();
+        expect(row.method, BrewMethod.pourOver);
+        expect(row.waterG, 250);
+        expect(row.yieldG, isNull);
+        expect(row.shotTimeS, isNull);
+        expect(row.pressureBar, isNull);
+        expect(row.preinfusionS, isNull);
+      },
+    );
+
+    test(
+      'turning a pour-over into a shot clears its pour-over values',
+      () async {
+        await repo.add(
+          pourOver(
+            'p',
+            details: const PourOverDetails(
+              waterG: 250,
+              bloomWaterG: 45,
+              bloomS: 40,
+              pours: 3,
+              totalTimeS: 190,
+            ),
+          ),
+        );
+        final shot = _brew('p', DateTime(2026, 12, 1, 8));
+
+        await repo.update(shot);
+
+        expect((await repo.watchAll().first).single, shot);
+        final row = await db.select(db.brews).getSingle();
+        expect(row.waterG, isNull);
+        expect(row.bloomWaterG, isNull);
+        expect(row.bloomS, isNull);
+        expect(row.pours, isNull);
+        expect(row.totalTimeS, isNull);
+      },
+    );
+
+    test('can be deleted and restored like a shot', () async {
+      await repo.add(pourOver('p'));
+
+      await repo.delete('p');
+      expect(await repo.watchAll().first, isEmpty);
+
+      await repo.restore('p');
+      expect((await repo.watchAll().first).single, pourOver('p'));
+    });
+  });
+
+  group('the table refuses half-written brews', () {
+    Future<void> insertRaw(String method, {double? yieldG, double? waterG}) =>
+        db
+            .into(db.brews)
+            .insert(
+              BrewsCompanion.insert(
+                id: 'x',
+                brewedAt: DateTime(2026, 12, 1),
+                doseG: 18,
+                method: Value(BrewMethod.values.byName(method)),
+                yieldG: Value(yieldG),
+                waterG: Value(waterG),
+                createdAt: DateTime(2026, 12, 1),
+                updatedAt: DateTime(2026, 12, 1),
+              ),
+            );
+
+    test('an espresso without a yield', () async {
+      await expectLater(insertRaw('espresso'), throwsA(anything));
+      expect(await db.select(db.brews).get(), isEmpty);
+    });
+
+    test('a pour-over without water', () async {
+      await expectLater(insertRaw('pourOver', yieldG: 36), throwsA(anything));
+      expect(await db.select(db.brews).get(), isEmpty);
+    });
+
+    test('but takes each with its main value', () async {
+      await insertRaw('espresso', yieldG: 36);
+      await db.delete(db.brews).go();
+      await insertRaw('pourOver', waterG: 250);
+
+      expect(await db.select(db.brews).get(), hasLength(1));
+    });
+
+    test('a row with no method given is an espresso', () async {
+      await db
+          .into(db.brews)
+          .insert(
+            BrewsCompanion.insert(
+              id: 'x',
+              brewedAt: DateTime(2026, 12, 1),
+              doseG: 18,
+              yieldG: const Value(36),
+              createdAt: DateTime(2026, 12, 1),
+              updatedAt: DateTime(2026, 12, 1),
+            ),
+          );
+
+      expect(
+        (await db.select(db.brews).getSingle()).method,
+        BrewMethod.espresso,
+      );
     });
   });
 

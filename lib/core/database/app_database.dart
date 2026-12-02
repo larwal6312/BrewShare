@@ -8,6 +8,7 @@ import '../../features/brews/data/bag_shares_converter.dart';
 import '../../features/brews/data/brews_table.dart';
 import '../../features/brews/data/flavor_tags_converter.dart';
 import '../../features/brews/domain/bag_share.dart';
+import '../../features/brews/domain/brew_method.dart';
 import '../../features/brews/domain/flavor_tag.dart';
 import '../../features/brews/domain/taste.dart';
 
@@ -32,10 +33,11 @@ class AppDatabase extends _$AppDatabase {
   /// Version 1: brews. 2: adds beans. 3: shots get a bean. 4: beans are split
   /// into beans and bags, and shots get a bag. 5: a shot can take its dose
   /// from several bags, so it records a share per bag instead of one bag. 6:
-  /// a shot can be a repeat of an earlier one. 7: a shot
-  /// can have flavor tags.
+  /// a shot can be a repeat of an earlier one. 7: a shot can have flavor
+  /// tags. 8: brews have a method (espresso or pour-over) with pour-over
+  /// columns, and yield is only required for espresso.
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -76,17 +78,24 @@ class AppDatabase extends _$AppDatabase {
           SET bag_shares = '[{"bagId":"' || bag_id || '","grams":' || dose_g || '}]'
           WHERE bag_id IS NOT NULL
         ''');
-        // The rebuild below uses the current table, which has this column, so
-        // it has to exist first. (Version 6 adds it; see the step after.)
-        await m.addColumn(brews, brews.basedOnBrewId);
-        await m.addColumn(brews, brews.flavors);
-        // Rebuild brews without the old single-bag column.
+        // The old single-bag column goes in the rebuild below.
+      }
+      if (from < 6) await m.addColumn(brews, brews.basedOnBrewId);
+      if (from < 7) await m.addColumn(brews, brews.flavors);
+      if (from < 8) {
+        // Every existing row is an espresso: the default says so.
+        await m.addColumn(brews, brews.method);
+        await m.addColumn(brews, brews.waterG);
+        await m.addColumn(brews, brews.bloomWaterG);
+        await m.addColumn(brews, brews.bloomS);
+        await m.addColumn(brews, brews.pours);
+        await m.addColumn(brews, brews.totalTimeS);
+        // Rebuild brews from the current definition: yield becomes optional,
+        // the method check is added, and (for databases from before version
+        // 5) the old single-bag column is dropped. Every column above has to
+        // exist before this, since the rebuild copies all of them.
         await m.alterTable(TableMigration(brews));
       }
-      // Databases that were already at version 5 or 6 still need the columns
-      // added since. Older ones just got them above.
-      if (from == 5) await m.addColumn(brews, brews.basedOnBrewId);
-      if (from == 5 || from == 6) await m.addColumn(brews, brews.flavors);
     },
   );
 }

@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import '../../../core/database/app_database.dart';
 import '../domain/brew.dart';
 import '../domain/brew_details.dart';
+import '../domain/brew_method.dart';
 import '../domain/brew_repository.dart';
 
 /// [BrewRepository] backed by the local drift database.
@@ -15,30 +16,14 @@ class DriftBrewRepository implements BrewRepository {
 
   @override
   Future<void> add(Brew brew) async {
-    final espresso = _espressoOf(brew);
     final now = _now();
     await _db
         .into(_db.brews)
         .insert(
-          BrewsCompanion.insert(
-            id: brew.id,
-            brewedAt: brew.brewedAt,
-            doseG: brew.doseG,
-            yieldG: espresso.yieldG,
-            shotTimeS: Value.absentIfNull(espresso.shotTimeS),
-            grindSetting: Value.absentIfNull(brew.grindSetting),
-            waterTempC: Value.absentIfNull(brew.waterTempC),
-            pressureBar: Value.absentIfNull(espresso.pressureBar),
-            preinfusionS: Value.absentIfNull(espresso.preinfusionS),
-            rating: Value.absentIfNull(brew.rating),
-            taste: Value.absentIfNull(brew.taste),
-            notes: Value.absentIfNull(brew.notes),
-            beanId: Value.absentIfNull(brew.beanId),
-            bagShares: Value(brew.bagShares),
-            basedOnBrewId: Value(brew.basedOnBrewId),
-            flavors: Value(brew.flavors),
-            createdAt: now,
-            updatedAt: now,
+          _toColumns(brew).copyWith(
+            id: Value(brew.id),
+            createdAt: Value(now),
+            updatedAt: Value(now),
           ),
         );
   }
@@ -76,31 +61,10 @@ class DriftBrewRepository implements BrewRepository {
 
   @override
   Future<void> update(Brew brew) async {
-    final espresso = _espressoOf(brew);
     final changed =
-        await (_db.update(
-          _db.brews,
-        )..where((t) => t.id.equals(brew.id) & t.deletedAt.isNull())).write(
-          BrewsCompanion(
-            brewedAt: Value(brew.brewedAt),
-            doseG: Value(brew.doseG),
-            yieldG: Value(espresso.yieldG),
-            // Value(null), not absent: a cleared field must be cleared.
-            shotTimeS: Value(espresso.shotTimeS),
-            grindSetting: Value(brew.grindSetting),
-            waterTempC: Value(brew.waterTempC),
-            pressureBar: Value(espresso.pressureBar),
-            preinfusionS: Value(espresso.preinfusionS),
-            rating: Value(brew.rating),
-            taste: Value(brew.taste),
-            notes: Value(brew.notes),
-            beanId: Value(brew.beanId),
-            bagShares: Value(brew.bagShares),
-            basedOnBrewId: Value(brew.basedOnBrewId),
-            flavors: Value(brew.flavors),
-            updatedAt: Value(_now()),
-          ),
-        );
+        await (_db.update(_db.brews)
+              ..where((t) => t.id.equals(brew.id) & t.deletedAt.isNull()))
+            .write(_toColumns(brew).copyWith(updatedAt: Value(_now())));
     if (changed == 0) {
       throw StateError('No brew with id ${brew.id} to update');
     }
@@ -132,16 +96,58 @@ class DriftBrewRepository implements BrewRepository {
         .go();
   }
 
+  /// Every stored value of [brew] except its id and timestamps.
+  ///
+  /// Each column is written, nulls included, so an edit that clears a field
+  /// clears it, and a brew that changes method loses the old method's values.
+  BrewsCompanion _toColumns(Brew brew) {
+    final espresso = brew.espresso;
+    final pourOver = brew.pourOver;
+    return BrewsCompanion(
+      brewedAt: Value(brew.brewedAt),
+      doseG: Value(brew.doseG),
+      method: Value(brew.method),
+      yieldG: Value(espresso?.yieldG),
+      shotTimeS: Value(espresso?.shotTimeS),
+      pressureBar: Value(espresso?.pressureBar),
+      preinfusionS: Value(espresso?.preinfusionS),
+      waterG: Value(pourOver?.waterG),
+      bloomWaterG: Value(pourOver?.bloomWaterG),
+      bloomS: Value(pourOver?.bloomS),
+      pours: Value(pourOver?.pours),
+      totalTimeS: Value(pourOver?.totalTimeS),
+      grindSetting: Value(brew.grindSetting),
+      waterTempC: Value(brew.waterTempC),
+      rating: Value(brew.rating),
+      taste: Value(brew.taste),
+      notes: Value(brew.notes),
+      beanId: Value(brew.beanId),
+      bagShares: Value(brew.bagShares),
+      basedOnBrewId: Value(brew.basedOnBrewId),
+      flavors: Value(brew.flavors),
+    );
+  }
+
   Brew _toDomain(BrewRow row) => Brew(
     id: row.id,
     brewedAt: row.brewedAt,
     doseG: row.doseG,
-    details: EspressoDetails(
-      yieldG: row.yieldG,
-      shotTimeS: row.shotTimeS,
-      pressureBar: row.pressureBar,
-      preinfusionS: row.preinfusionS,
-    ),
+    // The table's check guarantees each method's main value is there.
+    details: switch (row.method) {
+      BrewMethod.espresso => EspressoDetails(
+        yieldG: row.yieldG!,
+        shotTimeS: row.shotTimeS,
+        pressureBar: row.pressureBar,
+        preinfusionS: row.preinfusionS,
+      ),
+      BrewMethod.pourOver => PourOverDetails(
+        waterG: row.waterG!,
+        bloomWaterG: row.bloomWaterG,
+        bloomS: row.bloomS,
+        pours: row.pours,
+        totalTimeS: row.totalTimeS,
+      ),
+    },
     grindSetting: row.grindSetting,
     waterTempC: row.waterTempC,
     rating: row.rating,
@@ -152,14 +158,4 @@ class DriftBrewRepository implements BrewRepository {
     basedOnBrewId: row.basedOnBrewId,
     flavors: row.flavors,
   );
-
-  /// The espresso details of [brew]. The table only holds espresso until it
-  /// gets pour-over columns, so anything else is refused rather than stored
-  /// wrong.
-  EspressoDetails _espressoOf(Brew brew) => switch (brew.details) {
-    EspressoDetails d => d,
-    PourOverDetails() => throw UnsupportedError(
-      'Pour-over brews cannot be stored yet',
-    ),
-  };
 }
