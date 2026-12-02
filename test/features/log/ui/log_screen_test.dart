@@ -115,6 +115,48 @@ void main() {
     });
   });
 
+  group('methods', () {
+    testWidgets('the shot timer is for espresso: hidden for pour-over', (
+      tester,
+    ) async {
+      await _pump(tester, FakeBrewRepository());
+      await tester.pump();
+      expect(find.byKey(const Key('shot-timer')), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('method-pourOver')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('shot-timer')), findsNothing);
+
+      await tester.tap(find.byKey(const Key('method-espresso')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('shot-timer')), findsOneWidget);
+    });
+
+    testWidgets('a pour-over is saved, confirmed and the form stays on it', (
+      tester,
+    ) async {
+      final repo = FakeBrewRepository();
+      await _pump(tester, repo);
+      await tester.pump();
+
+      await tester.tap(find.byKey(const Key('method-pourOver')));
+      await tester.pumpAndSettle();
+      await _type(tester, 'dose-field', '15');
+      await _type(tester, 'water-field', '250');
+      await _save(tester);
+
+      expect(_saved(repo).single.details, const PourOverDetails(waterG: 250));
+      expect(find.text('Brew saved'), findsOneWidget);
+      expect(
+        tester
+            .widget<ChoiceChip>(find.byKey(const Key('method-pourOver')))
+            .selected,
+        isTrue,
+      );
+      expect(find.byKey(const Key('shot-timer')), findsNothing);
+    });
+  });
+
   group('ratio preview', () {
     testWidgets('is blank until dose and yield are filled', (tester) async {
       await _pump(tester, FakeBrewRepository());

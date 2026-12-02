@@ -101,6 +101,11 @@ Future<void> _repeatLast(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+bool _isMethodChip(ChoiceChip chip) => switch (chip.key) {
+  ValueKey<String>(:final value) => value.startsWith('method-'),
+  _ => false,
+};
+
 void main() {
   group('from the Diary', () {
     testWidgets('Repeat last opens the Log tab with the recipe filled in', (
@@ -131,7 +136,8 @@ void main() {
       expect(
         tester
             .widgetList<ChoiceChip>(find.byType(ChoiceChip))
-            .where((c) => c.selected),
+            // The method chips always have one chosen; this is about taste.
+            .where((c) => c.selected && !_isMethodChip(c)),
         isEmpty,
       );
       expect(find.text('8.5'), findsNothing);

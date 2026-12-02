@@ -14,6 +14,7 @@ import '../../brews/data/brew_providers.dart';
 import '../../brews/domain/bag_share.dart';
 import '../../brews/domain/brew.dart';
 import '../../brews/domain/brew_details.dart';
+import '../../brews/domain/brew_method.dart';
 import '../../brews/domain/flavor_tag.dart';
 import '../../brews/domain/taste.dart';
 import '../../hints/data/hint_dismissals.dart';
@@ -23,13 +24,18 @@ import '../data/repeat_request.dart';
 import '../data/shot_timer.dart';
 import '../domain/brew_input.dart';
 import 'flavor_selector.dart';
+import 'method_selector.dart';
 import 'rating_field.dart';
 import 'shot_timer_card.dart';
 import 'taste_selector.dart';
 
-/// The espresso shot form, used to log a new shot and to edit an existing one.
+/// The brew form, used to log a new brew and to edit an existing one.
 ///
-/// It checks the input, builds an [Brew] and hands it to [onSubmit].
+/// A row of method chips at the top picks the method. The shared fields (bean,
+/// dose, temperature, grind, taste, rating, notes) stay put; the method's own
+/// fields sit in the middle and change with it.
+///
+/// It checks the input, builds a [Brew] and hands it to [onSubmit].
 /// If [onSubmit] throws, the form shows an error and keeps what was typed.
 class BrewForm extends ConsumerStatefulWidget {
   const BrewForm({
@@ -59,11 +65,12 @@ class BrewForm extends ConsumerStatefulWidget {
   /// [repeatRequestProvider]). For the Log tab.
   final bool acceptRepeat;
 
-  /// Show the shot timer above the form; stopping it fills in the Time field.
-  /// For the Log tab.
+  /// Show the shot timer above the form (espresso only); stopping it fills in
+  /// the Time field. For the Log tab.
   final bool showTimer;
 
-  /// Show the dial-in hint for the chosen bean. For the Log tab.
+  /// Show the dial-in hint for the chosen bean (espresso only). For the Log
+  /// tab.
   final bool showHint;
 
   @override
@@ -86,6 +93,29 @@ class _BrewFormState extends ConsumerState<BrewForm> {
     text: widget.initial?.espresso?.shotTimeS?.toString(),
   );
   late final _notes = TextEditingController(text: widget.initial?.notes);
+
+  // Pour-over only. Kept while espresso is shown, so switching back and forth
+  // loses nothing.
+  late final _water = TextEditingController(
+    text: _initialNumber(widget.initial?.pourOver?.waterG),
+  );
+  late final _bloomWater = TextEditingController(
+    text: _initialNumber(widget.initial?.pourOver?.bloomWaterG),
+  );
+  late final _bloomTime = TextEditingController(
+    text: widget.initial?.pourOver?.bloomS?.toString(),
+  );
+  late final _pours = TextEditingController(
+    text: widget.initial?.pourOver?.pours?.toString(),
+  );
+  late final _totalTime = TextEditingController(
+    text: widget.initial?.pourOver?.totalTimeS?.toString(),
+  );
+
+  /// The method picked on the chips. Until one is picked, the form follows
+  /// its default: the brew's own method when editing, the last method used
+  /// when logging.
+  BrewMethod? _chosenMethod;
 
   late Taste? _taste = widget.initial?.taste;
   late Set<FlavorTag> _flavors = {...?widget.initial?.flavors};
@@ -113,13 +143,18 @@ class _BrewFormState extends ConsumerState<BrewForm> {
     _grind,
     _time,
     _notes,
+    _water,
+    _bloomWater,
+    _bloomTime,
+    _pours,
+    _totalTime,
   ];
 
   @override
   void initState() {
     super.initState();
     // Keep the ratio preview and the "Was ..." notes in step with the fields.
-    for (final c in [_dose, _yield, _temp, _grind, _time]) {
+    for (final c in [_dose, _yield, _temp, _grind, _time, _water]) {
       c.addListener(_refresh);
     }
   }
@@ -134,14 +169,24 @@ class _BrewFormState extends ConsumerState<BrewForm> {
 
   void _refresh() => setState(() {});
 
-  /// The ratio like `1:2.0`, or null until dose and yield make a valid one.
-  String? get _ratioText {
+  /// The ratio like `1:2.0`, or null until the dose and the method's other
+  /// amount (yield for espresso, water for pour-over) make a valid one.
+  String? _ratioText(BrewMethod method) {
     final dose = parseDecimal(_dose.text);
-    final out = parseDecimal(_yield.text);
-    if (dose == null || out == null) return null;
-    final ratio = brewRatio(dose, out);
+    final other = parseDecimal(switch (method) {
+      BrewMethod.espresso => _yield.text,
+      BrewMethod.pourOver => _water.text,
+    });
+    if (dose == null || other == null) return null;
+    final ratio = brewRatio(dose, other);
     return ratio == null ? null : formatRatio(ratio);
   }
+
+  /// The method the form currently stands on.
+  BrewMethod _currentMethod() =>
+      _chosenMethod ??
+      widget.initial?.method ??
+      ref.read(lastUsedMethodProvider);
 
   void _reset() {
     _formKey.currentState?.reset();
@@ -290,7 +335,7 @@ class _BrewFormState extends ConsumerState<BrewForm> {
     final basedOn = initial?.basedOnBrewId ?? _basedOn?.id;
     final id = initial?.id ?? ref.read(idGeneratorProvider)();
     final brewedAt = initial?.brewedAt ?? ref.read(nowProvider)();
-    final yieldG = parseDecimal(_yield.text)!;
+    final method = _currentMethod();
     final messenger = ScaffoldMessenger.of(context);
 
     try {
@@ -298,17 +343,29 @@ class _BrewFormState extends ConsumerState<BrewForm> {
         id: id,
         brewedAt: brewedAt,
         doseG: doseG,
-        details: EspressoDetails(
-          yieldG: yieldG,
-          shotTimeS: parseWholeNumber(_time.text),
-          // Not on this form yet: keep whatever is stored instead of erasing
-          // it.
-          pressureBar:
-              initial?.espresso?.pressureBar ?? _basedOn?.espresso?.pressureBar,
-          preinfusionS:
-              initial?.espresso?.preinfusionS ??
-              _basedOn?.espresso?.preinfusionS,
-        ),
+        // Only the chosen method's fields are saved; the other method's are
+        // left behind.
+        details: switch (method) {
+          BrewMethod.espresso => EspressoDetails(
+            yieldG: parseDecimal(_yield.text)!,
+            shotTimeS: parseWholeNumber(_time.text),
+            // Not on this form yet: keep whatever is stored instead of
+            // erasing it.
+            pressureBar:
+                initial?.espresso?.pressureBar ??
+                _basedOn?.espresso?.pressureBar,
+            preinfusionS:
+                initial?.espresso?.preinfusionS ??
+                _basedOn?.espresso?.preinfusionS,
+          ),
+          BrewMethod.pourOver => PourOverDetails(
+            waterG: parseDecimal(_water.text)!,
+            bloomWaterG: parseDecimal(_bloomWater.text),
+            bloomS: parseWholeNumber(_bloomTime.text),
+            pours: parseWholeNumber(_pours.text),
+            totalTimeS: parseWholeNumber(_totalTime.text),
+          ),
+        },
         grindSetting: trimmedOrNull(_grind.text),
         waterTempC: parseDecimal(_temp.text),
         rating: _rating,
@@ -360,6 +417,12 @@ class _BrewFormState extends ConsumerState<BrewForm> {
         ref.read(repeatRequestProvider.notifier).clear();
       });
     }
+    // Called here too, so the form rebuilds once the last method is known.
+    final BrewMethod method =
+        _chosenMethod ??
+        widget.initial?.method ??
+        ref.watch(lastUsedMethodProvider);
+    final espresso = method == BrewMethod.espresso;
     if (widget.showTimer) {
       ref.listen(shotTimerProvider, (_, timer) {
         // A stopped shot's time goes into the field (whole seconds).
@@ -367,7 +430,8 @@ class _BrewFormState extends ConsumerState<BrewForm> {
         if (seconds != null && seconds > 0) _time.text = '$seconds';
       });
     }
-    final hint = widget.showHint && beanId != null
+    // The hints are written for espresso.
+    final hint = widget.showHint && espresso && beanId != null
         ? ref.watch(dialInHintProvider(beanId))
         : null;
     final changes = _changes(beans, beanId);
@@ -376,7 +440,13 @@ class _BrewFormState extends ConsumerState<BrewForm> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
-          if (widget.showTimer) ...[
+          MethodSelector(
+            key: const Key('method-selector'),
+            value: method,
+            onChanged: (m) => setState(() => _chosenMethod = m),
+          ),
+          const SizedBox(height: 16),
+          if (widget.showTimer && espresso) ...[
             const ShotTimerCard(),
             const SizedBox(height: 16),
           ],
@@ -395,69 +465,10 @@ class _BrewFormState extends ConsumerState<BrewForm> {
           ],
           _beanField(theme, beans, beanId, changes['bean']),
           const SizedBox(height: 16),
-          _row([
-            _numberField(
-              key: const Key('dose-field'),
-              controller: _dose,
-              label: 'Dose',
-              suffix: 'g',
-              hint: '18',
-              validator: validateDose,
-              was: changes['dose'],
-            ),
-            _numberField(
-              key: const Key('yield-field'),
-              controller: _yield,
-              label: 'Yield',
-              suffix: 'g',
-              hint: '36',
-              validator: validateYield,
-              was: changes['yield'],
-            ),
-            _ratioBox(theme),
-          ]),
-          const SizedBox(height: 16),
-          _row([
-            _numberField(
-              key: const Key('temp-field'),
-              controller: _temp,
-              label: 'Temp',
-              suffix: '°C',
-              hint: '93',
-              validator: validateTemperature,
-              was: changes['temp'],
-            ),
-            TextFormField(
-              key: const Key('grind-field'),
-              controller: _grind,
-              decoration: _marked(
-                const InputDecoration(
-                  labelText: 'Grind',
-                  border: OutlineInputBorder(),
-                ),
-                changes['grind'],
-              ),
-              inputFormatters: [LengthLimitingTextInputFormatter(20)],
-              textInputAction: TextInputAction.next,
-            ),
-            TextFormField(
-              key: const Key('time-field'),
-              controller: _time,
-              decoration: _marked(
-                const InputDecoration(
-                  labelText: 'Time',
-                  suffixText: 's',
-                  hintText: '28',
-                  border: OutlineInputBorder(),
-                ),
-                changes['time'],
-              ),
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              validator: validateShotTime,
-              textInputAction: TextInputAction.next,
-            ),
-          ]),
+          if (espresso)
+            ..._espressoFields(theme, changes)
+          else
+            ..._pourOverFields(theme, changes),
           const SizedBox(height: 24),
           Text('How did it taste?', style: theme.textTheme.titleSmall),
           const SizedBox(height: 8),
@@ -498,6 +509,155 @@ class _BrewFormState extends ConsumerState<BrewForm> {
       ),
     );
   }
+
+  Widget _doseField(Map<String, String> changes) => _numberField(
+    key: const Key('dose-field'),
+    controller: _dose,
+    label: 'Dose',
+    suffix: 'g',
+    hint: '18',
+    validator: validateDose,
+    was: changes['dose'],
+  );
+
+  Widget _tempField(Map<String, String> changes, {required String hint}) =>
+      _numberField(
+        key: const Key('temp-field'),
+        controller: _temp,
+        label: 'Temp',
+        suffix: '°C',
+        hint: hint,
+        validator: validateTemperature,
+        was: changes['temp'],
+      );
+
+  Widget _grindField(Map<String, String> changes) => TextFormField(
+    key: const Key('grind-field'),
+    controller: _grind,
+    decoration: _marked(
+      const InputDecoration(labelText: 'Grind', border: OutlineInputBorder()),
+      changes['grind'],
+    ),
+    inputFormatters: [LengthLimitingTextInputFormatter(20)],
+    textInputAction: TextInputAction.next,
+  );
+
+  Widget _secondsField({
+    required Key key,
+    required TextEditingController controller,
+    required String label,
+    required String hint,
+    required FormFieldValidator<String> validator,
+    String? was,
+  }) => TextFormField(
+    key: key,
+    controller: controller,
+    decoration: _marked(
+      InputDecoration(
+        labelText: label,
+        suffixText: 's',
+        hintText: hint,
+        border: const OutlineInputBorder(),
+      ),
+      was,
+    ),
+    keyboardType: TextInputType.number,
+    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+    validator: validator,
+    textInputAction: TextInputAction.next,
+  );
+
+  /// Dose, yield and ratio; temperature, grind and shot time.
+  List<Widget> _espressoFields(ThemeData theme, Map<String, String> changes) =>
+      [
+        _row([
+          _doseField(changes),
+          _numberField(
+            key: const Key('yield-field'),
+            controller: _yield,
+            label: 'Yield',
+            suffix: 'g',
+            hint: '36',
+            validator: validateYield,
+            was: changes['yield'],
+          ),
+          _ratioBox(theme, BrewMethod.espresso),
+        ]),
+        const SizedBox(height: 16),
+        _row([
+          _tempField(changes, hint: '93'),
+          _grindField(changes),
+          _secondsField(
+            key: const Key('time-field'),
+            controller: _time,
+            label: 'Time',
+            hint: '28',
+            validator: validateShotTime,
+            was: changes['time'],
+          ),
+        ]),
+      ];
+
+  /// Dose, water and ratio; temperature, grind and total time; then the
+  /// bloom and the pours.
+  List<Widget> _pourOverFields(ThemeData theme, Map<String, String> changes) =>
+      [
+        _row([
+          _doseField(changes),
+          _numberField(
+            key: const Key('water-field'),
+            controller: _water,
+            label: 'Water',
+            suffix: 'g',
+            hint: '250',
+            validator: validateWater,
+          ),
+          _ratioBox(theme, BrewMethod.pourOver),
+        ]),
+        const SizedBox(height: 16),
+        _row([
+          _tempField(changes, hint: '94'),
+          _grindField(changes),
+          _secondsField(
+            key: const Key('total-time-field'),
+            controller: _totalTime,
+            label: 'Time',
+            hint: '180',
+            validator: validateTotalTime,
+          ),
+        ]),
+        const SizedBox(height: 16),
+        _row([
+          _numberField(
+            key: const Key('bloom-water-field'),
+            controller: _bloomWater,
+            label: 'Bloom',
+            suffix: 'g',
+            hint: '45',
+            validator: validateBloomWater,
+          ),
+          _secondsField(
+            key: const Key('bloom-time-field'),
+            controller: _bloomTime,
+            label: 'Bloom time',
+            hint: '40',
+            validator: validateBloomTime,
+          ),
+          TextFormField(
+            key: const Key('pours-field'),
+            controller: _pours,
+            decoration: const InputDecoration(
+              labelText: 'Pours',
+              hintText: '3',
+              border: OutlineInputBorder(),
+            ),
+            keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            validator: validatePours,
+            textInputAction: TextInputAction.next,
+          ),
+        ]),
+      ];
 
   Widget _repeatBanner(ThemeData theme, Brew source) {
     return Card.outlined(
@@ -617,8 +777,8 @@ class _BrewFormState extends ConsumerState<BrewForm> {
     );
   }
 
-  Widget _ratioBox(ThemeData theme) {
-    final ratio = _ratioText;
+  Widget _ratioBox(ThemeData theme, BrewMethod method) {
+    final ratio = _ratioText(method);
     return InputDecorator(
       // Empty: the label sits inside like the other fields, then floats up
       // once there is a ratio to show.

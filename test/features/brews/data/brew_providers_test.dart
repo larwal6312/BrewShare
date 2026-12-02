@@ -5,6 +5,7 @@ import 'package:brewshare/features/brews/data/brew_providers.dart';
 import 'package:brewshare/features/brews/data/drift_brew_repository.dart';
 import 'package:brewshare/features/brews/domain/brew.dart';
 import 'package:brewshare/features/brews/domain/brew_details.dart';
+import 'package:brewshare/features/brews/domain/brew_method.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -67,6 +68,65 @@ void main() {
     await pumpEventQueue();
 
     expect(container.read(brewsProvider).value?.map((b) => b.id), ['x']);
+  });
+
+  group('lastUsedMethodProvider', () {
+    test('is espresso while the brews are loading', () {
+      final container = ProviderContainer(
+        overrides: [
+          brewRepositoryProvider.overrideWithValue(FakeBrewRepository()),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      expect(container.read(lastUsedMethodProvider), BrewMethod.espresso);
+    });
+
+    test('is the method of the newest brew once loaded', () async {
+      final container = ProviderContainer(
+        overrides: [
+          brewRepositoryProvider.overrideWithValue(
+            FakeBrewRepository([
+              _brew('shot'),
+              Brew(
+                id: 'pour',
+                brewedAt: DateTime(2026, 12, 1, 9),
+                doseG: 15,
+                details: const PourOverDetails(waterG: 250),
+              ),
+            ]),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      container.listen(lastUsedMethodProvider, (_, _) {});
+      await container.read(brewsProvider.future);
+
+      expect(container.read(lastUsedMethodProvider), BrewMethod.pourOver);
+    });
+
+    test('follows a newly saved brew', () async {
+      final repo = FakeBrewRepository([
+        Brew(
+          id: 'pour',
+          brewedAt: DateTime(2026, 12, 1, 7),
+          doseG: 15,
+          details: const PourOverDetails(waterG: 250),
+        ),
+      ]);
+      final container = ProviderContainer(
+        overrides: [brewRepositoryProvider.overrideWithValue(repo)],
+      );
+      addTearDown(container.dispose);
+      container.listen(lastUsedMethodProvider, (_, _) {});
+      await container.read(brewsProvider.future);
+      expect(container.read(lastUsedMethodProvider), BrewMethod.pourOver);
+
+      await repo.add(_brew('shot'));
+      await pumpEventQueue();
+
+      expect(container.read(lastUsedMethodProvider), BrewMethod.espresso);
+    });
   });
 
   group('brewProvider', () {

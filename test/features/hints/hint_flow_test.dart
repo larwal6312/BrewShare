@@ -97,6 +97,22 @@ void main() {
       );
     });
 
+    testWidgets('the hint is for espresso: hidden while pour-over is chosen', (
+      tester,
+    ) async {
+      await _pumpApp(tester, [_shot('a', 1, taste: Taste.sour)]);
+      await _openTab(tester, 'Log');
+      expect(_hint, findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('method-pourOver')));
+      await tester.pumpAndSettle();
+      expect(_hint, findsNothing);
+
+      await tester.tap(find.byKey(const Key('method-espresso')));
+      await tester.pumpAndSettle();
+      expect(_hint, findsOneWidget);
+    });
+
     testWidgets('no hint when the last shots have no taste', (tester) async {
       await _pumpApp(tester, [_shot('a', 1)]);
 

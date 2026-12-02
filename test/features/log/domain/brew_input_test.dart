@@ -75,4 +75,90 @@ void main() {
       }
     });
   });
+
+  group('validateWater', () {
+    test('requires a value', () {
+      expect(validateWater(null), 'Required');
+      expect(validateWater(' '), 'Required');
+    });
+
+    test('accepts 1 to 2000 inclusive', () {
+      for (final ok in ['1', '250', '250.5', '250,5', '2000']) {
+        expect(validateWater(ok), isNull, reason: ok);
+      }
+    });
+
+    test('rejects out of range and non-numbers', () {
+      for (final bad in ['0', '0.5', '2000.1', '-250', 'lots']) {
+        expect(validateWater(bad), 'Use 1-2000 g', reason: bad);
+      }
+    });
+  });
+
+  group('validateBloomWater', () {
+    test('is optional', () {
+      expect(validateBloomWater(null), isNull);
+      expect(validateBloomWater(''), isNull);
+    });
+
+    test('accepts 1 to 500 inclusive', () {
+      for (final ok in ['1', '45', '45.5', '500']) {
+        expect(validateBloomWater(ok), isNull, reason: ok);
+      }
+    });
+
+    test('rejects out of range and non-numbers', () {
+      for (final bad in ['0', '500.1', 'x']) {
+        expect(validateBloomWater(bad), 'Use 1-500 g', reason: bad);
+      }
+    });
+  });
+
+  group('validateBloomTime', () {
+    test('is optional', () => expect(validateBloomTime(''), isNull));
+
+    test('accepts whole seconds 1 to 300', () {
+      for (final ok in ['1', '40', '300']) {
+        expect(validateBloomTime(ok), isNull, reason: ok);
+      }
+    });
+
+    test('rejects zero, too long, decimals and text', () {
+      for (final bad in ['0', '301', '40.5', 'x']) {
+        expect(validateBloomTime(bad), 'Use 1-300 s', reason: bad);
+      }
+    });
+  });
+
+  group('validatePours', () {
+    test('is optional', () => expect(validatePours(null), isNull));
+
+    test('accepts 1 to 20', () {
+      for (final ok in ['1', '3', '20']) {
+        expect(validatePours(ok), isNull, reason: ok);
+      }
+    });
+
+    test('rejects zero, too many, decimals and text', () {
+      for (final bad in ['0', '21', '2.5', 'x']) {
+        expect(validatePours(bad), 'Use 1-20', reason: bad);
+      }
+    });
+  });
+
+  group('validateTotalTime', () {
+    test('is optional', () => expect(validateTotalTime(' '), isNull));
+
+    test('accepts whole seconds 1 to 1800', () {
+      for (final ok in ['1', '190', '1800']) {
+        expect(validateTotalTime(ok), isNull, reason: ok);
+      }
+    });
+
+    test('rejects zero, over 30 minutes, decimals and text', () {
+      for (final bad in ['0', '1801', '190.5', 'x']) {
+        expect(validateTotalTime(bad), 'Use 1-1800 s', reason: bad);
+      }
+    });
+  });
 }

@@ -45,9 +45,47 @@ String? validateTemperature(String? text) => _decimalInRange(
   required: false,
 );
 
-/// Shot time in whole seconds, optional, 1 to 300.
-String? validateShotTime(String? text) {
+String? _optionalWholeInRange(
+  String? text, {
+  required int min,
+  required int max,
+  required String hint,
+}) {
   if ((text ?? '').trim().isEmpty) return null;
   final v = parseWholeNumber(text);
-  return v == null || v < 1 || v > 300 ? 'Use 1-300 s' : null;
+  return v == null || v < min || v > max ? hint : null;
 }
+
+/// Shot time in whole seconds, optional, 1 to 300.
+String? validateShotTime(String? text) =>
+    _optionalWholeInRange(text, min: 1, max: 300, hint: 'Use 1-300 s');
+
+/// Pour-over water in grams, required, 1 to 2000.
+String? validateWater(String? text) => _decimalInRange(
+  text,
+  min: 1,
+  max: 2000,
+  hint: 'Use 1-2000 g',
+  required: true,
+);
+
+/// Pour-over bloom water in grams, optional, 1 to 500.
+String? validateBloomWater(String? text) => _decimalInRange(
+  text,
+  min: 1,
+  max: 500,
+  hint: 'Use 1-500 g',
+  required: false,
+);
+
+/// Pour-over bloom time in whole seconds, optional, 1 to 300.
+String? validateBloomTime(String? text) =>
+    _optionalWholeInRange(text, min: 1, max: 300, hint: 'Use 1-300 s');
+
+/// Number of pours after the bloom, optional, 1 to 20.
+String? validatePours(String? text) =>
+    _optionalWholeInRange(text, min: 1, max: 20, hint: 'Use 1-20');
+
+/// Pour-over total time in whole seconds, optional, 1 to 1800 (30 minutes).
+String? validateTotalTime(String? text) =>
+    _optionalWholeInRange(text, min: 1, max: 1800, hint: 'Use 1-1800 s');
