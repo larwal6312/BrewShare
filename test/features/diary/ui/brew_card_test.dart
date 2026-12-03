@@ -6,9 +6,16 @@ import 'package:brewshare/features/diary/ui/brew_card.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Future<void> _pump(WidgetTester tester, Brew brew) => tester.pumpWidget(
+Future<void> _pump(
+  WidgetTester tester,
+  Brew brew, {
+  String? beanName,
+  String? teaName,
+}) => tester.pumpWidget(
   MaterialApp(
-    home: Scaffold(body: BrewCard(brew: brew)),
+    home: Scaffold(
+      body: BrewCard(brew: brew, beanName: beanName, teaName: teaName),
+    ),
   ),
 );
 
@@ -233,12 +240,46 @@ void main() {
   });
 
   group('tea', () {
-    Brew tea({int? steep}) => Brew(
+    Brew tea({int? steep, List<TeaAddition> additions = const []}) => Brew(
       id: 't',
       brewedAt: DateTime(2026, 12, 1),
       doseG: 2.5,
-      details: TeaDetails(waterG: 250, steepS: steep),
+      details: TeaDetails(waterG: 250, steepS: steep, additions: additions),
     );
+
+    testWidgets('a tea name becomes the title, and Tea moves down', (
+      tester,
+    ) async {
+      await _pump(tester, tea(), teaName: 'Assam');
+
+      expect(find.text('Assam'), findsOneWidget);
+      expect(find.text('Tea · 1:100.0'), findsOneWidget);
+    });
+
+    testWidgets('a bean name wins over a tea name', (tester) async {
+      await _pump(tester, _brew(), beanName: 'Guji', teaName: 'Assam');
+
+      expect(find.text('Guji'), findsOneWidget);
+      expect(find.text('Assam'), findsNothing);
+    });
+
+    testWidgets('shows what was added after the numbers', (tester) async {
+      await _pump(tester, tea(steep: 240, additions: const [TeaAddition.milk]));
+
+      expect(find.text('2.5 g leaf, 250 ml, 4:00, with milk'), findsOneWidget);
+    });
+
+    testWidgets('shows additions with no steep time too', (tester) async {
+      await _pump(
+        tester,
+        tea(additions: const [TeaAddition.lemon, TeaAddition.honey]),
+      );
+
+      expect(
+        find.text('2.5 g leaf, 250 ml, with lemon and honey'),
+        findsOneWidget,
+      );
+    });
 
     testWidgets('the title is Tea', (tester) async {
       await _pump(tester, tea());

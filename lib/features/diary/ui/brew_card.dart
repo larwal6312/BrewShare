@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/format/number_format.dart';
 import '../../../core/widgets/coffee_bean_icon.dart';
+import '../../brews/domain/addition_text.dart';
 import '../../brews/domain/brew.dart';
 import '../../brews/domain/brew_details.dart';
 import '../../brews/ui/brew_method_icon.dart';
@@ -9,14 +10,23 @@ import '../../brews/ui/brew_method_icon.dart';
 /// One brew in the diary list.
 ///
 /// Every card shows its method's icon, and its name (in the title when there
-/// is no bean), and the numbers in that method's terms.
+/// is no bean or tea), and the numbers in that method's terms.
 class BrewCard extends StatelessWidget {
-  const BrewCard({required this.brew, this.beanName, this.onTap, super.key});
+  const BrewCard({
+    required this.brew,
+    this.beanName,
+    this.teaName,
+    this.onTap,
+    super.key,
+  });
 
   final Brew brew;
 
   /// Name of the bean used, if any. It becomes the card's title.
   final String? beanName;
+
+  /// Name of the tea used, if any. It becomes the card's title.
+  final String? teaName;
 
   /// Called when the card is tapped, e.g. to open the brew.
   final VoidCallback? onTap;
@@ -39,18 +49,20 @@ class BrewCard extends StatelessWidget {
         '${formatNumber(waterG)} g water',
         if (totalTimeS != null) formatMinutes(totalTimeS),
       ],
-      TeaDetails(:final waterG, :final steepS) => [
+      TeaDetails(:final waterG, :final steepS, :final additions) => [
         '${formatNumber(brew.doseG)} g leaf',
         '${formatNumber(waterG)} ml',
         if (steepS != null) formatMinutes(steepS),
+        if (additions.isNotEmpty) additionsPhrase(additions),
       ],
     }.join(', ');
     final method = brew.method;
+    final title = beanName ?? teaName;
 
     final ratio = brew.ratioLabel;
     final details = [
-      // With a bean as the title, say what kind of brew it was here.
-      if (beanName != null) method.label,
+      // With a bean or tea as the title, say what kind of brew it was here.
+      if (title != null) method.label,
       if (ratio != '-') ratio,
       if (brew.taste != null) brew.taste!.label,
     ].join(' · ');
@@ -69,7 +81,7 @@ class BrewCard extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      beanName ?? method.label,
+                      title ?? method.label,
                       style: theme.textTheme.titleSmall,
                     ),
                   ),

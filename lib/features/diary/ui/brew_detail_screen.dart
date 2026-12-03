@@ -11,11 +11,13 @@ import '../../hints/ui/dial_in_hint_card.dart';
 import '../../log/data/repeat_request.dart';
 import '../../beans/domain/bag.dart';
 import '../../beans/domain/bag_label.dart';
+import '../../brews/domain/addition_text.dart';
 import '../../brews/domain/flavor_tag.dart';
 import '../../brews/data/brew_providers.dart';
 import '../../brews/domain/brew.dart';
 import '../../brews/domain/brew_method.dart';
 import '../../brews/ui/brew_method_icon.dart';
+import '../../teas/data/tea_providers.dart';
 import 'edit_brew_screen.dart';
 
 /// One brew in full: its method, every value that was logged, plus edit and
@@ -109,6 +111,8 @@ class _Detail extends ConsumerWidget {
     final ratio = brew.ratioLabel;
     final espresso = brew.espresso;
     final pourOver = brew.pourOver;
+    final tea = brew.tea;
+    final teaName = ref.watch(teaNamesProvider)[brew.teaId];
     final beanName = ref.watch(beanNamesProvider)[brew.beanId];
     final bags = ref.watch(bagsProvider).value ?? const <Bag>[];
     final bagLines = _bagLines(brew, bags);
@@ -165,12 +169,20 @@ class _Detail extends ConsumerWidget {
               label: bagLines.length == 1 ? 'Bag' : 'Bags',
               value: bagLines.join('\n'),
             ),
-          _Row(label: 'Dose', value: '${formatNumber(brew.doseG)} g'),
+          if (teaName != null) _Row(label: 'Tea', value: teaName),
+          _Row(
+            label: tea != null ? 'Leaf' : 'Dose',
+            value: '${formatNumber(brew.doseG)} g',
+          ),
           if (espresso != null)
             _Row(label: 'Yield', value: '${formatNumber(espresso.yieldG)} g'),
           if (pourOver != null)
             _Row(label: 'Water', value: '${formatNumber(pourOver.waterG)} g'),
+          if (tea != null)
+            _Row(label: 'Water', value: '${formatNumber(tea.waterG)} ml'),
           if (ratio != '-') _Row(label: 'Ratio', value: ratio),
+          if (tea?.steepS != null)
+            _Row(label: 'Steep', value: formatMinutes(tea!.steepS!)),
           if (espresso?.shotTimeS != null)
             _Row(label: 'Time', value: '${espresso!.shotTimeS} s'),
           if (pourOver?.totalTimeS != null)
@@ -189,6 +201,10 @@ class _Detail extends ConsumerWidget {
               label: 'Temperature',
               value: '${formatNumber(brew.waterTempC!)} °C',
             ),
+          if (tea?.vessel != null)
+            _Row(label: 'Vessel', value: tea!.vessel!.label),
+          if (tea != null && tea.additions.isNotEmpty)
+            _Row(label: 'Added', value: additionsList(tea.additions)),
           if (brew.grindSetting != null)
             _Row(label: 'Grind', value: brew.grindSetting!),
           if (espresso?.pressureBar != null)

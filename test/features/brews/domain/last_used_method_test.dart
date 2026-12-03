@@ -41,6 +41,16 @@ void main() {
     );
   });
 
+  test('is tea when the newest brew is a tea', () {
+    expect(
+      lastUsedMethod([
+        _brew('a', DateTime(2026, 12, 1, 7), _espresso),
+        _brew('b', DateTime(2026, 12, 1, 9), const TeaDetails(waterG: 250)),
+      ]),
+      BrewMethod.tea,
+    );
+  });
+
   test('a tie keeps the first one listed', () {
     final at = DateTime(2026, 12, 1, 8);
     expect(

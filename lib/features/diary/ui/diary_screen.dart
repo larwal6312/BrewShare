@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/clock/clock_provider.dart';
 import '../../../core/widgets/message_view.dart';
 import '../../beans/data/bean_providers.dart';
+import '../../teas/data/tea_providers.dart';
 import '../../brews/data/brew_providers.dart';
 import '../../log/data/repeat_request.dart';
 import '../domain/diary_section.dart';
@@ -19,6 +20,7 @@ class DiaryScreen extends ConsumerWidget {
     final brews = ref.watch(brewsProvider);
     final now = ref.watch(nowProvider)();
     final beanNames = ref.watch(beanNamesProvider);
+    final teaNames = ref.watch(teaNamesProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -53,6 +55,7 @@ class DiaryScreen extends ConsumerWidget {
           return _BrewList(
             sections: groupBrewsByDay(list, now),
             beanNames: beanNames,
+            teaNames: teaNames,
           );
         },
       ),
@@ -61,10 +64,15 @@ class DiaryScreen extends ConsumerWidget {
 }
 
 class _BrewList extends StatelessWidget {
-  const _BrewList({required this.sections, required this.beanNames});
+  const _BrewList({
+    required this.sections,
+    required this.beanNames,
+    required this.teaNames,
+  });
 
   final List<DiarySection> sections;
   final Map<String, String> beanNames;
+  final Map<String, String> teaNames;
 
   @override
   Widget build(BuildContext context) {
@@ -88,6 +96,7 @@ class _BrewList extends StatelessWidget {
               child: BrewCard(
                 brew: brew,
                 beanName: beanNames[brew.beanId],
+                teaName: teaNames[brew.teaId],
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) => BrewDetailScreen(brewId: brew.id),

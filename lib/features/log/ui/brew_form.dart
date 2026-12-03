@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -11,6 +12,7 @@ import '../../beans/domain/bag.dart';
 import '../../beans/domain/bag_selection.dart';
 import '../../beans/domain/bean.dart';
 import '../../brews/data/brew_providers.dart';
+import '../../brews/domain/addition_text.dart';
 import '../../brews/domain/bag_share.dart';
 import '../../brews/domain/brew.dart';
 import '../../brews/domain/brew_details.dart';
@@ -295,13 +297,22 @@ class _BrewFormState extends ConsumerState<BrewForm> {
 
   /// What changed from the repeated brew, as the text to show under each field
   /// ("Was 14"). Empty when this isn't a repeat or nothing has changed.
-  Map<String, String> _changes(List<Bean> beans, String? beanId) {
+  Map<String, String> _changes(
+    List<Bean> beans,
+    String? beanId,
+    List<Tea> teas,
+    String? teaId,
+  ) {
     final base = _basedOn;
     if (base == null) return const {};
     String was(Object? v) => v == null ? 'not set' : '$v';
     String wasNumber(double? v) => was(v == null ? null : formatInput(v));
     final baseEspresso = base.espresso;
     final basePourOver = base.pourOver;
+    final baseTea = base.tea;
+    final baseTeaItem = teas.where((t) => t.id == base.teaId).firstOrNull;
+    final shownTea = teas.where((t) => t.id == teaId).firstOrNull;
+    final baseAdditions = baseTea?.additions ?? const <TeaAddition>[];
     final baseBean = beans.where((b) => b.id == base.beanId).firstOrNull;
     final shownBean = beans.where((b) => b.id == beanId).firstOrNull;
     return {
@@ -330,6 +341,17 @@ class _BrewFormState extends ConsumerState<BrewForm> {
       if (parseWholeNumber(_pours.text) != basePourOver?.pours)
         'pours': was(basePourOver?.pours),
       if (baseBean?.id != shownBean?.id) 'bean': baseBean?.name ?? 'None',
+      if (parseDecimal(_teaWater.text) != baseTea?.waterG)
+        'teaWater': wasNumber(baseTea?.waterG),
+      if (parseWholeNumber(_steep.text) != baseTea?.steepS)
+        'steep': was(baseTea?.steepS),
+      if (_vessel != baseTea?.vessel)
+        'vessel': baseTea?.vessel?.label ?? 'None',
+      if (!setEquals(_additions, baseAdditions.toSet()))
+        'additions': baseAdditions.isEmpty
+            ? 'nothing'
+            : additionsList(baseAdditions),
+      if (baseTeaItem?.id != shownTea?.id) 'tea': baseTeaItem?.name ?? 'None',
     };
   }
 
@@ -556,7 +578,7 @@ class _BrewFormState extends ConsumerState<BrewForm> {
     final hint = widget.showHint && espresso && beanId != null
         ? ref.watch(dialInHintProvider(beanId))
         : null;
-    final changes = _changes(beans, beanId);
+    final changes = _changes(beans, beanId, teas, teaId);
     return Form(
       key: _formKey,
       child: ListView(
@@ -594,7 +616,7 @@ class _BrewFormState extends ConsumerState<BrewForm> {
             const SizedBox(height: 16),
           ],
           if (isTea)
-            _teaField(theme, teas, teaId)
+            _teaField(theme, teas, teaId, changes['tea'])
           else
             _beanField(theme, beans, beanId, changes['bean']),
           const SizedBox(height: 16),
@@ -845,6 +867,7 @@ class _BrewFormState extends ConsumerState<BrewForm> {
         suffix: 'ml',
         hint: '250',
         validator: validateTeaWater,
+        was: changes['teaWater'],
       ),
       _ratioBox(theme, BrewMethod.tea),
     ]),
@@ -857,8 +880,9 @@ class _BrewFormState extends ConsumerState<BrewForm> {
         label: 'Steep',
         hint: '180',
         validator: validateSteepTime,
+        was: changes['steep'],
       ),
-      _vesselField(),
+      _vesselField(changes['vessel']),
     ]),
     const SizedBox(height: 16),
     Text('Added', style: theme.textTheme.titleSmall),
@@ -879,12 +903,22 @@ class _BrewFormState extends ConsumerState<BrewForm> {
           ),
       ],
     ),
+    if (changes['additions'] != null) ...[
+      const SizedBox(height: 4),
+      Text(
+        'Was ${changes['additions']}',
+        key: const Key('additions-was'),
+        style: theme.textTheme.bodySmall?.copyWith(
+          color: theme.colorScheme.secondary,
+        ),
+      ),
+    ],
   ];
 
-  Widget _vesselField() => InputDecorator(
-    decoration: const InputDecoration(
-      labelText: 'Vessel',
-      border: OutlineInputBorder(),
+  Widget _vesselField(String? was) => InputDecorator(
+    decoration: _marked(
+      const InputDecoration(labelText: 'Vessel', border: OutlineInputBorder()),
+      was,
     ),
     child: DropdownButtonHideUnderline(
       child: DropdownButton<Vessel?>(
@@ -985,7 +1019,12 @@ class _BrewFormState extends ConsumerState<BrewForm> {
     );
   }
 
-  Widget _teaField(ThemeData theme, List<Tea> teas, String? teaId) {
+  Widget _teaField(
+    ThemeData theme,
+    List<Tea> teas,
+    String? teaId,
+    String? was,
+  ) {
     if (teas.isEmpty) {
       return InputDecorator(
         decoration: const InputDecoration(
@@ -1005,9 +1044,9 @@ class _BrewFormState extends ConsumerState<BrewForm> {
     // (see _currentTeaId).
     final shown = teas.any((t) => t.id == teaId) ? teaId : null;
     return InputDecorator(
-      decoration: const InputDecoration(
-        labelText: 'Tea',
-        border: OutlineInputBorder(),
+      decoration: _marked(
+        const InputDecoration(labelText: 'Tea', border: OutlineInputBorder()),
+        was,
       ),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<String?>(

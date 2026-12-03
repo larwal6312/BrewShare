@@ -79,8 +79,14 @@ void main() {
     // Lands on the Diary with the tea listed.
     expect(find.byType(DiaryScreen), findsOneWidget);
     expect(find.byType(BrewCard), findsOneWidget);
-    expect(find.text('2.5 g leaf, 250 ml, 4:00'), findsOneWidget);
-    expect(find.text('1:100.0 · Strong'), findsOneWidget);
+    // Changed in tea step 10: the tea's name is the title, and the card
+    // says what was added.
+    expect(
+      find.descendant(of: find.byType(BrewCard), matching: find.text('Assam')),
+      findsOneWidget,
+    );
+    expect(find.text('2.5 g leaf, 250 ml, 4:00, with milk'), findsOneWidget);
+    expect(find.text('Tea · 1:100.0 · Strong'), findsOneWidget);
 
     final saved = (await brews.getAll()).single;
     expect(saved.teaId, 'id-1');

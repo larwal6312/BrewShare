@@ -18,6 +18,7 @@ import 'package:brewshare/features/diary/ui/brew_card.dart';
 import 'package:brewshare/features/diary/ui/brew_detail_screen.dart';
 import 'package:brewshare/features/diary/ui/diary_screen.dart';
 import 'package:brewshare/features/diary/ui/edit_brew_screen.dart';
+import 'package:brewshare/features/teas/domain/tea.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -89,12 +90,13 @@ Future<void> _pumpDetail(
   BrewRepository repo,
   String id, {
   FakeBeanRepository? beans,
+  FakeTeaRepository? teas,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         brewRepositoryProvider.overrideWithValue(repo),
-        teaRepositoryProvider.overrideWithValue(FakeTeaRepository()),
+        teaRepositoryProvider.overrideWithValue(teas ?? FakeTeaRepository()),
         beanRepositoryProvider.overrideWithValue(beans ?? FakeBeanRepository()),
       ],
       child: MaterialApp(home: BrewDetailScreen(brewId: id)),
@@ -791,6 +793,155 @@ void main() {
             .controller!
             .text,
         '250',
+      );
+    });
+  });
+
+  group('tea', () {
+    final full = Brew(
+      id: 'cup',
+      brewedAt: DateTime(2026, 12, 1, 16),
+      doseG: 2.5,
+      details: const TeaDetails(
+        waterG: 250,
+        steepS: 240,
+        vessel: Vessel.teapot,
+        additions: [TeaAddition.milk, TeaAddition.honey],
+      ),
+      waterTempC: 95,
+      taste: Taste.strong,
+      teaId: 'assam',
+    );
+    final teas = FakeTeaRepository([const Tea(id: 'assam', name: 'Assam')]);
+
+    testWidgets('the title is Tea with the teacup icon', (tester) async {
+      await _pumpDetail(tester, FakeBrewRepository([full]), 'cup');
+
+      final icon = find.byKey(const Key('method-icon'));
+      expect(
+        tester.widget<Icon>(icon).icon,
+        Icons.emoji_food_beverage_outlined,
+      );
+      expect(
+        find.descendant(of: find.byType(AppBar), matching: find.text('Tea')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('shows every tea value', (tester) async {
+      await _pumpDetail(
+        tester,
+        FakeBrewRepository([full]),
+        'cup',
+        teas: FakeTeaRepository([const Tea(id: 'assam', name: 'Assam')]),
+      );
+      await tester.pump();
+
+      for (final (label, value) in [
+        ('Leaf', '2.5 g'),
+        ('Water', '250 ml'),
+        ('Ratio', '1:100.0'),
+        ('Steep', '4:00'),
+        ('Temperature', '95 °C'),
+        ('Vessel', 'Teapot'),
+        ('Added', 'Milk, honey'),
+        ('Taste', 'Strong'),
+      ]) {
+        expect(find.text(label), findsOneWidget, reason: label);
+        expect(find.text(value), findsOneWidget, reason: value);
+      }
+      expect(find.text('Assam'), findsOneWidget);
+    });
+
+    testWidgets('the tea row comes first, before the leaf', (tester) async {
+      await _pumpDetail(tester, FakeBrewRepository([full]), 'cup', teas: teas);
+      await tester.pump();
+
+      expect(
+        tester.getTopLeft(find.text('Assam')).dy,
+        lessThan(tester.getTopLeft(find.text('Leaf')).dy),
+      );
+    });
+
+    testWidgets('has no coffee rows', (tester) async {
+      await _pumpDetail(tester, FakeBrewRepository([full]), 'cup', teas: teas);
+      await tester.pump();
+
+      for (final label in [
+        'Dose',
+        'Bean',
+        'Grind',
+        'Yield',
+        'Time',
+        'Bloom',
+        'Pours',
+        'Pressure',
+      ]) {
+        expect(find.text(label), findsNothing, reason: label);
+      }
+    });
+
+    testWidgets('a minimal tea shows only leaf, water and ratio', (
+      tester,
+    ) async {
+      await _pumpDetail(
+        tester,
+        FakeBrewRepository([
+          Brew(
+            id: 'min',
+            brewedAt: _now,
+            doseG: 3,
+            details: const TeaDetails(waterG: 300),
+          ),
+        ]),
+        'min',
+      );
+
+      for (final label in ['Leaf', 'Water', 'Ratio']) {
+        expect(find.text(label), findsOneWidget, reason: label);
+      }
+      for (final label in ['Tea', 'Steep', 'Vessel', 'Added', 'Temperature']) {
+        expect(
+          find.descendant(
+            of: find.byType(ListView),
+            matching: find.text(label),
+          ),
+          findsNothing,
+          reason: label,
+        );
+      }
+    });
+
+    testWidgets('has no Tea row when the tea has been deleted', (tester) async {
+      await _pumpDetail(
+        tester,
+        FakeBrewRepository([full]),
+        'cup',
+        teas: FakeTeaRepository([const Tea(id: 'other', name: 'Other')]),
+      );
+      await tester.pump();
+
+      expect(
+        find.descendant(of: find.byType(ListView), matching: find.text('Tea')),
+        findsNothing,
+      );
+      expect(find.text('Leaf'), findsOneWidget);
+    });
+
+    testWidgets('can be edited from its page', (tester) async {
+      await _pumpDetail(tester, FakeBrewRepository([full]), 'cup', teas: teas);
+      await tester.pump();
+
+      await tester.tap(find.byKey(const Key('edit-button')));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(EditBrewScreen), findsOneWidget);
+      expect(
+        tester
+            .widget<TextFormField>(find.byKey(const Key('steep-field')))
+            .controller!
+            .text,
+        '240',
       );
     });
   });

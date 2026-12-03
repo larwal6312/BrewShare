@@ -589,4 +589,105 @@ void main() {
       expect(_submitted.single.basedOnBrewId, 'tea-brew');
     });
   });
+
+  group('repeating a tea marks what changed', () {
+    Future<void> repeat(WidgetTester tester) async {
+      await _pump(tester, acceptRepeat: true);
+      _container.read(repeatRequestProvider.notifier).request(_teaBrew);
+      await tester.pumpAndSettle();
+    }
+
+    String? helper(WidgetTester tester, String key) => tester
+        .widget<InputDecorator>(
+          find
+              .ancestor(
+                of: find.byKey(Key(key)),
+                matching: find.byType(InputDecorator),
+              )
+              .first,
+        )
+        .decoration
+        .helperText;
+
+    testWidgets('nothing is marked straight after repeating', (tester) async {
+      await repeat(tester);
+
+      expect(find.textContaining('Was '), findsNothing);
+    });
+
+    testWidgets('a changed water or steep time says what it was', (
+      tester,
+    ) async {
+      await repeat(tester);
+
+      await _type(tester, 'tea-water-field', '300');
+      await _type(tester, 'steep-field', '');
+      await tester.pump();
+
+      expect(find.text('Was 250'), findsOneWidget);
+      expect(find.text('Was 180'), findsOneWidget);
+    });
+
+    testWidgets('changing back clears the mark', (tester) async {
+      await repeat(tester);
+
+      await _type(tester, 'steep-field', '200');
+      await tester.pump();
+      expect(find.text('Was 180'), findsOneWidget);
+
+      await _type(tester, 'steep-field', '180');
+      await tester.pump();
+      expect(find.text('Was 180'), findsNothing);
+    });
+
+    testWidgets('a changed vessel says what it was', (tester) async {
+      await repeat(tester);
+
+      await _chooseFrom(tester, 'vessel-field', 'Mug');
+
+      expect(helper(tester, 'vessel-field'), 'Was Teapot');
+    });
+
+    testWidgets('a changed tea says which it was', (tester) async {
+      await repeat(tester);
+
+      await _chooseFrom(tester, 'tea-field', 'Sencha');
+
+      expect(helper(tester, 'tea-field'), 'Was Da Hong Pao');
+    });
+
+    testWidgets('changed additions say what they were', (tester) async {
+      await repeat(tester);
+
+      await tester.tap(find.byKey(const Key('addition-milk')));
+      await tester.pump();
+
+      expect(
+        tester.widget<Text>(find.byKey(const Key('additions-was'))).data,
+        'Was Milk, honey',
+      );
+
+      await tester.tap(find.byKey(const Key('addition-milk')));
+      await tester.pump();
+      expect(find.byKey(const Key('additions-was')), findsNothing);
+    });
+
+    testWidgets('a repeat with nothing added says so once one is picked', (
+      tester,
+    ) async {
+      await _pump(tester, acceptRepeat: true);
+      _container
+          .read(repeatRequestProvider.notifier)
+          .request(_teaBrew.copyWith(details: const TeaDetails(waterG: 250)));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('addition-lemon')));
+      await tester.pump();
+
+      expect(
+        tester.widget<Text>(find.byKey(const Key('additions-was'))).data,
+        'Was nothing',
+      );
+    });
+  });
 }
