@@ -101,6 +101,10 @@ class DriftBrewRepository implements BrewRepository {
   /// Each column is written, nulls included, so an edit that clears a field
   /// clears it, and a brew that changes method loses the old method's values.
   BrewsCompanion _toColumns(Brew brew) {
+    // The table has no tea columns until database v9 (tea step 3).
+    if (brew.method == BrewMethod.tea || brew.teaId != null) {
+      throw UnsupportedError('Tea brews cannot be stored yet');
+    }
     final espresso = brew.espresso;
     final pourOver = brew.pourOver;
     return BrewsCompanion(
@@ -147,6 +151,8 @@ class DriftBrewRepository implements BrewRepository {
         pours: row.pours,
         totalTimeS: row.totalTimeS,
       ),
+      // Never stored (see [_toColumns]).
+      BrewMethod.tea => throw StateError('Brew ${row.id} is a tea'),
     },
     grindSetting: row.grindSetting,
     waterTempC: row.waterTempC,

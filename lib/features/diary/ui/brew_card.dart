@@ -39,6 +39,11 @@ class BrewCard extends StatelessWidget {
         '${formatNumber(waterG)} g water',
         if (totalTimeS != null) formatMinutes(totalTimeS),
       ],
+      TeaDetails(:final waterG, :final steepS) => [
+        '${formatNumber(brew.doseG)} g leaf',
+        '${formatNumber(waterG)} ml',
+        if (steepS != null) formatMinutes(steepS),
+      ],
     }.join(', ');
     final method = brew.method;
 

@@ -185,6 +185,8 @@ class _BrewFormState extends ConsumerState<BrewForm> {
     final other = parseDecimal(switch (method) {
       BrewMethod.espresso => _yield.text,
       BrewMethod.pourOver => _water.text,
+      // Tea is not on the form yet (only loggable methods are offered).
+      BrewMethod.tea => '',
     });
     if (dose == null || other == null) return null;
     final ratio = brewRatio(dose, other);
@@ -396,6 +398,9 @@ class _BrewFormState extends ConsumerState<BrewForm> {
             bloomS: parseWholeNumber(_bloomTime.text),
             pours: parseWholeNumber(_pours.text),
             totalTimeS: parseWholeNumber(_totalTime.text),
+          ),
+          BrewMethod.tea => throw UnsupportedError(
+            'Tea is not on the form yet',
           ),
         },
         grindSetting: trimmedOrNull(_grind.text),

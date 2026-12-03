@@ -232,6 +232,40 @@ void main() {
     });
   });
 
+  group('tea', () {
+    Brew tea({int? steep}) => Brew(
+      id: 't',
+      brewedAt: DateTime(2026, 12, 1),
+      doseG: 2.5,
+      details: TeaDetails(waterG: 250, steepS: steep),
+    );
+
+    testWidgets('the title is Tea', (tester) async {
+      await _pump(tester, tea());
+
+      expect(find.text('Tea'), findsOneWidget);
+    });
+
+    testWidgets('shows leaf and water in ml', (tester) async {
+      await _pump(tester, tea());
+
+      expect(find.text('2.5 g leaf, 250 ml'), findsOneWidget);
+    });
+
+    testWidgets('shows the steep time in minutes', (tester) async {
+      await _pump(tester, tea(steep: 180));
+
+      expect(find.text('2.5 g leaf, 250 ml, 3:00'), findsOneWidget);
+    });
+
+    testWidgets('shows the ratio and the teacup icon', (tester) async {
+      await _pump(tester, tea());
+
+      expect(find.text('1:100.0'), findsOneWidget);
+      expect(find.byIcon(Icons.emoji_food_beverage_outlined), findsOneWidget);
+    });
+  });
+
   testWidgets('an espresso shows the cup icon', (tester) async {
     await _pump(tester, _brew());
 

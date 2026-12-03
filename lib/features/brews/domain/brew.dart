@@ -26,6 +26,7 @@ class Brew {
     this.taste,
     this.notes,
     this.beanId,
+    this.teaId,
     this.bagShares = const [],
     this.basedOnBrewId,
     this.flavors = const [],
@@ -63,6 +64,10 @@ class Brew {
   /// deleted simply no longer matches anything.
   final String? beanId;
 
+  /// The tea used, or null if none was chosen. Like [beanId], a deleted tea
+  /// simply no longer matches anything.
+  final String? teaId;
+
   /// Which bags the dose came out of, and how much from each. Empty when no
   /// bean (or no bag) was chosen. Amount left per bag is worked out from these.
   final List<BagShare> bagShares;
@@ -89,6 +94,12 @@ class Brew {
     _ => null,
   };
 
+  /// The tea details, or null if this isn't a tea.
+  TeaDetails? get tea => switch (details) {
+    TeaDetails d => d,
+    _ => null,
+  };
+
   /// Brew ratio for this method (see [BrewDetails.ratio]).
   double? get ratio => details.ratio(doseG);
 
@@ -109,6 +120,7 @@ class Brew {
     Taste? taste,
     String? notes,
     String? beanId,
+    String? teaId,
     List<BagShare>? bagShares,
     String? basedOnBrewId,
     List<FlavorTag>? flavors,
@@ -124,6 +136,7 @@ class Brew {
       taste: taste ?? this.taste,
       notes: notes ?? this.notes,
       beanId: beanId ?? this.beanId,
+      teaId: teaId ?? this.teaId,
       bagShares: bagShares ?? this.bagShares,
       basedOnBrewId: basedOnBrewId ?? this.basedOnBrewId,
       flavors: flavors ?? this.flavors,
@@ -144,6 +157,7 @@ class Brew {
           other.taste == taste &&
           other.notes == notes &&
           other.beanId == beanId &&
+          other.teaId == teaId &&
           _sameShares(other.bagShares, bagShares) &&
           other.basedOnBrewId == basedOnBrewId &&
           _sameFlavors(other.flavors, flavors);
@@ -160,6 +174,7 @@ class Brew {
     taste,
     notes,
     beanId,
+    teaId,
     Object.hashAll(bagShares),
     basedOnBrewId,
     Object.hashAll(flavors),

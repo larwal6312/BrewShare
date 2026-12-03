@@ -12,6 +12,10 @@ void main() {
     expect(BrewMethod.pourOver.icon, Icons.filter_alt_outlined);
   });
 
+  test('tea is a teacup', () {
+    expect(BrewMethod.tea.icon, Icons.emoji_food_beverage_outlined);
+  });
+
   test('every method has its own icon', () {
     final icons = BrewMethod.values.map((m) => m.icon).toSet();
     expect(icons, hasLength(BrewMethod.values.length));

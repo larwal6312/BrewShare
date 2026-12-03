@@ -228,12 +228,156 @@ void main() {
     });
   });
 
+  group('Vessel', () {
+    test('the vessels, in order, with stored names that never change', () {
+      expect(Vessel.values.map((v) => v.name), [
+        'mug',
+        'teapot',
+        'infuser',
+        'gaiwan',
+      ]);
+    });
+
+    test('labels shown in the UI', () {
+      expect(Vessel.values.map((v) => v.label), [
+        'Mug',
+        'Teapot',
+        'Infuser',
+        'Gaiwan',
+      ]);
+    });
+  });
+
+  group('TeaAddition', () {
+    test('the additions, in order, with stored names that never change', () {
+      expect(TeaAddition.values.map((a) => a.name), [
+        'milk',
+        'honey',
+        'lemon',
+        'sugar',
+      ]);
+    });
+
+    test('labels shown in the UI', () {
+      expect(TeaAddition.values.map((a) => a.label), [
+        'Milk',
+        'Honey',
+        'Lemon',
+        'Sugar',
+      ]);
+    });
+  });
+
+  group('TeaDetails', () {
+    const full = TeaDetails(
+      waterG: 250,
+      steepS: 180,
+      vessel: Vessel.teapot,
+      additions: [TeaAddition.milk, TeaAddition.honey],
+    );
+
+    test('only the water is required', () {
+      const bare = TeaDetails(waterG: 250);
+
+      expect(bare.steepS, isNull);
+      expect(bare.vessel, isNull);
+      expect(bare.additions, isEmpty);
+    });
+
+    test('stores every field', () {
+      expect(full.waterG, 250);
+      expect(full.steepS, 180);
+      expect(full.vessel, Vessel.teapot);
+      expect(full.additions, [TeaAddition.milk, TeaAddition.honey]);
+    });
+
+    test('is a tea', () {
+      expect(full.method, BrewMethod.tea);
+    });
+
+    group('ratio (leaf to water in)', () {
+      test('2.5 g in 250 ml is 100', () {
+        expect(full.ratio(2.5), 100);
+      });
+
+      test('5 g in 100 ml (gongfu strength) is 20', () {
+        expect(const TeaDetails(waterG: 100).ratio(5), 20);
+      });
+
+      test('no ratio without leaf', () {
+        expect(full.ratio(0), isNull);
+        expect(full.ratio(-1), isNull);
+      });
+    });
+
+    group('copyWith', () {
+      test('replaces only the given fields', () {
+        final copy = full.copyWith(waterG: 300, steepS: 240);
+
+        expect(copy.waterG, 300);
+        expect(copy.steepS, 240);
+        expect(copy.vessel, Vessel.teapot);
+        expect(copy.additions, [TeaAddition.milk, TeaAddition.honey]);
+      });
+
+      test('each field can be replaced', () {
+        expect(full.copyWith(vessel: Vessel.mug).vessel, Vessel.mug);
+        expect(full.copyWith(additions: [TeaAddition.lemon]).additions, [
+          TeaAddition.lemon,
+        ]);
+      });
+
+      test('with nothing given is an equal copy', () {
+        expect(full.copyWith(), full);
+      });
+    });
+
+    group('equality', () {
+      test('same values are equal with the same hash', () {
+        // Not const, so the two addition lists are different objects.
+        final a = TeaDetails(waterG: 250, additions: [TeaAddition.milk]);
+        final b = TeaDetails(waterG: 250, additions: [TeaAddition.milk]);
+
+        expect(a, b);
+        expect(a.hashCode, b.hashCode);
+      });
+
+      test('any differing field makes them unequal', () {
+        expect(full.copyWith(waterG: 251), isNot(full));
+        expect(full.copyWith(steepS: 181), isNot(full));
+        expect(full.copyWith(vessel: Vessel.mug), isNot(full));
+        expect(
+          full.copyWith(additions: [TeaAddition.milk]),
+          isNot(full),
+          reason: 'fewer additions',
+        );
+        expect(
+          full.copyWith(additions: [TeaAddition.honey, TeaAddition.milk]),
+          isNot(full),
+          reason: 'same additions, other order',
+        );
+      });
+
+      test('is not equal to something else', () {
+        expect(full == Object(), isFalse);
+      });
+    });
+
+    test('toString names the water and time', () {
+      expect(full.toString(), 'TeaDetails(250.0ml water, 180s)');
+    });
+  });
+
   group('across methods', () {
-    test('espresso and pour-over details are never equal', () {
+    test('details of different methods are never equal', () {
       // Same number in the "main" field, different methods.
       expect(
         const EspressoDetails(yieldG: 250),
         isNot(const PourOverDetails(waterG: 250)),
+      );
+      expect(
+        const PourOverDetails(waterG: 250),
+        isNot(const TeaDetails(waterG: 250)),
       );
     });
 
@@ -243,6 +387,7 @@ void main() {
       const all = <BrewDetails>[
         EspressoDetails(yieldG: 36),
         PourOverDetails(waterG: 250),
+        TeaDetails(waterG: 250),
       ];
 
       expect(all.map((d) => d.method).toSet(), BrewMethod.values.toSet());
@@ -252,6 +397,7 @@ void main() {
       String describe(BrewDetails details) => switch (details) {
         EspressoDetails(:final yieldG) => 'shot of ${yieldG}g',
         PourOverDetails(:final waterG) => 'pour-over with ${waterG}g',
+        TeaDetails(:final waterG) => 'tea in ${waterG}ml',
       };
 
       expect(describe(const EspressoDetails(yieldG: 36)), 'shot of 36.0g');
@@ -259,6 +405,7 @@ void main() {
         describe(const PourOverDetails(waterG: 250)),
         'pour-over with 250.0g',
       );
+      expect(describe(const TeaDetails(waterG: 250)), 'tea in 250.0ml');
     });
   });
 }

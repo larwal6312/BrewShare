@@ -20,6 +20,14 @@ Brew _pourOver({double dose = 15}) => Brew(
   details: const PourOverDetails(waterG: 250),
 );
 
+Brew _tea({double leaf = 2.5}) => Brew(
+  id: 't1',
+  brewedAt: DateTime(2026, 12, 1, 16),
+  doseG: leaf,
+  details: const TeaDetails(waterG: 250, steepS: 180),
+  teaId: 'tea-1',
+);
+
 void main() {
   group('construction', () {
     test('required fields are stored and optional fields default to null', () {
@@ -35,6 +43,7 @@ void main() {
       expect(brew.taste, isNull);
       expect(brew.notes, isNull);
       expect(brew.beanId, isNull);
+      expect(brew.teaId, isNull);
       expect(brew.bagShares, isEmpty);
       expect(brew.basedOnBrewId, isNull);
       expect(brew.flavors, isEmpty);
@@ -86,6 +95,7 @@ void main() {
       expect(brew.method, BrewMethod.espresso);
       expect(brew.espresso, const EspressoDetails(yieldG: 36));
       expect(brew.pourOver, isNull);
+      expect(brew.tea, isNull);
     });
 
     test('a pour-over brew reports pour-over', () {
@@ -94,10 +104,33 @@ void main() {
       expect(brew.method, BrewMethod.pourOver);
       expect(brew.pourOver, const PourOverDetails(waterG: 250));
       expect(brew.espresso, isNull);
+      expect(brew.tea, isNull);
+    });
+
+    test('a tea brew reports tea', () {
+      final brew = _tea();
+
+      expect(brew.method, BrewMethod.tea);
+      expect(brew.tea, const TeaDetails(waterG: 250, steepS: 180));
+      expect(brew.espresso, isNull);
+      expect(brew.pourOver, isNull);
+    });
+
+    test('a tea brew keeps the tea it was made with', () {
+      expect(_tea().teaId, 'tea-1');
     });
   });
 
   group('ratio', () {
+    test('for a tea is water divided by leaf', () {
+      expect(_tea().ratio, 100);
+      expect(_tea().ratioLabel, '1:100.0');
+    });
+
+    test('for a tea is null without leaf', () {
+      expect(_tea(leaf: 0).ratio, isNull);
+    });
+
     test('for a pour-over is water divided by dose', () {
       expect(_pourOver().ratio, closeTo(16.67, 0.01));
       expect(_pourOver().ratioLabel, '1:16.7');
@@ -186,6 +219,7 @@ void main() {
         taste: Taste.bitter,
         notes: 'Harsh',
         beanId: 'bean-9',
+        teaId: 'tea-9',
         bagShares: const [BagShare(bagId: 'g9', grams: 19)],
         basedOnBrewId: 'older-shot',
         flavors: const [FlavorTag.citrus],
@@ -202,6 +236,7 @@ void main() {
       expect(copy.taste, Taste.bitter);
       expect(copy.notes, 'Harsh');
       expect(copy.beanId, 'bean-9');
+      expect(copy.teaId, 'tea-9');
       expect(copy.bagShares, const [BagShare(bagId: 'g9', grams: 19)]);
       expect(copy.basedOnBrewId, 'older-shot');
       expect(copy.flavors, [FlavorTag.citrus]);
@@ -242,6 +277,17 @@ void main() {
       expect(base, isNot(base.copyWith(taste: Taste.weak)));
       expect(base, isNot(base.copyWith(notes: 'x')));
       expect(base, isNot(base.copyWith(beanId: 'bean-1')));
+      expect(base, isNot(base.copyWith(teaId: 'tea-1')));
+      expect(
+        base.copyWith(teaId: 'tea-1').hashCode,
+        isNot(base.hashCode),
+        reason: 'the tea is part of the hash',
+      );
+      expect(
+        base,
+        isNot(base.copyWith(details: const TeaDetails(waterG: 36))),
+        reason: 'same number, tea instead of espresso',
+      );
       expect(base, isNot(base.copyWith(basedOnBrewId: 'older')));
       expect(base, isNot(base.copyWith(flavors: const [FlavorTag.honey])));
       expect(

@@ -3,6 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../brews/domain/brew_method.dart';
 import '../../brews/ui/brew_method_icon.dart';
 
+/// The methods the Log form can record, in chip order. A method joins this
+/// list once its fields are on the form.
+const loggableMethods = [BrewMethod.espresso, BrewMethod.pourOver];
+
 /// Pick how the brew is made. One method is always chosen.
 class MethodSelector extends StatelessWidget {
   const MethodSelector({
@@ -20,7 +24,7 @@ class MethodSelector extends StatelessWidget {
       spacing: 8,
       runSpacing: 8,
       children: [
-        for (final method in BrewMethod.values)
+        for (final method in loggableMethods)
           ChoiceChip(
             key: Key('method-${method.name}'),
             avatar: Icon(method.icon),

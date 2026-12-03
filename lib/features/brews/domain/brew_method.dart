@@ -4,24 +4,33 @@ enum RatioBasis {
   /// 1:2.0.
   drinkOut,
 
-  /// Dose to water in, as filter coffee is talked about: 15 g coffee to
-  /// 250 g water is 1:16.7.
+  /// Dose to water in, as filter coffee and tea are talked about: 15 g coffee
+  /// to 250 g water is 1:16.7.
   waterIn,
 }
+
+/// Which drink a method makes.
+enum DrinkKind { coffee, tea }
 
 /// How a brew was made.
 ///
 /// The enum [name]s are stored in the database, so they must never be
 /// renamed. Add new methods at the end.
 enum BrewMethod {
-  espresso('Espresso', RatioBasis.drinkOut),
-  pourOver('Pour-over', RatioBasis.waterIn);
+  espresso('Espresso', RatioBasis.drinkOut, DrinkKind.coffee),
+  pourOver('Pour-over', RatioBasis.waterIn, DrinkKind.coffee),
 
-  const BrewMethod(this.label, this.ratioBasis);
+  /// Tea steeped once, in a mug, teapot or infuser ("western" style).
+  tea('Tea', RatioBasis.waterIn, DrinkKind.tea);
+
+  const BrewMethod(this.label, this.ratioBasis, this.kind);
 
   /// Text shown in the UI.
   final String label;
 
   /// What the ratio compares the dose against.
   final RatioBasis ratioBasis;
+
+  /// Which drink it makes.
+  final DrinkKind kind;
 }

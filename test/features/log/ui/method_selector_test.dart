@@ -20,16 +20,29 @@ ChoiceChip _chip(WidgetTester tester, BrewMethod m) =>
     tester.widget<ChoiceChip>(find.byKey(Key('method-${m.name}')));
 
 void main() {
-  testWidgets('shows a chip with name and icon for every method', (
+  // Changed in tea step 2: chips are for the methods the form can log, no
+  // longer every method.
+  testWidgets('shows a chip with name and icon for every loggable method', (
     tester,
   ) async {
     await _pump(tester, BrewMethod.espresso);
 
-    expect(find.byType(ChoiceChip), findsNWidgets(BrewMethod.values.length));
+    expect(find.byType(ChoiceChip), findsNWidgets(loggableMethods.length));
     expect(find.text('Espresso'), findsOneWidget);
     expect(find.text('Pour-over'), findsOneWidget);
     expect(find.byIcon(Icons.coffee), findsOneWidget);
     expect(find.byIcon(Icons.filter_alt_outlined), findsOneWidget);
+  });
+
+  test('the form logs espresso and pour-over, in that order', () {
+    expect(loggableMethods, [BrewMethod.espresso, BrewMethod.pourOver]);
+  });
+
+  testWidgets('tea has no chip until it is on the form', (tester) async {
+    await _pump(tester, BrewMethod.espresso);
+
+    expect(find.byKey(const Key('method-tea')), findsNothing);
+    expect(find.text('Tea'), findsNothing);
   });
 
   testWidgets('only the given method is selected', (tester) async {
@@ -42,7 +55,7 @@ void main() {
   testWidgets('no tick covers the icon of the chosen chip', (tester) async {
     await _pump(tester, BrewMethod.espresso);
 
-    for (final m in BrewMethod.values) {
+    for (final m in loggableMethods) {
       expect(_chip(tester, m).showCheckmark, isFalse, reason: m.name);
     }
     expect(find.byIcon(Icons.coffee), findsOneWidget);

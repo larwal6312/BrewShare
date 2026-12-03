@@ -9,5 +9,7 @@ extension BrewMethodIcon on BrewMethod {
     BrewMethod.espresso => Icons.coffee,
     // A funnel, the closest built-in shape to a pour-over cone.
     BrewMethod.pourOver => Icons.filter_alt_outlined,
+    // A teacup with a tea bag tag.
+    BrewMethod.tea => Icons.emoji_food_beverage_outlined,
   };
 }

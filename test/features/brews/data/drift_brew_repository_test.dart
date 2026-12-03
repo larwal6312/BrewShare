@@ -349,6 +349,40 @@ void main() {
     });
   });
 
+  // Until database v9 (tea step 3) there is nowhere to keep a tea.
+  group('a tea, before the tea columns exist', () {
+    final tea = Brew(
+      id: 't',
+      brewedAt: DateTime(2026, 12, 1, 16),
+      doseG: 2.5,
+      details: const TeaDetails(waterG: 250),
+    );
+
+    test('add refuses it and stores nothing', () async {
+      await expectLater(repo.add(tea), throwsA(isA<UnsupportedError>()));
+      expect(await repo.watchAll().first, isEmpty);
+    });
+
+    test('update refuses turning a shot into one', () async {
+      final shot = _brew('t', DateTime(2026, 12, 1, 8));
+      await repo.add(shot);
+
+      await expectLater(repo.update(tea), throwsA(isA<UnsupportedError>()));
+      expect(await repo.watchAll().first, [shot]);
+    });
+
+    test(
+      'a coffee with a tea id is refused too, not saved without it',
+      () async {
+        await expectLater(
+          repo.add(_brew('a', DateTime(2026, 12, 1)).copyWith(teaId: 'tea-1')),
+          throwsA(isA<UnsupportedError>()),
+        );
+        expect(await repo.watchAll().first, isEmpty);
+      },
+    );
+  });
+
   group('the table refuses half-written brews', () {
     Future<void> insertRaw(String method, {double? yieldG, double? waterG}) =>
         db

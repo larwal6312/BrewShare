@@ -2,18 +2,25 @@ import 'package:brewshare/features/brews/domain/brew_method.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  // Tea step 2 added tea at the end of each list below.
   test('the methods, in order', () {
-    expect(BrewMethod.values, [BrewMethod.espresso, BrewMethod.pourOver]);
+    expect(BrewMethod.values, [
+      BrewMethod.espresso,
+      BrewMethod.pourOver,
+      BrewMethod.tea,
+    ]);
   });
 
   test('labels shown in the UI', () {
     expect(BrewMethod.espresso.label, 'Espresso');
     expect(BrewMethod.pourOver.label, 'Pour-over');
+    expect(BrewMethod.tea.label, 'Tea');
   });
 
   test('stored names never change (the database keeps them)', () {
     expect(BrewMethod.espresso.name, 'espresso');
     expect(BrewMethod.pourOver.name, 'pourOver');
+    expect(BrewMethod.tea.name, 'tea');
   });
 
   test('espresso compares the dose to drink out', () {
@@ -24,9 +31,28 @@ void main() {
     expect(BrewMethod.pourOver.ratioBasis, RatioBasis.waterIn);
   });
 
+  test('tea compares the leaf to water in', () {
+    expect(BrewMethod.tea.ratioBasis, RatioBasis.waterIn);
+  });
+
   test('every method has a non-empty label', () {
     for (final method in BrewMethod.values) {
       expect(method.label, isNotEmpty, reason: method.name);
     }
+  });
+
+  group('drink kind', () {
+    test('coffee and tea', () {
+      expect(DrinkKind.values, [DrinkKind.coffee, DrinkKind.tea]);
+    });
+
+    test('espresso and pour-over make coffee', () {
+      expect(BrewMethod.espresso.kind, DrinkKind.coffee);
+      expect(BrewMethod.pourOver.kind, DrinkKind.coffee);
+    });
+
+    test('tea makes tea', () {
+      expect(BrewMethod.tea.kind, DrinkKind.tea);
+    });
   });
 }

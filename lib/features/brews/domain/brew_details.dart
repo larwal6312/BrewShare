@@ -142,3 +142,103 @@ final class PourOverDetails extends BrewDetails {
   @override
   String toString() => 'PourOverDetails(${waterG}g water, ${totalTimeS}s)';
 }
+
+/// What the tea was steeped in.
+///
+/// The enum [name]s are stored in the database, so they must never be
+/// renamed. Add new vessels at the end.
+enum Vessel {
+  mug('Mug'),
+  teapot('Teapot'),
+  infuser('Infuser'),
+  gaiwan('Gaiwan');
+
+  const Vessel(this.label);
+
+  /// Text shown in the UI.
+  final String label;
+}
+
+/// Something added to the cup after steeping.
+///
+/// The enum [name]s are stored in the database, so they must never be
+/// renamed. Add new additions at the end.
+enum TeaAddition {
+  milk('Milk'),
+  honey('Honey'),
+  lemon('Lemon'),
+  sugar('Sugar');
+
+  const TeaAddition(this.label);
+
+  /// Text shown in the UI.
+  final String label;
+}
+
+/// What a tea steeped once records beyond the shared fields. The leaf amount
+/// is the brew's dose.
+final class TeaDetails extends BrewDetails {
+  const TeaDetails({
+    required this.waterG,
+    this.steepS,
+    this.vessel,
+    this.additions = const [],
+  });
+
+  /// Water poured over the leaf, in grams (shown as ml: 1 g is 1 ml).
+  final double waterG;
+
+  /// How long the leaf steeped, in seconds.
+  final int? steepS;
+
+  final Vessel? vessel;
+
+  /// What went into the cup, in the order chosen. No repeats.
+  final List<TeaAddition> additions;
+
+  @override
+  BrewMethod get method => BrewMethod.tea;
+
+  /// Leaf to water in: 2.5 g leaf in 250 ml is 100.
+  @override
+  double? ratio(double doseG) => brewRatio(doseG, waterG);
+
+  /// A copy with the given fields replaced. Fields left out keep their value.
+  ///
+  /// This cannot clear an optional field back to null.
+  TeaDetails copyWith({
+    double? waterG,
+    int? steepS,
+    Vessel? vessel,
+    List<TeaAddition>? additions,
+  }) => TeaDetails(
+    waterG: waterG ?? this.waterG,
+    steepS: steepS ?? this.steepS,
+    vessel: vessel ?? this.vessel,
+    additions: additions ?? this.additions,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TeaDetails &&
+          other.waterG == waterG &&
+          other.steepS == steepS &&
+          other.vessel == vessel &&
+          _sameAdditions(other.additions, additions);
+
+  @override
+  int get hashCode =>
+      Object.hash(waterG, steepS, vessel, Object.hashAll(additions));
+
+  @override
+  String toString() => 'TeaDetails(${waterG}ml water, ${steepS}s)';
+}
+
+bool _sameAdditions(List<TeaAddition> a, List<TeaAddition> b) {
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
+}
