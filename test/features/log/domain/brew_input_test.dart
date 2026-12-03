@@ -161,4 +161,72 @@ void main() {
       }
     });
   });
+
+  group('validateLeaf', () {
+    test('is required', () {
+      expect(validateLeaf(null), 'Required');
+      expect(validateLeaf(' '), 'Required');
+    });
+
+    test('accepts 0.5 to 50 g, with a comma too', () {
+      for (final ok in ['0.5', '2,5', '.5', '50']) {
+        expect(validateLeaf(ok), isNull, reason: ok);
+      }
+    });
+
+    test('rejects under 0.5, over 50 and text', () {
+      for (final bad in ['0.4', '0', '50.1', 'x']) {
+        expect(validateLeaf(bad), 'Use 0.5-50 g', reason: bad);
+      }
+    });
+  });
+
+  group('validateTeaWater', () {
+    test('is required', () => expect(validateTeaWater(''), 'Required'));
+
+    test('accepts 20 to 2000 ml', () {
+      for (final ok in ['20', '250', '2000']) {
+        expect(validateTeaWater(ok), isNull, reason: ok);
+      }
+    });
+
+    test('rejects under 20, over 2000 and text', () {
+      for (final bad in ['19.9', '2001', 'x']) {
+        expect(validateTeaWater(bad), 'Use 20-2000 ml', reason: bad);
+      }
+    });
+  });
+
+  group('validateTeaTemperature', () {
+    test('is optional', () => expect(validateTeaTemperature(''), isNull));
+
+    test('accepts 40 to 100, cooler than coffee allows', () {
+      for (final ok in ['40', '45', '70.5', '100']) {
+        expect(validateTeaTemperature(ok), isNull, reason: ok);
+      }
+      expect(validateTemperature('45'), isNotNull, reason: 'coffee refuses');
+    });
+
+    test('rejects under 40, over 100 and text', () {
+      for (final bad in ['39', '101', 'hot']) {
+        expect(validateTeaTemperature(bad), 'Use 40-100', reason: bad);
+      }
+    });
+  });
+
+  group('validateSteepTime', () {
+    test('is optional', () => expect(validateSteepTime(' '), isNull));
+
+    test('accepts whole seconds 1 to 1800', () {
+      for (final ok in ['1', '180', '1800']) {
+        expect(validateSteepTime(ok), isNull, reason: ok);
+      }
+    });
+
+    test('rejects zero, over 30 minutes, decimals and text', () {
+      for (final bad in ['0', '1801', '90.5', 'x']) {
+        expect(validateSteepTime(bad), 'Use 1-1800 s', reason: bad);
+      }
+    });
+  });
 }

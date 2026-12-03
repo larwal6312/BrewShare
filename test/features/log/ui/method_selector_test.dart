@@ -34,15 +34,29 @@ void main() {
     expect(find.byIcon(Icons.filter_alt_outlined), findsOneWidget);
   });
 
-  test('the form logs espresso and pour-over, in that order', () {
-    expect(loggableMethods, [BrewMethod.espresso, BrewMethod.pourOver]);
+  // Changed in tea step 8: tea is on the form now, so it gets its chip.
+  test('the form logs espresso, pour-over and tea, in that order', () {
+    expect(loggableMethods, [
+      BrewMethod.espresso,
+      BrewMethod.pourOver,
+      BrewMethod.tea,
+    ]);
   });
 
-  testWidgets('tea has no chip until it is on the form', (tester) async {
+  testWidgets('tea has a chip with the teacup icon', (tester) async {
     await _pump(tester, BrewMethod.espresso);
 
-    expect(find.byKey(const Key('method-tea')), findsNothing);
-    expect(find.text('Tea'), findsNothing);
+    expect(find.byKey(const Key('method-tea')), findsOneWidget);
+    expect(find.text('Tea'), findsOneWidget);
+    expect(find.byIcon(Icons.emoji_food_beverage_outlined), findsOneWidget);
+  });
+
+  testWidgets('tapping tea reports it', (tester) async {
+    await _pump(tester, BrewMethod.pourOver);
+
+    await tester.tap(find.text('Tea'));
+
+    expect(_picked, [BrewMethod.tea]);
   });
 
   testWidgets('only the given method is selected', (tester) async {

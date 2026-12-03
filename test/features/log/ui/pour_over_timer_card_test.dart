@@ -1,3 +1,7 @@
+import 'package:brewshare/features/teas/data/tea_providers.dart';
+
+import '../../../helpers/fake_tea_repository.dart';
+
 import 'package:brewshare/core/clock/clock_provider.dart';
 import 'package:brewshare/features/beans/data/bean_providers.dart';
 import 'package:brewshare/features/brews/data/brew_providers.dart';
@@ -46,6 +50,7 @@ Future<void> _pump(
         brewRepositoryProvider.overrideWithValue(
           FakeBrewRepository([_earlierPourOver]),
         ),
+        teaRepositoryProvider.overrideWithValue(FakeTeaRepository()),
         beanRepositoryProvider.overrideWithValue(FakeBeanRepository()),
       ],
       child: MaterialApp(

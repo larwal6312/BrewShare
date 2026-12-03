@@ -1,3 +1,7 @@
+import 'package:brewshare/features/teas/data/tea_providers.dart';
+
+import '../../../helpers/fake_tea_repository.dart';
+
 import 'package:brewshare/core/clock/clock_provider.dart';
 import 'package:brewshare/features/beans/data/bean_providers.dart';
 import 'package:brewshare/features/brews/data/brew_providers.dart';
@@ -31,6 +35,7 @@ Future<void> _pump(WidgetTester tester, {bool form = false}) async {
         nowProvider.overrideWithValue(() => _now),
         screenAwakeProvider.overrideWithValue(_awake),
         brewRepositoryProvider.overrideWithValue(FakeBrewRepository()),
+        teaRepositoryProvider.overrideWithValue(FakeTeaRepository()),
         beanRepositoryProvider.overrideWithValue(FakeBeanRepository()),
       ],
       child: MaterialApp(
@@ -233,6 +238,7 @@ void main() {
         ProviderScope(
           overrides: [
             brewRepositoryProvider.overrideWithValue(FakeBrewRepository()),
+            teaRepositoryProvider.overrideWithValue(FakeTeaRepository()),
             beanRepositoryProvider.overrideWithValue(FakeBeanRepository()),
           ],
           child: MaterialApp(

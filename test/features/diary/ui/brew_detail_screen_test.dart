@@ -1,3 +1,6 @@
+import 'package:brewshare/features/teas/data/tea_providers.dart';
+
+import '../../../helpers/fake_tea_repository.dart';
 import '../../../helpers/fake_bean_repository.dart';
 
 import 'package:brewshare/features/beans/data/bean_providers.dart';
@@ -71,6 +74,7 @@ Future<void> _pumpDiary(
     ProviderScope(
       overrides: [
         brewRepositoryProvider.overrideWithValue(repo),
+        teaRepositoryProvider.overrideWithValue(FakeTeaRepository()),
         beanRepositoryProvider.overrideWithValue(beans ?? FakeBeanRepository()),
         nowProvider.overrideWithValue(() => _now),
       ],
@@ -90,6 +94,7 @@ Future<void> _pumpDetail(
     ProviderScope(
       overrides: [
         brewRepositoryProvider.overrideWithValue(repo),
+        teaRepositoryProvider.overrideWithValue(FakeTeaRepository()),
         beanRepositoryProvider.overrideWithValue(beans ?? FakeBeanRepository()),
       ],
       child: MaterialApp(home: BrewDetailScreen(brewId: id)),
@@ -241,6 +246,7 @@ void main() {
           retry: (_, _) => null,
           overrides: [
             brewRepositoryProvider.overrideWithValue(FailingBrewRepository()),
+            teaRepositoryProvider.overrideWithValue(FakeTeaRepository()),
             beanRepositoryProvider.overrideWithValue(FakeBeanRepository()),
           ],
           child: const MaterialApp(home: BrewDetailScreen(brewId: 'x')),

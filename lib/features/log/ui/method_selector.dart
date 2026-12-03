@@ -5,7 +5,11 @@ import '../../brews/ui/brew_method_icon.dart';
 
 /// The methods the Log form can record, in chip order. A method joins this
 /// list once its fields are on the form.
-const loggableMethods = [BrewMethod.espresso, BrewMethod.pourOver];
+const loggableMethods = [
+  BrewMethod.espresso,
+  BrewMethod.pourOver,
+  BrewMethod.tea,
+];
 
 /// Pick how the brew is made. One method is always chosen.
 class MethodSelector extends StatelessWidget {

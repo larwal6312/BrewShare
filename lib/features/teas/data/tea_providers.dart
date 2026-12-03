@@ -7,6 +7,7 @@ import '../../brews/domain/brew.dart';
 import '../domain/tea.dart';
 import '../domain/tea_cleanup.dart';
 import '../domain/tea_repository.dart';
+import '../domain/tea_usage.dart';
 import 'drift_tea_repository.dart';
 
 /// The tea store. Tests override this with a fake.
@@ -26,6 +27,15 @@ final teaNamesProvider = Provider<Map<String, String>>(
     for (final tea in ref.watch(teasProvider).value ?? const [])
       tea.id: tea.name,
   },
+);
+
+/// The tea of the latest brew that used one still in the library, or null.
+/// The Log form starts on it.
+final lastUsedTeaIdProvider = Provider<String?>(
+  (ref) => lastUsedTeaId(
+    ref.watch(brewsProvider).value ?? const [],
+    ref.watch(teasProvider).value ?? const [],
+  ),
 );
 
 /// The brews made with the tea that has this id, newest first. Empty until

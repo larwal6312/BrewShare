@@ -1,3 +1,6 @@
+import 'package:brewshare/features/teas/data/tea_providers.dart';
+
+import '../../../helpers/fake_tea_repository.dart';
 import '../../../helpers/fake_brew_repository.dart';
 import '../../../helpers/fake_bean_repository.dart';
 
@@ -55,6 +58,7 @@ Future<void> _pump(
       overrides: [
         nowProvider.overrideWithValue(() => _now),
         idGeneratorProvider.overrideWithValue(() => 'new-id'),
+        teaRepositoryProvider.overrideWithValue(FakeTeaRepository()),
         beanRepositoryProvider.overrideWithValue(beans ?? FakeBeanRepository()),
         brewRepositoryProvider.overrideWithValue(brews ?? FakeBrewRepository()),
       ],

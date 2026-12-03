@@ -1,3 +1,6 @@
+import 'package:brewshare/features/teas/data/tea_providers.dart';
+
+import '../../../helpers/fake_tea_repository.dart';
 import '../../../helpers/fake_bean_repository.dart';
 
 import 'package:brewshare/features/beans/data/bean_providers.dart';
@@ -43,6 +46,7 @@ Future<void> _open(
     ProviderScope(
       overrides: [
         brewRepositoryProvider.overrideWithValue(repo),
+        teaRepositoryProvider.overrideWithValue(FakeTeaRepository()),
         beanRepositoryProvider.overrideWithValue(beans ?? FakeBeanRepository()),
       ],
       child: MaterialApp(

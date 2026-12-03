@@ -89,3 +89,35 @@ String? validatePours(String? text) =>
 /// Pour-over total time in whole seconds, optional, 1 to 1800 (30 minutes).
 String? validateTotalTime(String? text) =>
     _optionalWholeInRange(text, min: 1, max: 1800, hint: 'Use 1-1800 s');
+
+/// Tea leaf in grams, required, 0.5 to 50.
+String? validateLeaf(String? text) => _decimalInRange(
+  text,
+  min: 0.5,
+  max: 50,
+  hint: 'Use 0.5-50 g',
+  required: true,
+);
+
+/// Tea water in ml, required, 20 to 2000.
+String? validateTeaWater(String? text) => _decimalInRange(
+  text,
+  min: 20,
+  max: 2000,
+  hint: 'Use 20-2000 ml',
+  required: true,
+);
+
+/// Tea water temperature in °C, optional, 40 to 100. Lower than for coffee:
+/// some green teas want water well under 70.
+String? validateTeaTemperature(String? text) => _decimalInRange(
+  text,
+  min: 40,
+  max: 100,
+  hint: 'Use 40-100',
+  required: false,
+);
+
+/// Steep time in whole seconds, optional, 1 to 1800 (30 minutes).
+String? validateSteepTime(String? text) =>
+    _optionalWholeInRange(text, min: 1, max: 1800, hint: 'Use 1-1800 s');

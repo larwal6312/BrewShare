@@ -1,3 +1,7 @@
+import 'package:brewshare/features/teas/data/tea_providers.dart';
+
+import '../../../helpers/fake_tea_repository.dart';
+
 import 'package:brewshare/features/beans/data/bean_providers.dart';
 import 'package:brewshare/features/brews/data/brew_providers.dart';
 import 'package:brewshare/features/brews/domain/brew.dart';
@@ -26,6 +30,7 @@ Future<void> _pump(WidgetTester tester, List<FlavorTag> flavors) async {
             ),
           ]),
         ),
+        teaRepositoryProvider.overrideWithValue(FakeTeaRepository()),
         beanRepositoryProvider.overrideWithValue(FakeBeanRepository()),
       ],
       child: const MaterialApp(home: BrewDetailScreen(brewId: 's')),

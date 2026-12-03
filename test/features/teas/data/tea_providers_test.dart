@@ -127,6 +127,36 @@ void main() {
     });
   });
 
+  group('lastUsedTeaIdProvider', () {
+    test('is the tea of the latest brew with a tea', () async {
+      final container = _container(
+        teas: const [
+          Tea(id: 'dhp', name: 'Da Hong Pao'),
+          Tea(id: 'sencha', name: 'Sencha'),
+        ],
+        brews: [
+          _tea('a', DateTime(2026, 12, 1, 8), teaId: 'dhp'),
+          _tea('b', DateTime(2026, 12, 2, 8), teaId: 'sencha'),
+          _tea('c', DateTime(2026, 12, 3, 8)),
+        ],
+      );
+      container.listen(lastUsedTeaIdProvider, (_, _) {});
+      await container.read(brewsProvider.future);
+      await container.read(teasProvider.future);
+
+      expect(container.read(lastUsedTeaIdProvider), 'sencha');
+    });
+
+    test('is null while loading', () {
+      final container = _container(
+        teas: const [Tea(id: 'dhp', name: 'Da Hong Pao')],
+        brews: [_tea('a', DateTime(2026, 12, 1), teaId: 'dhp')],
+      );
+
+      expect(container.read(lastUsedTeaIdProvider), isNull);
+    });
+  });
+
   group('teaBrewsProvider', () {
     test('only the brews made with that tea, newest first', () async {
       final container = _container(

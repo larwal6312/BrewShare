@@ -18,6 +18,8 @@ import '../../brews/domain/brew_method.dart';
 import '../../brews/domain/flavor_tag.dart';
 import '../../brews/domain/taste.dart';
 import '../../hints/data/hint_dismissals.dart';
+import '../../teas/data/tea_providers.dart';
+import '../../teas/domain/tea.dart';
 import '../../hints/ui/dial_in_hint_card.dart';
 import '../../../core/input/input_parsing.dart';
 import '../data/repeat_request.dart';
@@ -33,9 +35,10 @@ import 'taste_selector.dart';
 
 /// The brew form, used to log a new brew and to edit an existing one.
 ///
-/// A row of method chips at the top picks the method. The shared fields (bean,
-/// dose, temperature, grind, taste, rating, notes) stay put; the method's own
-/// fields sit in the middle and change with it.
+/// A row of method chips at the top picks the method. The shared fields (dose,
+/// temperature, taste, rating, notes) stay put; the method's own fields sit in
+/// the middle and change with it. Coffee methods pick a bean and a grind; tea
+/// picks a tea instead, and has no grind.
 ///
 /// It checks the input, builds a [Brew] and hands it to [onSubmit].
 /// If [onSubmit] throws, the form shows an error and keeps what was typed.
@@ -119,6 +122,22 @@ class _BrewFormState extends ConsumerState<BrewForm> {
     text: widget.initial?.pourOver?.totalTimeS?.toString(),
   );
 
+  // Tea only, kept the same way. Tea water has its own field: it is in ml and
+  // checked differently from pour-over water.
+  late final _teaWater = TextEditingController(
+    text: _initialNumber(widget.initial?.tea?.waterG),
+  );
+  late final _steep = TextEditingController(
+    text: widget.initial?.tea?.steepS?.toString(),
+  );
+  late Vessel? _vessel = widget.initial?.tea?.vessel;
+  late Set<TeaAddition> _additions = {...?widget.initial?.tea?.additions};
+
+  /// Until the user picks a tea, the form follows its default: the brew's own
+  /// tea when editing, the last tea used when logging.
+  bool _teaTouched = false;
+  String? _chosenTeaId;
+
   /// The method picked on the chips. Until one is picked, the form follows
   /// its default: the brew's own method when editing, the last method used
   /// when logging.
@@ -155,6 +174,8 @@ class _BrewFormState extends ConsumerState<BrewForm> {
     _bloomTime,
     _pours,
     _totalTime,
+    _teaWater,
+    _steep,
   ];
 
   @override
@@ -179,14 +200,14 @@ class _BrewFormState extends ConsumerState<BrewForm> {
   void _refresh() => setState(() {});
 
   /// The ratio like `1:2.0`, or null until the dose and the method's other
-  /// amount (yield for espresso, water for pour-over) make a valid one.
+  /// amount (yield for espresso, water for pour-over and tea) make a valid
+  /// one.
   String? _ratioText(BrewMethod method) {
     final dose = parseDecimal(_dose.text);
     final other = parseDecimal(switch (method) {
       BrewMethod.espresso => _yield.text,
       BrewMethod.pourOver => _water.text,
-      // Tea is not on the form yet (only loggable methods are offered).
-      BrewMethod.tea => '',
+      BrewMethod.tea => _teaWater.text,
     });
     if (dose == null || other == null) return null;
     final ratio = brewRatio(dose, other);
@@ -210,6 +231,10 @@ class _BrewFormState extends ConsumerState<BrewForm> {
       _rating = null;
       _beanTouched = false;
       _chosenBeanId = null;
+      _vessel = null;
+      _additions = {};
+      _teaTouched = false;
+      _chosenTeaId = null;
       _basedOn = null;
     });
     if (widget.showTimer) {
@@ -225,6 +250,7 @@ class _BrewFormState extends ConsumerState<BrewForm> {
   /// will tell you. The other method's fields are cleared.
   void _applyRepeat(Brew source) {
     final beans = ref.read(beansProvider).value ?? const <Bean>[];
+    final teas = ref.read(teasProvider).value ?? const <Tea>[];
     String number(double? v) => v == null ? '' : formatInput(v);
     _formKey.currentState?.reset();
     _dose.text = formatInput(source.doseG);
@@ -237,6 +263,9 @@ class _BrewFormState extends ConsumerState<BrewForm> {
     _bloomTime.text = pourOver?.bloomS?.toString() ?? '';
     _pours.text = pourOver?.pours?.toString() ?? '';
     _totalTime.text = pourOver?.totalTimeS?.toString() ?? '';
+    final tea = source.tea;
+    _teaWater.text = number(tea?.waterG);
+    _steep.text = tea?.steepS?.toString() ?? '';
     _temp.text = number(source.waterTempC);
     _grind.text = source.grindSetting ?? '';
     _notes.clear();
@@ -249,6 +278,12 @@ class _BrewFormState extends ConsumerState<BrewForm> {
       // A bean that has since been deleted can't be chosen.
       _chosenBeanId = beans.any((b) => b.id == source.beanId)
           ? source.beanId
+          : null;
+      _vessel = tea?.vessel;
+      _additions = {...?tea?.additions};
+      _teaTouched = true;
+      _chosenTeaId = teas.any((t) => t.id == source.teaId)
+          ? source.teaId
           : null;
       _basedOn = source;
     });
@@ -318,6 +353,15 @@ class _BrewFormState extends ConsumerState<BrewForm> {
     return ref.read(lastUsedBeanIdProvider);
   }
 
+  /// The tea id the form currently stands on, whether or not that tea still
+  /// exists.
+  String? _currentTeaId() {
+    if (_teaTouched) return _chosenTeaId;
+    final initial = widget.initial;
+    if (initial != null) return initial.teaId;
+    return ref.read(lastUsedTeaIdProvider);
+  }
+
   /// How the dose of a shot of [beanId] is split across that bean's bags.
   ///
   /// It comes out of the oldest bag first, and carries on into the next when
@@ -364,13 +408,16 @@ class _BrewFormState extends ConsumerState<BrewForm> {
     setState(() => _saving = true);
 
     final initial = widget.initial;
-    final beanId = _currentBeanId();
+    final method = _currentMethod();
+    final isTea = method.kind == DrinkKind.tea;
+    // A brew is coffee or tea: it keeps the bean or the tea, not both.
+    final beanId = isTea ? null : _currentBeanId();
     final doseG = parseDecimal(_dose.text)!;
     final basedOn = initial?.basedOnBrewId ?? _basedOn?.id;
     final id = initial?.id ?? ref.read(idGeneratorProvider)();
     final brewedAt = initial?.brewedAt ?? ref.read(nowProvider)();
-    final method = _currentMethod();
     final messenger = ScaffoldMessenger.of(context);
+    final offeredFlavors = flavorTagsFor(method.kind);
 
     try {
       final brew = Brew(
@@ -399,24 +446,35 @@ class _BrewFormState extends ConsumerState<BrewForm> {
             pours: parseWholeNumber(_pours.text),
             totalTimeS: parseWholeNumber(_totalTime.text),
           ),
-          BrewMethod.tea => throw UnsupportedError(
-            'Tea is not on the form yet',
+          BrewMethod.tea => TeaDetails(
+            waterG: parseDecimal(_teaWater.text)!,
+            steepS: parseWholeNumber(_steep.text),
+            vessel: _vessel,
+            // In list order, like the flavors.
+            additions: [
+              for (final a in TeaAddition.values)
+                if (_additions.contains(a)) a,
+            ],
           ),
         },
-        grindSetting: trimmedOrNull(_grind.text),
+        // Tea has no grind field, so nothing typed for coffee is kept.
+        grindSetting: isTea ? null : trimmedOrNull(_grind.text),
         waterTempC: parseDecimal(_temp.text),
         rating: _rating,
-        taste: _taste,
+        // Only what this drink offers: a taste or flavor picked before
+        // switching between coffee and tea is left behind.
+        taste: Taste.forDrink(method.kind).contains(_taste) ? _taste : null,
         notes: trimmedOrNull(_notes.text),
         // Untouched, an edit keeps the shot's bean even if that bean has since
         // been deleted.
         beanId: beanId,
+        teaId: isTea ? _currentTeaId() : null,
         bagShares: await _sharesFor(beanId, doseG),
         basedOnBrewId: basedOn,
         // In list order, so the same choice is always saved the same way.
         flavors: [
           for (final tag in FlavorTag.values)
-            if (_flavors.contains(tag)) tag,
+            if (_flavors.contains(tag) && offeredFlavors.contains(tag)) tag,
         ],
       );
       await widget.onSubmit(brew);
@@ -460,6 +518,19 @@ class _BrewFormState extends ConsumerState<BrewForm> {
         widget.initial?.method ??
         ref.watch(lastUsedMethodProvider);
     final espresso = method == BrewMethod.espresso;
+    final isTea = method.kind == DrinkKind.tea;
+    // Watched even for coffee, so a repeated tea finds its tea in the list.
+    final teas = ref.watch(teasProvider).value ?? const <Tea>[];
+    final teaId = !isTea
+        ? null
+        : _teaTouched
+        ? _chosenTeaId
+        : (widget.initial != null
+              ? widget.initial!.teaId
+              : ref.watch(lastUsedTeaIdProvider));
+    // The flavors this drink offers. Ones picked for the other drink are
+    // kept aside (and not saved), so switching back brings them back.
+    final offeredFlavors = flavorTagsFor(method.kind).toSet();
     if (widget.showTimer) {
       ref.listen(shotTimerProvider, (_, timer) {
         // A stopped shot's time goes into the field (whole seconds).
@@ -489,7 +560,8 @@ class _BrewFormState extends ConsumerState<BrewForm> {
             onChanged: (m) => setState(() => _chosenMethod = m),
           ),
           const SizedBox(height: 16),
-          if (widget.showTimer) ...[
+          // Tea gets its steep timer in a later step.
+          if (widget.showTimer && !isTea) ...[
             if (espresso)
               const ShotTimerCard()
             else
@@ -512,12 +584,16 @@ class _BrewFormState extends ConsumerState<BrewForm> {
             _repeatBanner(theme, _basedOn!),
             const SizedBox(height: 16),
           ],
-          _beanField(theme, beans, beanId, changes['bean']),
-          const SizedBox(height: 16),
-          if (espresso)
-            ..._espressoFields(theme, changes)
+          if (isTea)
+            _teaField(theme, teas, teaId)
           else
-            ..._pourOverFields(theme, changes),
+            _beanField(theme, beans, beanId, changes['bean']),
+          const SizedBox(height: 16),
+          ...switch (method) {
+            BrewMethod.espresso => _espressoFields(theme, changes),
+            BrewMethod.pourOver => _pourOverFields(theme, changes),
+            BrewMethod.tea => _teaFields(theme, changes),
+          },
           const SizedBox(height: 24),
           Text('How did it taste?', style: theme.textTheme.titleSmall),
           const SizedBox(height: 8),
@@ -528,8 +604,11 @@ class _BrewFormState extends ConsumerState<BrewForm> {
           ),
           FlavorSelector(
             kind: method.kind,
-            value: _flavors,
-            onChanged: (tags) => setState(() => _flavors = tags),
+            value: _flavors.intersection(offeredFlavors),
+            onChanged: (tags) => setState(
+              () =>
+                  _flavors = {...tags, ..._flavors.difference(offeredFlavors)},
+            ),
           ),
           const SizedBox(height: 8),
           RatingField(
@@ -571,16 +650,19 @@ class _BrewFormState extends ConsumerState<BrewForm> {
     was: changes['dose'],
   );
 
-  Widget _tempField(Map<String, String> changes, {required String hint}) =>
-      _numberField(
-        key: const Key('temp-field'),
-        controller: _temp,
-        label: 'Temp',
-        suffix: '°C',
-        hint: hint,
-        validator: validateTemperature,
-        was: changes['temp'],
-      );
+  Widget _tempField(
+    Map<String, String> changes, {
+    required String hint,
+    FormFieldValidator<String> validator = validateTemperature,
+  }) => _numberField(
+    key: const Key('temp-field'),
+    controller: _temp,
+    label: 'Temp',
+    suffix: '°C',
+    hint: hint,
+    validator: validator,
+    was: changes['temp'],
+  );
 
   Widget _grindField(Map<String, String> changes) => TextFormField(
     key: const Key('grind-field'),
@@ -717,6 +799,86 @@ class _BrewFormState extends ConsumerState<BrewForm> {
         ]),
       ];
 
+  /// Leaf, water and ratio; temperature, steep time and vessel; then what
+  /// was added to the cup. The leaf amount is the brew's dose.
+  List<Widget> _teaFields(ThemeData theme, Map<String, String> changes) => [
+    _row([
+      _numberField(
+        key: const Key('dose-field'),
+        controller: _dose,
+        label: 'Leaf',
+        suffix: 'g',
+        hint: '2.5',
+        validator: validateLeaf,
+        was: changes['dose'],
+      ),
+      _numberField(
+        key: const Key('tea-water-field'),
+        controller: _teaWater,
+        label: 'Water',
+        suffix: 'ml',
+        hint: '250',
+        validator: validateTeaWater,
+      ),
+      _ratioBox(theme, BrewMethod.tea),
+    ]),
+    const SizedBox(height: 16),
+    _row([
+      _tempField(changes, hint: '85', validator: validateTeaTemperature),
+      _secondsField(
+        key: const Key('steep-field'),
+        controller: _steep,
+        label: 'Steep',
+        hint: '180',
+        validator: validateSteepTime,
+      ),
+      _vesselField(),
+    ]),
+    const SizedBox(height: 16),
+    Text('Added', style: theme.textTheme.titleSmall),
+    const SizedBox(height: 8),
+    Wrap(
+      spacing: 8,
+      runSpacing: 4,
+      children: [
+        for (final addition in TeaAddition.values)
+          FilterChip(
+            key: Key('addition-${addition.name}'),
+            label: Text(addition.label),
+            selected: _additions.contains(addition),
+            onSelected: (on) => setState(() {
+              _additions = {..._additions};
+              on ? _additions.add(addition) : _additions.remove(addition);
+            }),
+          ),
+      ],
+    ),
+  ];
+
+  Widget _vesselField() => InputDecorator(
+    decoration: const InputDecoration(
+      labelText: 'Vessel',
+      border: OutlineInputBorder(),
+    ),
+    child: DropdownButtonHideUnderline(
+      child: DropdownButton<Vessel?>(
+        key: const Key('vessel-field'),
+        isExpanded: true,
+        isDense: true,
+        value: _vessel,
+        items: [
+          const DropdownMenuItem<Vessel?>(child: Text('None')),
+          for (final vessel in Vessel.values)
+            DropdownMenuItem<Vessel?>(
+              value: vessel,
+              child: Text(vessel.label, overflow: TextOverflow.ellipsis),
+            ),
+        ],
+        onChanged: (v) => setState(() => _vessel = v),
+      ),
+    ),
+  );
+
   Widget _repeatBanner(ThemeData theme, Brew source) {
     return Card.outlined(
       key: const Key('repeat-banner'),
@@ -791,6 +953,53 @@ class _BrewFormState extends ConsumerState<BrewForm> {
           onChanged: (id) => setState(() {
             _beanTouched = true;
             _chosenBeanId = id;
+          }),
+        ),
+      ),
+    );
+  }
+
+  Widget _teaField(ThemeData theme, List<Tea> teas, String? teaId) {
+    if (teas.isEmpty) {
+      return InputDecorator(
+        decoration: const InputDecoration(
+          labelText: 'Tea',
+          border: OutlineInputBorder(),
+        ),
+        child: Text(
+          'No teas yet. Add one in the Pantry tab.',
+          key: const Key('no-teas-note'),
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      );
+    }
+    // A tea that no longer exists reads as "None"; the link itself is kept
+    // (see _currentTeaId).
+    final shown = teas.any((t) => t.id == teaId) ? teaId : null;
+    return InputDecorator(
+      decoration: const InputDecoration(
+        labelText: 'Tea',
+        border: OutlineInputBorder(),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<String?>(
+          key: const Key('tea-field'),
+          isExpanded: true,
+          isDense: true,
+          value: shown,
+          items: [
+            const DropdownMenuItem<String?>(child: Text('None')),
+            for (final tea in teas)
+              DropdownMenuItem<String?>(
+                value: tea.id,
+                child: Text(tea.name, overflow: TextOverflow.ellipsis),
+              ),
+          ],
+          onChanged: (id) => setState(() {
+            _teaTouched = true;
+            _chosenTeaId = id;
           }),
         ),
       ),
