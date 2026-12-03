@@ -1,23 +1,33 @@
+import 'package:brewshare/features/brews/data/brew_providers.dart';
 import 'package:brewshare/features/teas/data/tea_providers.dart';
 import 'package:brewshare/features/teas/domain/tea.dart';
 import 'package:brewshare/features/teas/domain/tea_repository.dart';
+import 'package:brewshare/features/teas/ui/add_tea_screen.dart';
 import 'package:brewshare/features/teas/ui/tea_card.dart';
+import 'package:brewshare/features/teas/ui/tea_screen.dart';
 import 'package:brewshare/features/teas/ui/teas_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../helpers/fake_brew_repository.dart';
 import '../../../helpers/fake_tea_repository.dart';
 
 Future<void> _pump(
   WidgetTester tester,
   TeaRepository repo, {
   PreferredSizeWidget? bottom,
+  bool brews = false,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
       retry: (_, _) => null,
-      overrides: [teaRepositoryProvider.overrideWithValue(repo)],
+      overrides: [
+        teaRepositoryProvider.overrideWithValue(repo),
+        // The tea page lists brews, so opening one needs a brew store.
+        if (brews)
+          brewRepositoryProvider.overrideWithValue(FakeBrewRepository()),
+      ],
       child: MaterialApp(home: TeasScreen(bottom: bottom)),
     ),
   );
@@ -74,6 +84,33 @@ void main() {
 
     expect(find.text('Sencha'), findsOneWidget);
     expect(find.text('No teas yet'), findsNothing);
+  });
+
+  testWidgets('the Add tea button opens the add screen', (tester) async {
+    await _pump(tester, FakeTeaRepository());
+
+    expect(find.text('Add tea'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('add-tea-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AddTeaScreen), findsOneWidget);
+  });
+
+  testWidgets('tapping a tea opens its page', (tester) async {
+    await _pump(
+      tester,
+      FakeTeaRepository(const [
+        Tea(id: '1', name: 'Sencha'),
+        Tea(id: '2', name: 'Assam'),
+      ]),
+      brews: true,
+    );
+
+    await tester.tap(find.text('Sencha'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(TeaScreen), findsOneWidget);
+    expect(tester.widget<TeaScreen>(find.byType(TeaScreen)).teaId, '1');
   });
 
   testWidgets('shows what it is given under the title', (tester) async {

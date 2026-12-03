@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/widgets/message_view.dart';
 import '../data/tea_providers.dart';
+import 'add_tea_screen.dart';
 import 'tea_card.dart';
+import 'tea_screen.dart';
 
 /// The tea library: every tea you have, by name.
 class TeasScreen extends ConsumerWidget {
@@ -18,6 +20,14 @@ class TeasScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Your teas'), bottom: bottom),
+      floatingActionButton: FloatingActionButton.extended(
+        key: const Key('add-tea-button'),
+        onPressed: () => Navigator.of(
+          context,
+        ).push(MaterialPageRoute<void>(builder: (_) => const AddTeaScreen())),
+        icon: const Icon(Icons.add),
+        label: const Text('Add tea'),
+      ),
       body: teas.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => const MessageView(
@@ -34,10 +44,18 @@ class TeasScreen extends ConsumerWidget {
             );
           }
           return ListView.separated(
+            // Extra room at the bottom so the last card clears the button.
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
             itemCount: list.length,
             separatorBuilder: (_, _) => const SizedBox(height: 8),
-            itemBuilder: (_, i) => TeaCard(tea: list[i]),
+            itemBuilder: (_, i) => TeaCard(
+              tea: list[i],
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => TeaScreen(teaId: list[i].id),
+                ),
+              ),
+            ),
           );
         },
       ),
