@@ -646,7 +646,7 @@ void main() {
       await tester.pump();
 
       expect(
-        find.text('No beans yet. Add one in the Beans tab.'),
+        find.text('No beans yet. Add one in the Pantry tab.'),
         findsOneWidget,
       );
     });

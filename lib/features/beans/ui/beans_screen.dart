@@ -11,7 +11,10 @@ import 'bean_screen.dart';
 /// The bean library: every bag you have, with how fresh it is and how much
 /// is left.
 class BeansScreen extends ConsumerWidget {
-  const BeansScreen({super.key});
+  const BeansScreen({this.bottom, super.key});
+
+  /// Shown under the title, like the Pantry's Coffee / Tea switch.
+  final PreferredSizeWidget? bottom;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -22,7 +25,7 @@ class BeansScreen extends ConsumerWidget {
     final usedUp = ref.watch(allUsedUpBeanIdsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Your beans')),
+      appBar: AppBar(title: const Text('Your beans'), bottom: bottom),
       floatingActionButton: FloatingActionButton.extended(
         key: const Key('add-bean-button'),
         onPressed: () => Navigator.of(

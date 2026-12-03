@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../features/beans/ui/beans_screen.dart';
 import '../../features/diary/ui/diary_screen.dart';
 import '../../features/log/data/repeat_request.dart';
 import '../../features/log/ui/log_screen.dart';
+import '../../features/pantry/ui/pantry_screen.dart';
 
 /// Hosts the main tabs and the bottom navigation bar.
 ///
@@ -32,9 +32,9 @@ class _AppShellState extends ConsumerState<AppShell> {
       label: 'Log',
     ),
     NavigationDestination(
-      icon: Icon(Icons.coffee_outlined),
-      selectedIcon: Icon(Icons.coffee),
-      label: 'Beans',
+      icon: Icon(Icons.kitchen_outlined),
+      selectedIcon: Icon(Icons.kitchen),
+      label: 'Pantry',
     ),
   ];
 
@@ -50,7 +50,7 @@ class _AppShellState extends ConsumerState<AppShell> {
         children: [
           const DiaryScreen(),
           LogScreen(onSaved: () => setState(() => _index = 0)),
-          const BeansScreen(),
+          const PantryScreen(),
         ],
       ),
       bottomNavigationBar: NavigationBar(

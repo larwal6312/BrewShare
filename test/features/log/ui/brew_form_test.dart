@@ -361,7 +361,7 @@ void main() {
 
         expect(find.byKey(const Key('no-beans-note')), findsOneWidget);
         expect(
-          find.text('No beans yet. Add one in the Beans tab.'),
+          find.text('No beans yet. Add one in the Pantry tab.'),
           findsOneWidget,
         );
         expect(find.byKey(const Key('bean-field')), findsNothing);

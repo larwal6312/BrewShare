@@ -1,3 +1,9 @@
+import 'package:brewshare/features/teas/data/tea_providers.dart';
+import 'package:brewshare/features/pantry/data/pantry_side.dart';
+
+import '../../helpers/fake_tea_repository.dart';
+import '../../helpers/fake_pantry_side_store.dart';
+
 import 'package:brewshare/core/navigation/app_shell.dart';
 import 'package:brewshare/features/beans/ui/beans_screen.dart';
 import 'package:brewshare/features/diary/ui/diary_screen.dart';
@@ -15,6 +21,8 @@ Future<void> _pump(WidgetTester tester) => tester.pumpWidget(
   ProviderScope(
     overrides: [
       brewRepositoryProvider.overrideWithValue(FakeBrewRepository()),
+      teaRepositoryProvider.overrideWithValue(FakeTeaRepository()),
+      pantrySideStoreProvider.overrideWithValue(FakePantrySideStore()),
       beanRepositoryProvider.overrideWithValue(FakeBeanRepository()),
     ],
     child: const MaterialApp(home: AppShell()),
@@ -22,7 +30,7 @@ Future<void> _pump(WidgetTester tester) => tester.pumpWidget(
 );
 
 void main() {
-  testWidgets('shows three destinations: Diary, Log, Beans', (tester) async {
+  testWidgets('shows three destinations: Diary, Log, Pantry', (tester) async {
     await _pump(tester);
 
     final bar = find.byType(NavigationBar);
@@ -36,7 +44,7 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.descendant(of: bar, matching: find.text('Beans')),
+      find.descendant(of: bar, matching: find.text('Pantry')),
       findsOneWidget,
     );
   });
@@ -72,13 +80,13 @@ void main() {
     );
   });
 
-  testWidgets('tapping Beans shows the Beans screen', (tester) async {
+  testWidgets('tapping Pantry shows the beans first', (tester) async {
     await _pump(tester);
 
     await tester.tap(
       find.descendant(
         of: find.byType(NavigationBar),
-        matching: find.text('Beans'),
+        matching: find.text('Pantry'),
       ),
     );
     await tester.pumpAndSettle();
@@ -90,11 +98,21 @@ void main() {
     );
   });
 
+  testWidgets('the Pantry tab has a pantry icon', (tester) async {
+    await _pump(tester);
+
+    final bar = find.byType(NavigationBar);
+    expect(
+      find.descendant(of: bar, matching: find.byIcon(Icons.kitchen_outlined)),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('can switch back to Diary', (tester) async {
     await _pump(tester);
     final bar = find.byType(NavigationBar);
 
-    await tester.tap(find.descendant(of: bar, matching: find.text('Beans')));
+    await tester.tap(find.descendant(of: bar, matching: find.text('Pantry')));
     await tester.pumpAndSettle();
     await tester.tap(find.descendant(of: bar, matching: find.text('Diary')));
     await tester.pumpAndSettle();

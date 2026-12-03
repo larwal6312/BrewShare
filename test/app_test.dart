@@ -1,3 +1,9 @@
+import 'package:brewshare/features/teas/data/tea_providers.dart';
+import 'package:brewshare/features/pantry/data/pantry_side.dart';
+
+import 'helpers/fake_tea_repository.dart';
+import 'helpers/fake_pantry_side_store.dart';
+
 import 'package:brewshare/app.dart';
 import 'package:brewshare/core/navigation/app_shell.dart';
 import 'package:brewshare/features/diary/ui/diary_screen.dart';
@@ -18,6 +24,8 @@ import 'helpers/fake_brew_repository.dart';
 Widget _app() => ProviderScope(
   overrides: [
     brewRepositoryProvider.overrideWithValue(FakeBrewRepository()),
+    teaRepositoryProvider.overrideWithValue(FakeTeaRepository()),
+    pantrySideStoreProvider.overrideWithValue(FakePantrySideStore()),
     beanRepositoryProvider.overrideWithValue(FakeBeanRepository()),
   ],
   child: const BrewshareApp(),
@@ -49,6 +57,8 @@ void main() {
       ProviderScope(
         overrides: [
           brewRepositoryProvider.overrideWithValue(repo),
+          teaRepositoryProvider.overrideWithValue(FakeTeaRepository()),
+          pantrySideStoreProvider.overrideWithValue(FakePantrySideStore()),
           beanRepositoryProvider.overrideWithValue(FakeBeanRepository()),
         ],
         child: const BrewshareApp(),
@@ -69,6 +79,8 @@ void main() {
           brewRepositoryProvider.overrideWithValue(
             SpyBrewRepository(failOnPurge: true),
           ),
+          teaRepositoryProvider.overrideWithValue(FakeTeaRepository()),
+          pantrySideStoreProvider.overrideWithValue(FakePantrySideStore()),
           beanRepositoryProvider.overrideWithValue(FakeBeanRepository()),
         ],
         child: const BrewshareApp(),
@@ -89,6 +101,8 @@ void main() {
       ProviderScope(
         overrides: [
           brewRepositoryProvider.overrideWithValue(FakeBrewRepository()),
+          teaRepositoryProvider.overrideWithValue(FakeTeaRepository()),
+          pantrySideStoreProvider.overrideWithValue(FakePantrySideStore()),
           beanRepositoryProvider.overrideWithValue(beans),
         ],
         child: const BrewshareApp(),
@@ -101,6 +115,49 @@ void main() {
     expect(DateTime.now().difference(beans.purgeCutoffs.single).inDays, 30);
   });
 
+  testWidgets('starting the app also clears out long-deleted teas once', (
+    tester,
+  ) async {
+    final teas = SpyTeaRepository();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          brewRepositoryProvider.overrideWithValue(FakeBrewRepository()),
+          beanRepositoryProvider.overrideWithValue(FakeBeanRepository()),
+          pantrySideStoreProvider.overrideWithValue(FakePantrySideStore()),
+          teaRepositoryProvider.overrideWithValue(teas),
+        ],
+        child: const BrewshareApp(),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    expect(teas.purgeCutoffs, hasLength(1));
+    expect(DateTime.now().difference(teas.purgeCutoffs.single).inDays, 30);
+  });
+
+  testWidgets('the app still starts if the tea clean-up fails', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          brewRepositoryProvider.overrideWithValue(FakeBrewRepository()),
+          beanRepositoryProvider.overrideWithValue(FakeBeanRepository()),
+          pantrySideStoreProvider.overrideWithValue(FakePantrySideStore()),
+          teaRepositoryProvider.overrideWithValue(
+            SpyTeaRepository(failOnPurge: true),
+          ),
+        ],
+        child: const BrewshareApp(),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.byType(DiaryScreen), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('the app still starts if the bean clean-up fails', (
     tester,
   ) async {
@@ -108,6 +165,8 @@ void main() {
       ProviderScope(
         overrides: [
           brewRepositoryProvider.overrideWithValue(FakeBrewRepository()),
+          teaRepositoryProvider.overrideWithValue(FakeTeaRepository()),
+          pantrySideStoreProvider.overrideWithValue(FakePantrySideStore()),
           beanRepositoryProvider.overrideWithValue(
             SpyBeanRepository(failOnPurge: true),
           ),
@@ -151,6 +210,8 @@ void main() {
         ProviderScope(
           overrides: [
             brewRepositoryProvider.overrideWithValue(brews),
+            teaRepositoryProvider.overrideWithValue(FakeTeaRepository()),
+            pantrySideStoreProvider.overrideWithValue(FakePantrySideStore()),
             beanRepositoryProvider.overrideWithValue(beans),
           ],
           child: const BrewshareApp(),
@@ -193,6 +254,8 @@ void main() {
         ProviderScope(
           overrides: [
             brewRepositoryProvider.overrideWithValue(brews),
+            teaRepositoryProvider.overrideWithValue(FakeTeaRepository()),
+            pantrySideStoreProvider.overrideWithValue(FakePantrySideStore()),
             beanRepositoryProvider.overrideWithValue(beans),
           ],
           child: const BrewshareApp(),

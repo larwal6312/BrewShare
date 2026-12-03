@@ -1,3 +1,9 @@
+import 'package:brewshare/features/teas/data/tea_providers.dart';
+import 'package:brewshare/features/pantry/data/pantry_side.dart';
+
+import '../../helpers/fake_tea_repository.dart';
+import '../../helpers/fake_pantry_side_store.dart';
+
 import 'package:brewshare/app.dart';
 import 'package:brewshare/core/clock/clock_provider.dart';
 import 'package:brewshare/core/ids/id_provider.dart';
@@ -35,6 +41,8 @@ void main() {
           brewRepositoryProvider.overrideWithValue(
             brews ?? FakeBrewRepository(),
           ),
+          teaRepositoryProvider.overrideWithValue(FakeTeaRepository()),
+          pantrySideStoreProvider.overrideWithValue(FakePantrySideStore()),
           beanRepositoryProvider.overrideWithValue(beans),
           nowProvider.overrideWithValue(() => DateTime(2026, 12, 1, 9, 30)),
           idGeneratorProvider.overrideWithValue(() => 'id-${++next}'),
@@ -66,7 +74,7 @@ void main() {
     await pumpApp(tester, beans: beans);
 
     // Add a bean with a typo in the name.
-    await openTab(tester, 'Beans');
+    await openTab(tester, 'Pantry');
     await tester.tap(find.byKey(const Key('add-bean-button')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('name-field')), 'Gujj Natural');
@@ -130,7 +138,7 @@ void main() {
     );
     await pumpApp(tester, beans: beans);
 
-    await openTab(tester, 'Beans');
+    await openTab(tester, 'Pantry');
     expect(find.text('36 g left'), findsOneWidget);
 
     // Bought more: add a second bag, roasted today.
@@ -180,7 +188,7 @@ void main() {
     // Two 18 g shots use up the first bag.
     await logShot();
     await logShot();
-    await openTab(tester, 'Beans');
+    await openTab(tester, 'Pantry');
     expect(
       find.text('340 g left'),
       findsOneWidget,
@@ -203,7 +211,7 @@ void main() {
 
     // The next shot comes out of the new bag.
     await logShot();
-    await openTab(tester, 'Beans');
+    await openTab(tester, 'Pantry');
     expect(find.text('322 g left'), findsOneWidget);
   });
 
@@ -234,7 +242,7 @@ void main() {
       final brews = FakeBrewRepository();
       await pumpApp(tester, beans: beans, brews: brews);
 
-      await openTab(tester, 'Beans');
+      await openTab(tester, 'Pantry');
       expect(
         find.text('10 g left'),
         findsOneWidget,
@@ -258,7 +266,7 @@ void main() {
       ]);
 
       // The card moves on to the new bag, minus the 8 g that spilled over.
-      await openTab(tester, 'Beans');
+      await openTab(tester, 'Pantry');
       expect(find.text('242 g left'), findsOneWidget);
       expect(find.text('All bags used up'), findsNothing);
 
@@ -285,7 +293,7 @@ void main() {
       // Deleting the shot gives the grams back to both bags.
       await tester.tap(find.byKey(const Key('delete-button')));
       await settle(tester);
-      await openTab(tester, 'Beans');
+      await openTab(tester, 'Pantry');
       expect(
         find.text('10 g left'),
         findsOneWidget,

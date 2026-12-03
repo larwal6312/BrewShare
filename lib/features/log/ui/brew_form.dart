@@ -756,7 +756,7 @@ class _BrewFormState extends ConsumerState<BrewForm> {
           border: OutlineInputBorder(),
         ),
         child: Text(
-          'No beans yet. Add one in the Beans tab.',
+          'No beans yet. Add one in the Pantry tab.',
           key: const Key('no-beans-note'),
           style: theme.textTheme.bodyMedium?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,

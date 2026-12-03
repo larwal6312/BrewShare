@@ -1,3 +1,9 @@
+import 'package:brewshare/features/teas/data/tea_providers.dart';
+import 'package:brewshare/features/pantry/data/pantry_side.dart';
+
+import '../../helpers/fake_tea_repository.dart';
+import '../../helpers/fake_pantry_side_store.dart';
+
 import 'package:brewshare/app.dart';
 import 'package:brewshare/core/clock/clock_provider.dart';
 import 'package:brewshare/core/ids/id_provider.dart';
@@ -26,6 +32,8 @@ void main() {
       ProviderScope(
         overrides: [
           brewRepositoryProvider.overrideWithValue(FakeBrewRepository()),
+          teaRepositoryProvider.overrideWithValue(FakeTeaRepository()),
+          pantrySideStoreProvider.overrideWithValue(FakePantrySideStore()),
           beanRepositoryProvider.overrideWithValue(
             FakeBeanRepository(
               [const Bean(id: 'guji', name: 'Guji Natural')],
@@ -64,7 +72,7 @@ void main() {
     }
 
     // A full bag to begin with.
-    await openTab('Beans');
+    await openTab('Pantry');
     expect(find.text('250 g left'), findsOneWidget);
 
     // Log an 18 g shot on that bean.
@@ -81,7 +89,7 @@ void main() {
     // The Diary card is titled with the bean, and the bag is 18 g lighter.
     expect(find.byType(BrewCard), findsOneWidget);
     expect(find.text('Guji Natural'), findsOneWidget);
-    await openTab('Beans');
+    await openTab('Pantry');
     expect(find.text('232 g left'), findsOneWidget);
 
     // Editing the dose changes what is left.
@@ -96,7 +104,7 @@ void main() {
     await settle();
     await tester.pageBack();
     await tester.pumpAndSettle();
-    await openTab('Beans');
+    await openTab('Pantry');
     expect(find.text('230 g left'), findsOneWidget);
 
     // Deleting the shot gives the grams back; Undo takes them again.
@@ -106,13 +114,13 @@ void main() {
     await tester.tap(find.byKey(const Key('delete-button')));
     await settle();
     await tester.pump(const Duration(milliseconds: 500));
-    await openTab('Beans');
+    await openTab('Pantry');
     expect(find.text('250 g left'), findsOneWidget);
 
     await openTab('Diary');
     await tester.tap(find.text('Undo'));
     await settle();
-    await openTab('Beans');
+    await openTab('Pantry');
     expect(find.text('230 g left'), findsOneWidget);
   });
 
@@ -126,6 +134,8 @@ void main() {
       ProviderScope(
         overrides: [
           brewRepositoryProvider.overrideWithValue(brews),
+          teaRepositoryProvider.overrideWithValue(FakeTeaRepository()),
+          pantrySideStoreProvider.overrideWithValue(FakePantrySideStore()),
           beanRepositoryProvider.overrideWithValue(FakeBeanRepository()),
           nowProvider.overrideWithValue(() => DateTime(2026, 12, 1, 9, 30)),
           idGeneratorProvider.overrideWithValue(() => 'shot-1'),
@@ -143,7 +153,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(
-      find.text('No beans yet. Add one in the Beans tab.'),
+      find.text('No beans yet. Add one in the Pantry tab.'),
       findsOneWidget,
     );
     await tester.enterText(find.byKey(const Key('dose-field')), '18');

@@ -1,3 +1,9 @@
+import 'package:brewshare/features/teas/data/tea_providers.dart';
+import 'package:brewshare/features/pantry/data/pantry_side.dart';
+
+import '../../helpers/fake_tea_repository.dart';
+import '../../helpers/fake_pantry_side_store.dart';
+
 import 'package:brewshare/app.dart';
 import 'package:brewshare/core/clock/clock_provider.dart';
 import 'package:brewshare/core/ids/id_provider.dart';
@@ -12,7 +18,7 @@ import '../../helpers/fake_bean_repository.dart';
 import '../../helpers/fake_brew_repository.dart';
 
 void main() {
-  testWidgets('add a bean from the Beans tab and see it in the list', (
+  testWidgets('add a bean from the Pantry tab and see it in the list', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1000, 2400);
@@ -24,6 +30,8 @@ void main() {
       ProviderScope(
         overrides: [
           brewRepositoryProvider.overrideWithValue(FakeBrewRepository()),
+          teaRepositoryProvider.overrideWithValue(FakeTeaRepository()),
+          pantrySideStoreProvider.overrideWithValue(FakePantrySideStore()),
           beanRepositoryProvider.overrideWithValue(beans),
           nowProvider.overrideWithValue(() => DateTime(2026, 12, 1, 9, 30)),
           idGeneratorProvider.overrideWithValue(() => 'bean-1'),
@@ -34,7 +42,7 @@ void main() {
     await tester.pump();
 
     final nav = find.byType(NavigationBar);
-    await tester.tap(find.descendant(of: nav, matching: find.text('Beans')));
+    await tester.tap(find.descendant(of: nav, matching: find.text('Pantry')));
     await tester.pumpAndSettle();
     expect(find.text('No beans yet'), findsOneWidget);
 

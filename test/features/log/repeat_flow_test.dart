@@ -1,3 +1,9 @@
+import 'package:brewshare/features/teas/data/tea_providers.dart';
+import 'package:brewshare/features/pantry/data/pantry_side.dart';
+
+import '../../helpers/fake_tea_repository.dart';
+import '../../helpers/fake_pantry_side_store.dart';
+
 import 'package:brewshare/app.dart';
 import 'package:brewshare/core/clock/clock_provider.dart';
 import 'package:brewshare/core/ids/id_provider.dart';
@@ -73,6 +79,8 @@ Future<_Harness> _pumpApp(
       retry: (_, _) => null,
       overrides: [
         brewRepositoryProvider.overrideWithValue(brews),
+        teaRepositoryProvider.overrideWithValue(FakeTeaRepository()),
+        pantrySideStoreProvider.overrideWithValue(FakePantrySideStore()),
         beanRepositoryProvider.overrideWithValue(beanRepo),
         nowProvider.overrideWithValue(() => DateTime(2026, 12, 1, 9, 30)),
         idGeneratorProvider.overrideWithValue(() => 'new-${++next}'),
