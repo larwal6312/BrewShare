@@ -349,38 +349,145 @@ void main() {
     });
   });
 
-  // Until database v9 (tea step 3) there is nowhere to keep a tea.
-  group('a tea, before the tea columns exist', () {
-    final tea = Brew(
-      id: 't',
+  // Replaces tea step 2's "a tea, before the tea columns exist" group: since
+  // database v9 a tea can be stored.
+  group('tea', () {
+    Brew tea(String id, {TeaDetails? details, String? teaId = 'tea-1'}) => Brew(
+      id: id,
       brewedAt: DateTime(2026, 12, 1, 16),
       doseG: 2.5,
-      details: const TeaDetails(waterG: 250),
+      details:
+          details ??
+          const TeaDetails(
+            waterG: 250,
+            steepS: 180,
+            vessel: Vessel.teapot,
+            additions: [TeaAddition.milk, TeaAddition.honey],
+          ),
+      waterTempC: 95,
+      teaId: teaId,
     );
 
-    test('add refuses it and stores nothing', () async {
-      await expectLater(repo.add(tea), throwsA(isA<UnsupportedError>()));
-      expect(await repo.watchAll().first, isEmpty);
+    test('is stored and read back with every tea value', () async {
+      await repo.add(tea('t'));
+
+      expect(await repo.watchAll().first, [tea('t')]);
     });
 
-    test('update refuses turning a shot into one', () async {
-      final shot = _brew('t', DateTime(2026, 12, 1, 8));
-      await repo.add(shot);
+    test('keeps the order of the additions', () async {
+      await repo.add(
+        tea(
+          't',
+          details: const TeaDetails(
+            waterG: 250,
+            additions: [TeaAddition.sugar, TeaAddition.lemon],
+          ),
+        ),
+      );
 
-      await expectLater(repo.update(tea), throwsA(isA<UnsupportedError>()));
-      expect(await repo.watchAll().first, [shot]);
+      expect((await repo.watchAll().first).single.tea!.additions, [
+        TeaAddition.sugar,
+        TeaAddition.lemon,
+      ]);
+    });
+
+    test('with only the water and no tea chosen', () async {
+      final bare = tea(
+        't',
+        details: const TeaDetails(waterG: 300),
+        teaId: null,
+      );
+      await repo.add(bare);
+
+      final saved = (await repo.watchAll().first).single;
+      expect(saved, bare);
+      expect(saved.tea!.additions, isEmpty);
+      expect(saved.teaId, isNull);
+    });
+
+    test('keeps its water in the shared water column', () async {
+      await repo.add(tea('t'));
+
+      final row = await db.select(db.brews).getSingle();
+      expect(row.method, BrewMethod.tea);
+      expect(row.waterG, 250);
+      expect(row.yieldG, isNull);
+      expect(row.bloomS, isNull);
+    });
+
+    test('an edit can change the steep and clear the additions', () async {
+      await repo.add(tea('t'));
+      final edited = tea(
+        't',
+        details: const TeaDetails(waterG: 250, steepS: 240),
+      );
+
+      await repo.update(edited);
+
+      expect((await repo.watchAll().first).single, edited);
+    });
+
+    test('turning a tea into a shot clears the tea values', () async {
+      await repo.add(tea('t'));
+
+      await repo.update(_brew('t', DateTime(2026, 12, 1, 16)));
+
+      final row = await db.select(db.brews).getSingle();
+      expect(row.method, BrewMethod.espresso);
+      expect(row.waterG, isNull);
+      expect(row.steepS, isNull);
+      expect(row.vessel, isNull);
+      expect(row.additions, isEmpty);
+      expect(row.teaId, isNull);
     });
 
     test(
-      'a coffee with a tea id is refused too, not saved without it',
+      'turning a pour-over into a tea clears the pour-over values',
       () async {
-        await expectLater(
-          repo.add(_brew('a', DateTime(2026, 12, 1)).copyWith(teaId: 'tea-1')),
-          throwsA(isA<UnsupportedError>()),
+        await repo.add(
+          Brew(
+            id: 'p',
+            brewedAt: DateTime(2026, 12, 1, 9),
+            doseG: 15,
+            details: const PourOverDetails(
+              waterG: 250,
+              bloomWaterG: 45,
+              bloomS: 40,
+              pours: 3,
+              totalTimeS: 190,
+            ),
+          ),
         );
-        expect(await repo.watchAll().first, isEmpty);
+
+        await repo.update(tea('p'));
+
+        final row = await db.select(db.brews).getSingle();
+        expect(row.method, BrewMethod.tea);
+        expect(row.waterG, 250);
+        expect(row.bloomWaterG, isNull);
+        expect(row.bloomS, isNull);
+        expect(row.pours, isNull);
+        expect(row.totalTimeS, isNull);
+        expect((await repo.watchAll().first).single, tea('p'));
       },
     );
+
+    test('sits in the list with coffee, newest first', () async {
+      await repo.add(_brew('shot', DateTime(2026, 12, 1, 8)));
+      await repo.add(tea('t'));
+
+      expect((await repo.watchAll().first).map((b) => b.id), ['t', 'shot']);
+    });
+
+    test('can be deleted and restored like a shot', () async {
+      await repo.add(tea('t'));
+
+      await repo.delete('t');
+      expect(await repo.watchAll().first, isEmpty);
+
+      await repo.restore('t');
+      expect(await repo.watchAll().first, [tea('t')]);
+    });
   });
 
   group('the table refuses half-written brews', () {
@@ -410,10 +517,17 @@ void main() {
       expect(await db.select(db.brews).get(), isEmpty);
     });
 
+    test('a tea without water', () async {
+      await expectLater(insertRaw('tea', yieldG: 36), throwsA(anything));
+      expect(await db.select(db.brews).get(), isEmpty);
+    });
+
     test('but takes each with its main value', () async {
       await insertRaw('espresso', yieldG: 36);
       await db.delete(db.brews).go();
       await insertRaw('pourOver', waterG: 250);
+      await db.delete(db.brews).go();
+      await insertRaw('tea', waterG: 250);
 
       expect(await db.select(db.brews).get(), hasLength(1));
     });

@@ -160,6 +160,34 @@ class $BrewsTable extends Brews with TableInfo<$BrewsTable, BrewRow> {
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _steepSMeta = const VerificationMeta('steepS');
+  @override
+  late final GeneratedColumn<int> steepS = GeneratedColumn<int>(
+    'steep_s',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<Vessel?, String> vessel =
+      GeneratedColumn<String>(
+        'vessel',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<Vessel?>($BrewsTable.$convertervesseln);
+  @override
+  late final GeneratedColumnWithTypeConverter<List<TeaAddition>, String>
+  additions = GeneratedColumn<String>(
+    'additions',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  ).withConverter<List<TeaAddition>>($BrewsTable.$converteradditions);
   static const VerificationMeta _ratingMeta = const VerificationMeta('rating');
   @override
   late final GeneratedColumn<double> rating = GeneratedColumn<double>(
@@ -191,6 +219,15 @@ class $BrewsTable extends Brews with TableInfo<$BrewsTable, BrewRow> {
   @override
   late final GeneratedColumn<String> beanId = GeneratedColumn<String>(
     'bean_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _teaIdMeta = const VerificationMeta('teaId');
+  @override
+  late final GeneratedColumn<String> teaId = GeneratedColumn<String>(
+    'tea_id',
     aliasedName,
     true,
     type: DriftSqlType.string,
@@ -277,10 +314,14 @@ class $BrewsTable extends Brews with TableInfo<$BrewsTable, BrewRow> {
     bloomS,
     pours,
     totalTimeS,
+    steepS,
+    vessel,
+    additions,
     rating,
     taste,
     notes,
     beanId,
+    teaId,
     bagShares,
     basedOnBrewId,
     flavors,
@@ -405,6 +446,12 @@ class $BrewsTable extends Brews with TableInfo<$BrewsTable, BrewRow> {
         ),
       );
     }
+    if (data.containsKey('steep_s')) {
+      context.handle(
+        _steepSMeta,
+        steepS.isAcceptableOrUnknown(data['steep_s']!, _steepSMeta),
+      );
+    }
     if (data.containsKey('rating')) {
       context.handle(
         _ratingMeta,
@@ -421,6 +468,12 @@ class $BrewsTable extends Brews with TableInfo<$BrewsTable, BrewRow> {
       context.handle(
         _beanIdMeta,
         beanId.isAcceptableOrUnknown(data['bean_id']!, _beanIdMeta),
+      );
+    }
+    if (data.containsKey('tea_id')) {
+      context.handle(
+        _teaIdMeta,
+        teaId.isAcceptableOrUnknown(data['tea_id']!, _teaIdMeta),
       );
     }
     if (data.containsKey('based_on_brew_id')) {
@@ -525,6 +578,22 @@ class $BrewsTable extends Brews with TableInfo<$BrewsTable, BrewRow> {
         DriftSqlType.int,
         data['${effectivePrefix}total_time_s'],
       ),
+      steepS: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}steep_s'],
+      ),
+      vessel: $BrewsTable.$convertervesseln.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}vessel'],
+        ),
+      ),
+      additions: $BrewsTable.$converteradditions.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}additions'],
+        )!,
+      ),
       rating: attachedDatabase.typeMapping.read(
         DriftSqlType.double,
         data['${effectivePrefix}rating'],
@@ -542,6 +611,10 @@ class $BrewsTable extends Brews with TableInfo<$BrewsTable, BrewRow> {
       beanId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}bean_id'],
+      ),
+      teaId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tea_id'],
       ),
       bagShares: $BrewsTable.$converterbagShares.fromSql(
         attachedDatabase.typeMapping.read(
@@ -581,6 +654,12 @@ class $BrewsTable extends Brews with TableInfo<$BrewsTable, BrewRow> {
 
   static JsonTypeConverter2<BrewMethod, String, String> $convertermethod =
       const EnumNameConverter<BrewMethod>(BrewMethod.values);
+  static JsonTypeConverter2<Vessel, String, String> $convertervessel =
+      const EnumNameConverter<Vessel>(Vessel.values);
+  static JsonTypeConverter2<Vessel?, String?, String?> $convertervesseln =
+      JsonTypeConverter2.asNullable($convertervessel);
+  static TypeConverter<List<TeaAddition>, String> $converteradditions =
+      const TeaAdditionsConverter();
   static JsonTypeConverter2<Taste, String, String> $convertertaste =
       const EnumNameConverter<Taste>(Taste.values);
   static JsonTypeConverter2<Taste?, String?, String?> $convertertasten =
@@ -609,6 +688,11 @@ class BrewRow extends DataClass implements Insertable<BrewRow> {
   final int? bloomS;
   final int? pours;
   final int? totalTimeS;
+  final int? steepS;
+  final Vessel? vessel;
+
+  /// What went into the cup (JSON).
+  final List<TeaAddition> additions;
   final double? rating;
   final Taste? taste;
   final String? notes;
@@ -616,6 +700,9 @@ class BrewRow extends DataClass implements Insertable<BrewRow> {
   /// Id of the bean used. Not a hard link: beans can be deleted, and a
   /// missing bean just shows no name.
   final String? beanId;
+
+  /// Id of the tea used. Not a hard link, like [beanId].
+  final String? teaId;
 
   /// Which bags the dose came out of, and how much from each (JSON).
   final List<BagShare> bagShares;
@@ -645,10 +732,14 @@ class BrewRow extends DataClass implements Insertable<BrewRow> {
     this.bloomS,
     this.pours,
     this.totalTimeS,
+    this.steepS,
+    this.vessel,
+    required this.additions,
     this.rating,
     this.taste,
     this.notes,
     this.beanId,
+    this.teaId,
     required this.bagShares,
     this.basedOnBrewId,
     required this.flavors,
@@ -700,6 +791,19 @@ class BrewRow extends DataClass implements Insertable<BrewRow> {
     if (!nullToAbsent || totalTimeS != null) {
       map['total_time_s'] = Variable<int>(totalTimeS);
     }
+    if (!nullToAbsent || steepS != null) {
+      map['steep_s'] = Variable<int>(steepS);
+    }
+    if (!nullToAbsent || vessel != null) {
+      map['vessel'] = Variable<String>(
+        $BrewsTable.$convertervesseln.toSql(vessel),
+      );
+    }
+    {
+      map['additions'] = Variable<String>(
+        $BrewsTable.$converteradditions.toSql(additions),
+      );
+    }
     if (!nullToAbsent || rating != null) {
       map['rating'] = Variable<double>(rating);
     }
@@ -713,6 +817,9 @@ class BrewRow extends DataClass implements Insertable<BrewRow> {
     }
     if (!nullToAbsent || beanId != null) {
       map['bean_id'] = Variable<String>(beanId);
+    }
+    if (!nullToAbsent || teaId != null) {
+      map['tea_id'] = Variable<String>(teaId);
     }
     {
       map['bag_shares'] = Variable<String>(
@@ -774,6 +881,13 @@ class BrewRow extends DataClass implements Insertable<BrewRow> {
       totalTimeS: totalTimeS == null && nullToAbsent
           ? const Value.absent()
           : Value(totalTimeS),
+      steepS: steepS == null && nullToAbsent
+          ? const Value.absent()
+          : Value(steepS),
+      vessel: vessel == null && nullToAbsent
+          ? const Value.absent()
+          : Value(vessel),
+      additions: Value(additions),
       rating: rating == null && nullToAbsent
           ? const Value.absent()
           : Value(rating),
@@ -786,6 +900,9 @@ class BrewRow extends DataClass implements Insertable<BrewRow> {
       beanId: beanId == null && nullToAbsent
           ? const Value.absent()
           : Value(beanId),
+      teaId: teaId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(teaId),
       bagShares: Value(bagShares),
       basedOnBrewId: basedOnBrewId == null && nullToAbsent
           ? const Value.absent()
@@ -822,12 +939,18 @@ class BrewRow extends DataClass implements Insertable<BrewRow> {
       bloomS: serializer.fromJson<int?>(json['bloomS']),
       pours: serializer.fromJson<int?>(json['pours']),
       totalTimeS: serializer.fromJson<int?>(json['totalTimeS']),
+      steepS: serializer.fromJson<int?>(json['steepS']),
+      vessel: $BrewsTable.$convertervesseln.fromJson(
+        serializer.fromJson<String?>(json['vessel']),
+      ),
+      additions: serializer.fromJson<List<TeaAddition>>(json['additions']),
       rating: serializer.fromJson<double?>(json['rating']),
       taste: $BrewsTable.$convertertasten.fromJson(
         serializer.fromJson<String?>(json['taste']),
       ),
       notes: serializer.fromJson<String?>(json['notes']),
       beanId: serializer.fromJson<String?>(json['beanId']),
+      teaId: serializer.fromJson<String?>(json['teaId']),
       bagShares: serializer.fromJson<List<BagShare>>(json['bagShares']),
       basedOnBrewId: serializer.fromJson<String?>(json['basedOnBrewId']),
       flavors: serializer.fromJson<List<FlavorTag>>(json['flavors']),
@@ -857,12 +980,18 @@ class BrewRow extends DataClass implements Insertable<BrewRow> {
       'bloomS': serializer.toJson<int?>(bloomS),
       'pours': serializer.toJson<int?>(pours),
       'totalTimeS': serializer.toJson<int?>(totalTimeS),
+      'steepS': serializer.toJson<int?>(steepS),
+      'vessel': serializer.toJson<String?>(
+        $BrewsTable.$convertervesseln.toJson(vessel),
+      ),
+      'additions': serializer.toJson<List<TeaAddition>>(additions),
       'rating': serializer.toJson<double?>(rating),
       'taste': serializer.toJson<String?>(
         $BrewsTable.$convertertasten.toJson(taste),
       ),
       'notes': serializer.toJson<String?>(notes),
       'beanId': serializer.toJson<String?>(beanId),
+      'teaId': serializer.toJson<String?>(teaId),
       'bagShares': serializer.toJson<List<BagShare>>(bagShares),
       'basedOnBrewId': serializer.toJson<String?>(basedOnBrewId),
       'flavors': serializer.toJson<List<FlavorTag>>(flavors),
@@ -888,10 +1017,14 @@ class BrewRow extends DataClass implements Insertable<BrewRow> {
     Value<int?> bloomS = const Value.absent(),
     Value<int?> pours = const Value.absent(),
     Value<int?> totalTimeS = const Value.absent(),
+    Value<int?> steepS = const Value.absent(),
+    Value<Vessel?> vessel = const Value.absent(),
+    List<TeaAddition>? additions,
     Value<double?> rating = const Value.absent(),
     Value<Taste?> taste = const Value.absent(),
     Value<String?> notes = const Value.absent(),
     Value<String?> beanId = const Value.absent(),
+    Value<String?> teaId = const Value.absent(),
     List<BagShare>? bagShares,
     Value<String?> basedOnBrewId = const Value.absent(),
     List<FlavorTag>? flavors,
@@ -914,10 +1047,14 @@ class BrewRow extends DataClass implements Insertable<BrewRow> {
     bloomS: bloomS.present ? bloomS.value : this.bloomS,
     pours: pours.present ? pours.value : this.pours,
     totalTimeS: totalTimeS.present ? totalTimeS.value : this.totalTimeS,
+    steepS: steepS.present ? steepS.value : this.steepS,
+    vessel: vessel.present ? vessel.value : this.vessel,
+    additions: additions ?? this.additions,
     rating: rating.present ? rating.value : this.rating,
     taste: taste.present ? taste.value : this.taste,
     notes: notes.present ? notes.value : this.notes,
     beanId: beanId.present ? beanId.value : this.beanId,
+    teaId: teaId.present ? teaId.value : this.teaId,
     bagShares: bagShares ?? this.bagShares,
     basedOnBrewId: basedOnBrewId.present
         ? basedOnBrewId.value
@@ -956,10 +1093,14 @@ class BrewRow extends DataClass implements Insertable<BrewRow> {
       totalTimeS: data.totalTimeS.present
           ? data.totalTimeS.value
           : this.totalTimeS,
+      steepS: data.steepS.present ? data.steepS.value : this.steepS,
+      vessel: data.vessel.present ? data.vessel.value : this.vessel,
+      additions: data.additions.present ? data.additions.value : this.additions,
       rating: data.rating.present ? data.rating.value : this.rating,
       taste: data.taste.present ? data.taste.value : this.taste,
       notes: data.notes.present ? data.notes.value : this.notes,
       beanId: data.beanId.present ? data.beanId.value : this.beanId,
+      teaId: data.teaId.present ? data.teaId.value : this.teaId,
       bagShares: data.bagShares.present ? data.bagShares.value : this.bagShares,
       basedOnBrewId: data.basedOnBrewId.present
           ? data.basedOnBrewId.value
@@ -989,10 +1130,14 @@ class BrewRow extends DataClass implements Insertable<BrewRow> {
           ..write('bloomS: $bloomS, ')
           ..write('pours: $pours, ')
           ..write('totalTimeS: $totalTimeS, ')
+          ..write('steepS: $steepS, ')
+          ..write('vessel: $vessel, ')
+          ..write('additions: $additions, ')
           ..write('rating: $rating, ')
           ..write('taste: $taste, ')
           ..write('notes: $notes, ')
           ..write('beanId: $beanId, ')
+          ..write('teaId: $teaId, ')
           ..write('bagShares: $bagShares, ')
           ..write('basedOnBrewId: $basedOnBrewId, ')
           ..write('flavors: $flavors, ')
@@ -1020,10 +1165,14 @@ class BrewRow extends DataClass implements Insertable<BrewRow> {
     bloomS,
     pours,
     totalTimeS,
+    steepS,
+    vessel,
+    additions,
     rating,
     taste,
     notes,
     beanId,
+    teaId,
     bagShares,
     basedOnBrewId,
     flavors,
@@ -1050,10 +1199,14 @@ class BrewRow extends DataClass implements Insertable<BrewRow> {
           other.bloomS == this.bloomS &&
           other.pours == this.pours &&
           other.totalTimeS == this.totalTimeS &&
+          other.steepS == this.steepS &&
+          other.vessel == this.vessel &&
+          other.additions == this.additions &&
           other.rating == this.rating &&
           other.taste == this.taste &&
           other.notes == this.notes &&
           other.beanId == this.beanId &&
+          other.teaId == this.teaId &&
           other.bagShares == this.bagShares &&
           other.basedOnBrewId == this.basedOnBrewId &&
           other.flavors == this.flavors &&
@@ -1078,10 +1231,14 @@ class BrewsCompanion extends UpdateCompanion<BrewRow> {
   final Value<int?> bloomS;
   final Value<int?> pours;
   final Value<int?> totalTimeS;
+  final Value<int?> steepS;
+  final Value<Vessel?> vessel;
+  final Value<List<TeaAddition>> additions;
   final Value<double?> rating;
   final Value<Taste?> taste;
   final Value<String?> notes;
   final Value<String?> beanId;
+  final Value<String?> teaId;
   final Value<List<BagShare>> bagShares;
   final Value<String?> basedOnBrewId;
   final Value<List<FlavorTag>> flavors;
@@ -1105,10 +1262,14 @@ class BrewsCompanion extends UpdateCompanion<BrewRow> {
     this.bloomS = const Value.absent(),
     this.pours = const Value.absent(),
     this.totalTimeS = const Value.absent(),
+    this.steepS = const Value.absent(),
+    this.vessel = const Value.absent(),
+    this.additions = const Value.absent(),
     this.rating = const Value.absent(),
     this.taste = const Value.absent(),
     this.notes = const Value.absent(),
     this.beanId = const Value.absent(),
+    this.teaId = const Value.absent(),
     this.bagShares = const Value.absent(),
     this.basedOnBrewId = const Value.absent(),
     this.flavors = const Value.absent(),
@@ -1133,10 +1294,14 @@ class BrewsCompanion extends UpdateCompanion<BrewRow> {
     this.bloomS = const Value.absent(),
     this.pours = const Value.absent(),
     this.totalTimeS = const Value.absent(),
+    this.steepS = const Value.absent(),
+    this.vessel = const Value.absent(),
+    this.additions = const Value.absent(),
     this.rating = const Value.absent(),
     this.taste = const Value.absent(),
     this.notes = const Value.absent(),
     this.beanId = const Value.absent(),
+    this.teaId = const Value.absent(),
     this.bagShares = const Value.absent(),
     this.basedOnBrewId = const Value.absent(),
     this.flavors = const Value.absent(),
@@ -1165,10 +1330,14 @@ class BrewsCompanion extends UpdateCompanion<BrewRow> {
     Expression<int>? bloomS,
     Expression<int>? pours,
     Expression<int>? totalTimeS,
+    Expression<int>? steepS,
+    Expression<String>? vessel,
+    Expression<String>? additions,
     Expression<double>? rating,
     Expression<String>? taste,
     Expression<String>? notes,
     Expression<String>? beanId,
+    Expression<String>? teaId,
     Expression<String>? bagShares,
     Expression<String>? basedOnBrewId,
     Expression<String>? flavors,
@@ -1193,10 +1362,14 @@ class BrewsCompanion extends UpdateCompanion<BrewRow> {
       if (bloomS != null) 'bloom_s': bloomS,
       if (pours != null) 'pours': pours,
       if (totalTimeS != null) 'total_time_s': totalTimeS,
+      if (steepS != null) 'steep_s': steepS,
+      if (vessel != null) 'vessel': vessel,
+      if (additions != null) 'additions': additions,
       if (rating != null) 'rating': rating,
       if (taste != null) 'taste': taste,
       if (notes != null) 'notes': notes,
       if (beanId != null) 'bean_id': beanId,
+      if (teaId != null) 'tea_id': teaId,
       if (bagShares != null) 'bag_shares': bagShares,
       if (basedOnBrewId != null) 'based_on_brew_id': basedOnBrewId,
       if (flavors != null) 'flavors': flavors,
@@ -1223,10 +1396,14 @@ class BrewsCompanion extends UpdateCompanion<BrewRow> {
     Value<int?>? bloomS,
     Value<int?>? pours,
     Value<int?>? totalTimeS,
+    Value<int?>? steepS,
+    Value<Vessel?>? vessel,
+    Value<List<TeaAddition>>? additions,
     Value<double?>? rating,
     Value<Taste?>? taste,
     Value<String?>? notes,
     Value<String?>? beanId,
+    Value<String?>? teaId,
     Value<List<BagShare>>? bagShares,
     Value<String?>? basedOnBrewId,
     Value<List<FlavorTag>>? flavors,
@@ -1251,10 +1428,14 @@ class BrewsCompanion extends UpdateCompanion<BrewRow> {
       bloomS: bloomS ?? this.bloomS,
       pours: pours ?? this.pours,
       totalTimeS: totalTimeS ?? this.totalTimeS,
+      steepS: steepS ?? this.steepS,
+      vessel: vessel ?? this.vessel,
+      additions: additions ?? this.additions,
       rating: rating ?? this.rating,
       taste: taste ?? this.taste,
       notes: notes ?? this.notes,
       beanId: beanId ?? this.beanId,
+      teaId: teaId ?? this.teaId,
       bagShares: bagShares ?? this.bagShares,
       basedOnBrewId: basedOnBrewId ?? this.basedOnBrewId,
       flavors: flavors ?? this.flavors,
@@ -1315,6 +1496,19 @@ class BrewsCompanion extends UpdateCompanion<BrewRow> {
     if (totalTimeS.present) {
       map['total_time_s'] = Variable<int>(totalTimeS.value);
     }
+    if (steepS.present) {
+      map['steep_s'] = Variable<int>(steepS.value);
+    }
+    if (vessel.present) {
+      map['vessel'] = Variable<String>(
+        $BrewsTable.$convertervesseln.toSql(vessel.value),
+      );
+    }
+    if (additions.present) {
+      map['additions'] = Variable<String>(
+        $BrewsTable.$converteradditions.toSql(additions.value),
+      );
+    }
     if (rating.present) {
       map['rating'] = Variable<double>(rating.value);
     }
@@ -1328,6 +1522,9 @@ class BrewsCompanion extends UpdateCompanion<BrewRow> {
     }
     if (beanId.present) {
       map['bean_id'] = Variable<String>(beanId.value);
+    }
+    if (teaId.present) {
+      map['tea_id'] = Variable<String>(teaId.value);
     }
     if (bagShares.present) {
       map['bag_shares'] = Variable<String>(
@@ -1375,10 +1572,14 @@ class BrewsCompanion extends UpdateCompanion<BrewRow> {
           ..write('bloomS: $bloomS, ')
           ..write('pours: $pours, ')
           ..write('totalTimeS: $totalTimeS, ')
+          ..write('steepS: $steepS, ')
+          ..write('vessel: $vessel, ')
+          ..write('additions: $additions, ')
           ..write('rating: $rating, ')
           ..write('taste: $taste, ')
           ..write('notes: $notes, ')
           ..write('beanId: $beanId, ')
+          ..write('teaId: $teaId, ')
           ..write('bagShares: $bagShares, ')
           ..write('basedOnBrewId: $basedOnBrewId, ')
           ..write('flavors: $flavors, ')
@@ -2375,17 +2576,589 @@ class BagsCompanion extends UpdateCompanion<BagRow> {
   }
 }
 
+class $TeasTable extends Teas with TableInfo<$TeasTable, TeaRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TeasTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<TeaType?, String> type =
+      GeneratedColumn<String>(
+        'type',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<TeaType?>($TeasTable.$convertertypen);
+  static const VerificationMeta _vendorMeta = const VerificationMeta('vendor');
+  @override
+  late final GeneratedColumn<String> vendor = GeneratedColumn<String>(
+    'vendor',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _originMeta = const VerificationMeta('origin');
+  @override
+  late final GeneratedColumn<String> origin = GeneratedColumn<String>(
+    'origin',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _harvestYearMeta = const VerificationMeta(
+    'harvestYear',
+  );
+  @override
+  late final GeneratedColumn<int> harvestYear = GeneratedColumn<int>(
+    'harvest_year',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    type,
+    vendor,
+    origin,
+    harvestYear,
+    createdAt,
+    updatedAt,
+    deletedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'teas';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TeaRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('vendor')) {
+      context.handle(
+        _vendorMeta,
+        vendor.isAcceptableOrUnknown(data['vendor']!, _vendorMeta),
+      );
+    }
+    if (data.containsKey('origin')) {
+      context.handle(
+        _originMeta,
+        origin.isAcceptableOrUnknown(data['origin']!, _originMeta),
+      );
+    }
+    if (data.containsKey('harvest_year')) {
+      context.handle(
+        _harvestYearMeta,
+        harvestYear.isAcceptableOrUnknown(
+          data['harvest_year']!,
+          _harvestYearMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  TeaRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TeaRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      type: $TeasTable.$convertertypen.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}type'],
+        ),
+      ),
+      vendor: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}vendor'],
+      ),
+      origin: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}origin'],
+      ),
+      harvestYear: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}harvest_year'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+    );
+  }
+
+  @override
+  $TeasTable createAlias(String alias) {
+    return $TeasTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<TeaType, String, String> $convertertype =
+      const EnumNameConverter<TeaType>(TeaType.values);
+  static JsonTypeConverter2<TeaType?, String?, String?> $convertertypen =
+      JsonTypeConverter2.asNullable($convertertype);
+}
+
+class TeaRow extends DataClass implements Insertable<TeaRow> {
+  final String id;
+  final String name;
+  final TeaType? type;
+  final String? vendor;
+  final String? origin;
+  final int? harvestYear;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  const TeaRow({
+    required this.id,
+    required this.name,
+    this.type,
+    this.vendor,
+    this.origin,
+    this.harvestYear,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    if (!nullToAbsent || type != null) {
+      map['type'] = Variable<String>($TeasTable.$convertertypen.toSql(type));
+    }
+    if (!nullToAbsent || vendor != null) {
+      map['vendor'] = Variable<String>(vendor);
+    }
+    if (!nullToAbsent || origin != null) {
+      map['origin'] = Variable<String>(origin);
+    }
+    if (!nullToAbsent || harvestYear != null) {
+      map['harvest_year'] = Variable<int>(harvestYear);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    return map;
+  }
+
+  TeasCompanion toCompanion(bool nullToAbsent) {
+    return TeasCompanion(
+      id: Value(id),
+      name: Value(name),
+      type: type == null && nullToAbsent ? const Value.absent() : Value(type),
+      vendor: vendor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(vendor),
+      origin: origin == null && nullToAbsent
+          ? const Value.absent()
+          : Value(origin),
+      harvestYear: harvestYear == null && nullToAbsent
+          ? const Value.absent()
+          : Value(harvestYear),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+    );
+  }
+
+  factory TeaRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TeaRow(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      type: $TeasTable.$convertertypen.fromJson(
+        serializer.fromJson<String?>(json['type']),
+      ),
+      vendor: serializer.fromJson<String?>(json['vendor']),
+      origin: serializer.fromJson<String?>(json['origin']),
+      harvestYear: serializer.fromJson<int?>(json['harvestYear']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'type': serializer.toJson<String?>(
+        $TeasTable.$convertertypen.toJson(type),
+      ),
+      'vendor': serializer.toJson<String?>(vendor),
+      'origin': serializer.toJson<String?>(origin),
+      'harvestYear': serializer.toJson<int?>(harvestYear),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+    };
+  }
+
+  TeaRow copyWith({
+    String? id,
+    String? name,
+    Value<TeaType?> type = const Value.absent(),
+    Value<String?> vendor = const Value.absent(),
+    Value<String?> origin = const Value.absent(),
+    Value<int?> harvestYear = const Value.absent(),
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+  }) => TeaRow(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    type: type.present ? type.value : this.type,
+    vendor: vendor.present ? vendor.value : this.vendor,
+    origin: origin.present ? origin.value : this.origin,
+    harvestYear: harvestYear.present ? harvestYear.value : this.harvestYear,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+  );
+  TeaRow copyWithCompanion(TeasCompanion data) {
+    return TeaRow(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      type: data.type.present ? data.type.value : this.type,
+      vendor: data.vendor.present ? data.vendor.value : this.vendor,
+      origin: data.origin.present ? data.origin.value : this.origin,
+      harvestYear: data.harvestYear.present
+          ? data.harvestYear.value
+          : this.harvestYear,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TeaRow(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('type: $type, ')
+          ..write('vendor: $vendor, ')
+          ..write('origin: $origin, ')
+          ..write('harvestYear: $harvestYear, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    name,
+    type,
+    vendor,
+    origin,
+    harvestYear,
+    createdAt,
+    updatedAt,
+    deletedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TeaRow &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.type == this.type &&
+          other.vendor == this.vendor &&
+          other.origin == this.origin &&
+          other.harvestYear == this.harvestYear &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt);
+}
+
+class TeasCompanion extends UpdateCompanion<TeaRow> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<TeaType?> type;
+  final Value<String?> vendor;
+  final Value<String?> origin;
+  final Value<int?> harvestYear;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<int> rowid;
+  const TeasCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.type = const Value.absent(),
+    this.vendor = const Value.absent(),
+    this.origin = const Value.absent(),
+    this.harvestYear = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  TeasCompanion.insert({
+    required String id,
+    required String name,
+    this.type = const Value.absent(),
+    this.vendor = const Value.absent(),
+    this.origin = const Value.absent(),
+    this.harvestYear = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       name = Value(name),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<TeaRow> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<String>? type,
+    Expression<String>? vendor,
+    Expression<String>? origin,
+    Expression<int>? harvestYear,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (type != null) 'type': type,
+      if (vendor != null) 'vendor': vendor,
+      if (origin != null) 'origin': origin,
+      if (harvestYear != null) 'harvest_year': harvestYear,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  TeasCompanion copyWith({
+    Value<String>? id,
+    Value<String>? name,
+    Value<TeaType?>? type,
+    Value<String?>? vendor,
+    Value<String?>? origin,
+    Value<int?>? harvestYear,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<int>? rowid,
+  }) {
+    return TeasCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      type: type ?? this.type,
+      vendor: vendor ?? this.vendor,
+      origin: origin ?? this.origin,
+      harvestYear: harvestYear ?? this.harvestYear,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (type.present) {
+      map['type'] = Variable<String>(
+        $TeasTable.$convertertypen.toSql(type.value),
+      );
+    }
+    if (vendor.present) {
+      map['vendor'] = Variable<String>(vendor.value);
+    }
+    if (origin.present) {
+      map['origin'] = Variable<String>(origin.value);
+    }
+    if (harvestYear.present) {
+      map['harvest_year'] = Variable<int>(harvestYear.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TeasCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('type: $type, ')
+          ..write('vendor: $vendor, ')
+          ..write('origin: $origin, ')
+          ..write('harvestYear: $harvestYear, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $BrewsTable brews = $BrewsTable(this);
   late final $BeansTable beans = $BeansTable(this);
   late final $BagsTable bags = $BagsTable(this);
+  late final $TeasTable teas = $TeasTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
-  List<DatabaseSchemaEntity> get allSchemaEntities => [brews, beans, bags];
+  List<DatabaseSchemaEntity> get allSchemaEntities => [
+    brews,
+    beans,
+    bags,
+    teas,
+  ];
 }
 
 typedef $$BrewsTableCreateCompanionBuilder = BrewsCompanion Function({
@@ -2404,10 +3177,14 @@ typedef $$BrewsTableCreateCompanionBuilder = BrewsCompanion Function({
   Value<int?> bloomS,
   Value<int?> pours,
   Value<int?> totalTimeS,
+  Value<int?> steepS,
+  Value<Vessel?> vessel,
+  Value<List<TeaAddition>> additions,
   Value<double?> rating,
   Value<Taste?> taste,
   Value<String?> notes,
   Value<String?> beanId,
+  Value<String?> teaId,
   Value<List<BagShare>> bagShares,
   Value<String?> basedOnBrewId,
   Value<List<FlavorTag>> flavors,
@@ -2432,10 +3209,14 @@ typedef $$BrewsTableUpdateCompanionBuilder = BrewsCompanion Function({
   Value<int?> bloomS,
   Value<int?> pours,
   Value<int?> totalTimeS,
+  Value<int?> steepS,
+  Value<Vessel?> vessel,
+  Value<List<TeaAddition>> additions,
   Value<double?> rating,
   Value<Taste?> taste,
   Value<String?> notes,
   Value<String?> beanId,
+  Value<String?> teaId,
   Value<List<BagShare>> bagShares,
   Value<String?> basedOnBrewId,
   Value<List<FlavorTag>> flavors,
@@ -2529,6 +3310,23 @@ class $$BrewsTableFilterComposer extends Composer<_$AppDatabase, $BrewsTable> {
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<int> get steepS => $composableBuilder(
+    column: $table.steepS,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<Vessel?, Vessel, String> get vessel =>
+      $composableBuilder(
+        column: $table.vessel,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnWithTypeConverterFilters<List<TeaAddition>, List<TeaAddition>, String>
+  get additions => $composableBuilder(
+    column: $table.additions,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
   ColumnFilters<double> get rating => $composableBuilder(
     column: $table.rating,
     builder: (column) => ColumnFilters(column),
@@ -2547,6 +3345,11 @@ class $$BrewsTableFilterComposer extends Composer<_$AppDatabase, $BrewsTable> {
 
   ColumnFilters<String> get beanId => $composableBuilder(
     column: $table.beanId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get teaId => $composableBuilder(
+    column: $table.teaId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2667,6 +3470,21 @@ class $$BrewsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get steepS => $composableBuilder(
+    column: $table.steepS,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get vessel => $composableBuilder(
+    column: $table.vessel,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get additions => $composableBuilder(
+    column: $table.additions,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<double> get rating => $composableBuilder(
     column: $table.rating,
     builder: (column) => ColumnOrderings(column),
@@ -2684,6 +3502,11 @@ class $$BrewsTableOrderingComposer
 
   ColumnOrderings<String> get beanId => $composableBuilder(
     column: $table.beanId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get teaId => $composableBuilder(
+    column: $table.teaId,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -2784,6 +3607,15 @@ class $$BrewsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<int> get steepS =>
+      $composableBuilder(column: $table.steepS, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<Vessel?, String> get vessel =>
+      $composableBuilder(column: $table.vessel, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<List<TeaAddition>, String> get additions =>
+      $composableBuilder(column: $table.additions, builder: (column) => column);
+
   GeneratedColumn<double> get rating =>
       $composableBuilder(column: $table.rating, builder: (column) => column);
 
@@ -2795,6 +3627,9 @@ class $$BrewsTableAnnotationComposer
 
   GeneratedColumn<String> get beanId =>
       $composableBuilder(column: $table.beanId, builder: (column) => column);
+
+  GeneratedColumn<String> get teaId =>
+      $composableBuilder(column: $table.teaId, builder: (column) => column);
 
   GeneratedColumnWithTypeConverter<List<BagShare>, String> get bagShares =>
       $composableBuilder(column: $table.bagShares, builder: (column) => column);
@@ -2860,10 +3695,14 @@ class $$BrewsTableTableManager
                 Value<int?> bloomS = const Value.absent(),
                 Value<int?> pours = const Value.absent(),
                 Value<int?> totalTimeS = const Value.absent(),
+                Value<int?> steepS = const Value.absent(),
+                Value<Vessel?> vessel = const Value.absent(),
+                Value<List<TeaAddition>> additions = const Value.absent(),
                 Value<double?> rating = const Value.absent(),
                 Value<Taste?> taste = const Value.absent(),
                 Value<String?> notes = const Value.absent(),
                 Value<String?> beanId = const Value.absent(),
+                Value<String?> teaId = const Value.absent(),
                 Value<List<BagShare>> bagShares = const Value.absent(),
                 Value<String?> basedOnBrewId = const Value.absent(),
                 Value<List<FlavorTag>> flavors = const Value.absent(),
@@ -2887,10 +3726,14 @@ class $$BrewsTableTableManager
                 bloomS: bloomS,
                 pours: pours,
                 totalTimeS: totalTimeS,
+                steepS: steepS,
+                vessel: vessel,
+                additions: additions,
                 rating: rating,
                 taste: taste,
                 notes: notes,
                 beanId: beanId,
+                teaId: teaId,
                 bagShares: bagShares,
                 basedOnBrewId: basedOnBrewId,
                 flavors: flavors,
@@ -2916,10 +3759,14 @@ class $$BrewsTableTableManager
                 Value<int?> bloomS = const Value.absent(),
                 Value<int?> pours = const Value.absent(),
                 Value<int?> totalTimeS = const Value.absent(),
+                Value<int?> steepS = const Value.absent(),
+                Value<Vessel?> vessel = const Value.absent(),
+                Value<List<TeaAddition>> additions = const Value.absent(),
                 Value<double?> rating = const Value.absent(),
                 Value<Taste?> taste = const Value.absent(),
                 Value<String?> notes = const Value.absent(),
                 Value<String?> beanId = const Value.absent(),
+                Value<String?> teaId = const Value.absent(),
                 Value<List<BagShare>> bagShares = const Value.absent(),
                 Value<String?> basedOnBrewId = const Value.absent(),
                 Value<List<FlavorTag>> flavors = const Value.absent(),
@@ -2943,10 +3790,14 @@ class $$BrewsTableTableManager
                 bloomS: bloomS,
                 pours: pours,
                 totalTimeS: totalTimeS,
+                steepS: steepS,
+                vessel: vessel,
+                additions: additions,
                 rating: rating,
                 taste: taste,
                 notes: notes,
                 beanId: beanId,
+                teaId: teaId,
                 bagShares: bagShares,
                 basedOnBrewId: basedOnBrewId,
                 flavors: flavors,
@@ -3484,6 +4335,284 @@ typedef $$BagsTableProcessedTableManager =
       BagRow,
       PrefetchHooks Function()
     >;
+typedef $$TeasTableCreateCompanionBuilder = TeasCompanion Function({
+  required String id,
+  required String name,
+  Value<TeaType?> type,
+  Value<String?> vendor,
+  Value<String?> origin,
+  Value<int?> harvestYear,
+  required DateTime createdAt,
+  required DateTime updatedAt,
+  Value<DateTime?> deletedAt,
+  Value<int> rowid,
+});
+typedef $$TeasTableUpdateCompanionBuilder = TeasCompanion Function({
+  Value<String> id,
+  Value<String> name,
+  Value<TeaType?> type,
+  Value<String?> vendor,
+  Value<String?> origin,
+  Value<int?> harvestYear,
+  Value<DateTime> createdAt,
+  Value<DateTime> updatedAt,
+  Value<DateTime?> deletedAt,
+  Value<int> rowid,
+});
+
+class $$TeasTableFilterComposer extends Composer<_$AppDatabase, $TeasTable> {
+  $$TeasTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<TeaType?, TeaType, String> get type =>
+      $composableBuilder(
+        column: $table.type,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<String> get vendor => $composableBuilder(
+    column: $table.vendor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get origin => $composableBuilder(
+    column: $table.origin,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get harvestYear => $composableBuilder(
+    column: $table.harvestYear,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$TeasTableOrderingComposer extends Composer<_$AppDatabase, $TeasTable> {
+  $$TeasTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get vendor => $composableBuilder(
+    column: $table.vendor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get origin => $composableBuilder(
+    column: $table.origin,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get harvestYear => $composableBuilder(
+    column: $table.harvestYear,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$TeasTableAnnotationComposer
+    extends Composer<_$AppDatabase, $TeasTable> {
+  $$TeasTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<TeaType?, String> get type =>
+      $composableBuilder(column: $table.type, builder: (column) => column);
+
+  GeneratedColumn<String> get vendor =>
+      $composableBuilder(column: $table.vendor, builder: (column) => column);
+
+  GeneratedColumn<String> get origin =>
+      $composableBuilder(column: $table.origin, builder: (column) => column);
+
+  GeneratedColumn<int> get harvestYear => $composableBuilder(
+    column: $table.harvestYear,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+}
+
+class $$TeasTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $TeasTable,
+          TeaRow,
+          $$TeasTableFilterComposer,
+          $$TeasTableOrderingComposer,
+          $$TeasTableAnnotationComposer,
+          $$TeasTableCreateCompanionBuilder,
+          $$TeasTableUpdateCompanionBuilder,
+          (TeaRow, BaseReferences<_$AppDatabase, $TeasTable, TeaRow>),
+          TeaRow,
+          PrefetchHooks Function()
+        > {
+  $$TeasTableTableManager(_$AppDatabase db, $TeasTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TeasTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TeasTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TeasTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<TeaType?> type = const Value.absent(),
+                Value<String?> vendor = const Value.absent(),
+                Value<String?> origin = const Value.absent(),
+                Value<int?> harvestYear = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => TeasCompanion(
+                id: id,
+                name: name,
+                type: type,
+                vendor: vendor,
+                origin: origin,
+                harvestYear: harvestYear,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String name,
+                Value<TeaType?> type = const Value.absent(),
+                Value<String?> vendor = const Value.absent(),
+                Value<String?> origin = const Value.absent(),
+                Value<int?> harvestYear = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => TeasCompanion.insert(
+                id: id,
+                name: name,
+                type: type,
+                vendor: vendor,
+                origin: origin,
+                harvestYear: harvestYear,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$TeasTable, TeaRow>(table),
+                  BaseReferences<_$AppDatabase, $TeasTable, TeaRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$TeasTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $TeasTable,
+      TeaRow,
+      $$TeasTableFilterComposer,
+      $$TeasTableOrderingComposer,
+      $$TeasTableAnnotationComposer,
+      $$TeasTableCreateCompanionBuilder,
+      $$TeasTableUpdateCompanionBuilder,
+      (TeaRow, BaseReferences<_$AppDatabase, $TeasTable, TeaRow>),
+      TeaRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -3493,4 +4622,5 @@ class $AppDatabaseManager {
   $$BeansTableTableManager get beans =>
       $$BeansTableTableManager(_db, _db.beans);
   $$BagsTableTableManager get bags => $$BagsTableTableManager(_db, _db.bags);
+  $$TeasTableTableManager get teas => $$TeasTableTableManager(_db, _db.teas);
 }

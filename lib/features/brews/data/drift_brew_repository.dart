@@ -101,12 +101,9 @@ class DriftBrewRepository implements BrewRepository {
   /// Each column is written, nulls included, so an edit that clears a field
   /// clears it, and a brew that changes method loses the old method's values.
   BrewsCompanion _toColumns(Brew brew) {
-    // The table has no tea columns until database v9 (tea step 3).
-    if (brew.method == BrewMethod.tea || brew.teaId != null) {
-      throw UnsupportedError('Tea brews cannot be stored yet');
-    }
     final espresso = brew.espresso;
     final pourOver = brew.pourOver;
+    final tea = brew.tea;
     return BrewsCompanion(
       brewedAt: Value(brew.brewedAt),
       doseG: Value(brew.doseG),
@@ -115,17 +112,21 @@ class DriftBrewRepository implements BrewRepository {
       shotTimeS: Value(espresso?.shotTimeS),
       pressureBar: Value(espresso?.pressureBar),
       preinfusionS: Value(espresso?.preinfusionS),
-      waterG: Value(pourOver?.waterG),
+      waterG: Value(pourOver?.waterG ?? tea?.waterG),
       bloomWaterG: Value(pourOver?.bloomWaterG),
       bloomS: Value(pourOver?.bloomS),
       pours: Value(pourOver?.pours),
       totalTimeS: Value(pourOver?.totalTimeS),
+      steepS: Value(tea?.steepS),
+      vessel: Value(tea?.vessel),
+      additions: Value(tea?.additions ?? const []),
       grindSetting: Value(brew.grindSetting),
       waterTempC: Value(brew.waterTempC),
       rating: Value(brew.rating),
       taste: Value(brew.taste),
       notes: Value(brew.notes),
       beanId: Value(brew.beanId),
+      teaId: Value(brew.teaId),
       bagShares: Value(brew.bagShares),
       basedOnBrewId: Value(brew.basedOnBrewId),
       flavors: Value(brew.flavors),
@@ -151,8 +152,12 @@ class DriftBrewRepository implements BrewRepository {
         pours: row.pours,
         totalTimeS: row.totalTimeS,
       ),
-      // Never stored (see [_toColumns]).
-      BrewMethod.tea => throw StateError('Brew ${row.id} is a tea'),
+      BrewMethod.tea => TeaDetails(
+        waterG: row.waterG!,
+        steepS: row.steepS,
+        vessel: row.vessel,
+        additions: row.additions,
+      ),
     },
     grindSetting: row.grindSetting,
     waterTempC: row.waterTempC,
@@ -160,6 +165,7 @@ class DriftBrewRepository implements BrewRepository {
     taste: row.taste,
     notes: row.notes,
     beanId: row.beanId,
+    teaId: row.teaId,
     bagShares: row.bagShares,
     basedOnBrewId: row.basedOnBrewId,
     flavors: row.flavors,

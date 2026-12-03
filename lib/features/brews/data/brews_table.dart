@@ -2,6 +2,8 @@ import 'package:drift/drift.dart';
 
 import 'bag_shares_converter.dart';
 import 'flavor_tags_converter.dart';
+import 'tea_additions_converter.dart';
+import '../domain/brew_details.dart';
 import '../domain/brew_method.dart';
 import '../domain/taste.dart';
 
@@ -28,13 +30,22 @@ class Brews extends Table {
   RealColumn get pressureBar => real().nullable()();
   IntColumn get preinfusionS => integer().nullable()();
 
-  // Pour-over only. Water is set on every pour-over (see
-  // [customConstraints]).
+  // Pour-over only, except water, which tea uses too. Water is set on every
+  // pour-over and tea (see [customConstraints]).
   RealColumn get waterG => real().nullable()();
   RealColumn get bloomWaterG => real().nullable()();
   IntColumn get bloomS => integer().nullable()();
   IntColumn get pours => integer().nullable()();
   IntColumn get totalTimeS => integer().nullable()();
+
+  // Tea only (plus water above).
+  IntColumn get steepS => integer().nullable()();
+  TextColumn get vessel => textEnum<Vessel>().nullable()();
+
+  /// What went into the cup (JSON).
+  TextColumn get additions => text()
+      .map(const TeaAdditionsConverter())
+      .withDefault(const Constant('[]'))();
 
   RealColumn get rating => real().nullable()();
   TextColumn get taste => textEnum<Taste>().nullable()();
@@ -43,6 +54,9 @@ class Brews extends Table {
   /// Id of the bean used. Not a hard link: beans can be deleted, and a
   /// missing bean just shows no name.
   TextColumn get beanId => text().nullable()();
+
+  /// Id of the tea used. Not a hard link, like [beanId].
+  TextColumn get teaId => text().nullable()();
 
   /// Which bags the dose came out of, and how much from each (JSON).
   TextColumn get bagShares => text()
@@ -70,6 +84,7 @@ class Brews extends Table {
   @override
   List<String> get customConstraints => const [
     "CHECK ((method = 'espresso' AND yield_g IS NOT NULL) OR "
-        "(method = 'pourOver' AND water_g IS NOT NULL))",
+        "(method = 'pourOver' AND water_g IS NOT NULL) OR "
+        "(method = 'tea' AND water_g IS NOT NULL))",
   ];
 }

@@ -7,10 +7,14 @@ import '../../features/beans/domain/bean.dart';
 import '../../features/brews/data/bag_shares_converter.dart';
 import '../../features/brews/data/brews_table.dart';
 import '../../features/brews/data/flavor_tags_converter.dart';
+import '../../features/brews/data/tea_additions_converter.dart';
 import '../../features/brews/domain/bag_share.dart';
+import '../../features/brews/domain/brew_details.dart';
 import '../../features/brews/domain/brew_method.dart';
 import '../../features/brews/domain/flavor_tag.dart';
 import '../../features/brews/domain/taste.dart';
+import '../../features/teas/data/teas_table.dart';
+import '../../features/teas/domain/tea.dart';
 
 part 'app_database.g.dart';
 
@@ -22,7 +26,7 @@ const _sqlUuid =
     "substr(lower(hex(randomblob(2))), 2) || '-' || lower(hex(randomblob(6)))";
 
 /// The app's local SQLite database.
-@DriftDatabase(tables: [Brews, Beans, Bags])
+@DriftDatabase(tables: [Brews, Beans, Bags, Teas])
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
@@ -35,9 +39,10 @@ class AppDatabase extends _$AppDatabase {
   /// from several bags, so it records a share per bag instead of one bag. 6:
   /// a shot can be a repeat of an earlier one. 7: a shot can have flavor
   /// tags. 8: brews have a method (espresso or pour-over) with pour-over
-  /// columns, and yield is only required for espresso.
+  /// columns, and yield is only required for espresso. 9: teas, and brews
+  /// can be tea (with a tea, steep time, vessel and additions).
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -90,10 +95,18 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(brews, brews.bloomS);
         await m.addColumn(brews, brews.pours);
         await m.addColumn(brews, brews.totalTimeS);
-        // Rebuild brews from the current definition: yield becomes optional,
-        // the method check is added, and (for databases from before version
-        // 5) the old single-bag column is dropped. Every column above has to
-        // exist before this, since the rebuild copies all of them.
+      }
+      if (from < 9) {
+        await m.createTable(teas);
+        await m.addColumn(brews, brews.teaId);
+        await m.addColumn(brews, brews.steepS);
+        await m.addColumn(brews, brews.vessel);
+        await m.addColumn(brews, brews.additions);
+        // Rebuild brews from the current definition, once for every older
+        // version: the method check gains tea (a check can't be changed in
+        // place), yield becomes optional (before version 8), and the old
+        // single-bag column is dropped (before version 5). Every column above
+        // has to exist before this, since the rebuild copies all of them.
         await m.alterTable(TableMigration(brews));
       }
     },
