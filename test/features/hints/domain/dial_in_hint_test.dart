@@ -36,6 +36,15 @@ void main() {
     test('no shot has a taste', () {
       expect(dialInHint([shot(null), shot(null, day: 2)]), isNull);
     });
+
+    test('the latest shot has a tea taste, which has no rules', () {
+      // Can't be picked for a shot in the app, but must never crash.
+      expect(dialInHint([shot(Taste.astringent)]), isNull);
+      expect(
+        dialInHint([shot(Taste.sour), shot(Taste.strong, day: 2)]),
+        isNull,
+      );
+    });
   });
 
   group('balanced', () {

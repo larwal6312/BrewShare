@@ -522,10 +522,12 @@ class _BrewFormState extends ConsumerState<BrewForm> {
           Text('How did it taste?', style: theme.textTheme.titleSmall),
           const SizedBox(height: 8),
           TasteSelector(
+            kind: method.kind,
             value: _taste,
             onChanged: (t) => setState(() => _taste = t),
           ),
           FlavorSelector(
+            kind: method.kind,
             value: _flavors,
             onChanged: (tags) => setState(() => _flavors = tags),
           ),

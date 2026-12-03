@@ -1,3 +1,5 @@
+import 'package:brewshare/features/brews/domain/brew_method.dart';
+
 import '../../../helpers/fake_bean_repository.dart';
 
 import 'package:brewshare/features/beans/data/bean_providers.dart';
@@ -101,9 +103,11 @@ void main() {
       ]) {
         expect(find.byKey(Key(key)), findsOneWidget, reason: key);
       }
-      for (final taste in Taste.values) {
+      // The coffee tastes only: tea's are offered for tea brews.
+      for (final taste in Taste.forDrink(DrinkKind.coffee)) {
         expect(find.widgetWithText(ChoiceChip, taste.label), findsOneWidget);
       }
+      expect(find.widgetWithText(ChoiceChip, 'Astringent'), findsNothing);
       expect(find.text('Not rated'), findsOneWidget);
       expect(find.text('Save brew'), findsOneWidget);
     });

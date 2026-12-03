@@ -106,8 +106,10 @@ DialInHint? dialInHint(List<Brew> shots) {
     );
   }
 
+  // A taste with no rules (a tea taste on a shot) gets no hint.
+  final plan = _plans[taste];
+  if (plan == null) return null;
   final previous = _previousShot(latest, recent);
-  final plan = _plans[taste]!;
   final stillTheSame = previous != null && previous.taste == taste;
   final tried = stillTheSame
       ? plan.where((l) => _wasTried(l, previous, latest)).toList()

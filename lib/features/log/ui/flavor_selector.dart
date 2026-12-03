@@ -1,25 +1,36 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../brews/domain/brew_method.dart';
 import '../../brews/domain/flavor_tag.dart';
 
-/// Pick what you tasted: tag chips in groups, in a collapsible section. Tap a
-/// chip again to remove it. The section starts open when something is already
-/// chosen (when editing a shot).
+/// Pick what you tasted: the tags for the drink ([kind]) as chips in groups,
+/// in a collapsible section. Tap a chip again to remove it. The section
+/// starts open when something is already chosen (when editing a brew).
 class FlavorSelector extends StatelessWidget {
   const FlavorSelector({
+    required this.kind,
     required this.value,
     required this.onChanged,
     super.key,
   });
 
+  /// Coffee or tea: decides which tags are offered, and in which groups.
+  final DrinkKind kind;
+
   final Set<FlavorTag> value;
   final ValueChanged<Set<FlavorTag>> onChanged;
 
-  /// The chosen tags in list order, e.g. "Citrus, Honey".
-  String get _summary => [
-    for (final tag in FlavorTag.values)
-      if (value.contains(tag)) tag.label,
-  ].join(', ');
+  /// The chosen tags in the order they are shown, e.g. "Citrus, Honey". A
+  /// chosen tag this drink doesn't offer still counts, at the end.
+  String get _summary {
+    final offered = flavorTagsFor(kind);
+    return [
+      for (final tag in offered)
+        if (value.contains(tag)) tag.label,
+      for (final tag in FlavorTag.values)
+        if (value.contains(tag) && !offered.contains(tag)) tag.label,
+    ].join(', ');
+  }
 
   void _toggle(FlavorTag tag, bool selected) {
     final next = {...value};
@@ -47,7 +58,9 @@ class FlavorSelector extends StatelessWidget {
       ),
       expandedCrossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (final group in FlavorGroup.values) ...[
+        for (final MapEntry(key: group, value: tags) in flavorGroupsFor(
+          kind,
+        ).entries) ...[
           Padding(
             padding: const EdgeInsets.only(top: 8, bottom: 4),
             child: Text(
@@ -61,7 +74,7 @@ class FlavorSelector extends StatelessWidget {
             spacing: 8,
             runSpacing: 4,
             children: [
-              for (final tag in FlavorTag.inGroup(group))
+              for (final tag in tags)
                 FilterChip(
                   key: Key('flavor-${tag.name}'),
                   label: Text(tag.label),
