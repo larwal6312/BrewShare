@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/format/date_format.dart';
 import '../../../core/format/number_format.dart';
-import '../../../core/widgets/coffee_bean_icon.dart';
 import '../../../core/widgets/undo_snackbar.dart';
 import '../../beans/data/bean_providers.dart';
 import '../../hints/domain/dial_in_hint.dart';
@@ -17,6 +16,7 @@ import '../../brews/data/brew_providers.dart';
 import '../../brews/domain/brew.dart';
 import '../../brews/domain/brew_method.dart';
 import '../../brews/ui/brew_method_icon.dart';
+import '../../brews/ui/rating_icon.dart';
 import '../../teas/data/tea_providers.dart';
 import 'edit_brew_screen.dart';
 
@@ -221,10 +221,7 @@ class _Detail extends ConsumerWidget {
             _Row(
               label: 'Rating',
               value: '${formatNumber(brew.rating!)} / 10',
-              leading: CoffeeBeanIcon(
-                color: theme.colorScheme.secondary,
-                creaseColor: theme.colorScheme.surface,
-              ),
+              leading: RatingIcon(kind: brew.method.kind),
             ),
           if (brew.notes != null) ...[
             const SizedBox(height: 16),

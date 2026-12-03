@@ -863,6 +863,20 @@ void main() {
       );
     });
 
+    testWidgets('shows a leaf next to the rating, not a bean', (tester) async {
+      await _pumpDetail(
+        tester,
+        FakeBrewRepository([full.copyWith(rating: 7)]),
+        'cup',
+        teas: teas,
+      );
+      await tester.pump();
+
+      expect(find.text('7 / 10'), findsOneWidget);
+      expect(find.byIcon(Icons.eco), findsOneWidget);
+      expect(find.byType(CoffeeBeanIcon), findsNothing);
+    });
+
     testWidgets('has no coffee rows', (tester) async {
       await _pumpDetail(tester, FakeBrewRepository([full]), 'cup', teas: teas);
       await tester.pump();

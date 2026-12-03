@@ -1,11 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/format/number_format.dart';
-import '../../../core/widgets/coffee_bean_icon.dart';
 import '../../brews/domain/addition_text.dart';
 import '../../brews/domain/brew.dart';
 import '../../brews/domain/brew_details.dart';
+import '../../brews/domain/brew_method.dart';
 import '../../brews/ui/brew_method_icon.dart';
+import '../../brews/ui/rating_icon.dart';
 
 /// One brew in the diary list.
 ///
@@ -85,7 +86,8 @@ class BrewCard extends StatelessWidget {
                       style: theme.textTheme.titleSmall,
                     ),
                   ),
-                  if (brew.rating != null) _RatingBadge(rating: brew.rating!),
+                  if (brew.rating != null)
+                    _RatingBadge(rating: brew.rating!, kind: method.kind),
                 ],
               ),
               const SizedBox(height: 2),
@@ -111,13 +113,14 @@ class BrewCard extends StatelessWidget {
   }
 }
 
-/// A coffee bean followed by the rating, e.g. "8.5".
+/// A coffee bean (or a leaf, for tea) followed by the rating, e.g. "8.5".
 ///
 /// Screen readers hear "Rated 8.5 out of 10" instead of a bare number.
 class _RatingBadge extends StatelessWidget {
-  const _RatingBadge({required this.rating});
+  const _RatingBadge({required this.rating, required this.kind});
 
   final double rating;
+  final DrinkKind kind;
 
   @override
   Widget build(BuildContext context) {
@@ -129,10 +132,7 @@ class _RatingBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          CoffeeBeanIcon(
-            color: theme.colorScheme.secondary,
-            creaseColor: theme.colorScheme.surface,
-          ),
+          RatingIcon(kind: kind),
           const SizedBox(width: 4),
           Text(text, style: theme.textTheme.titleSmall),
         ],

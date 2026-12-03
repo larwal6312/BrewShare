@@ -269,6 +269,29 @@ void main() {
       expect(find.text('2.5 g leaf, 250 ml, 4:00, with milk'), findsOneWidget);
     });
 
+    testWidgets('a rated tea shows a leaf, not a bean', (tester) async {
+      final handle = tester.ensureSemantics();
+      await _pump(
+        tester,
+        Brew(
+          id: 't',
+          brewedAt: DateTime(2026, 12, 1),
+          doseG: 2.5,
+          details: const TeaDetails(waterG: 250),
+          rating: 8.5,
+        ),
+      );
+
+      expect(find.byIcon(Icons.eco), findsOneWidget);
+      expect(find.byType(CoffeeBeanIcon), findsNothing);
+      expect(find.text('8.5'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel(RegExp(r'Rated 8\.5 out of 10')),
+        findsOneWidget,
+      );
+      handle.dispose();
+    });
+
     testWidgets('shows additions with no steep time too', (tester) async {
       await _pump(
         tester,
