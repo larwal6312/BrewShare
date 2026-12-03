@@ -12,6 +12,7 @@ import 'package:brewshare/features/log/data/repeat_request.dart';
 import 'package:brewshare/features/log/ui/brew_form.dart';
 import 'package:brewshare/features/log/ui/pour_over_timer_card.dart';
 import 'package:brewshare/features/log/ui/shot_timer_card.dart';
+import 'package:brewshare/features/log/ui/steep_timer_card.dart';
 import 'package:brewshare/features/teas/data/tea_providers.dart';
 import 'package:brewshare/features/teas/domain/tea.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -216,7 +217,10 @@ void main() {
       expect(find.text('No teas yet. Add one in the Pantry tab.'), findsOne);
     });
 
-    testWidgets('shows no coffee timer for tea', (tester) async {
+    // Changed in tea step 9: tea has its own timer now.
+    testWidgets('shows the steep timer, not a coffee timer, for tea', (
+      tester,
+    ) async {
       await _pump(tester, showTimer: true);
       expect(find.byType(ShotTimerCard), findsOneWidget);
 
@@ -224,6 +228,7 @@ void main() {
 
       expect(find.byType(ShotTimerCard), findsNothing);
       expect(find.byType(PourOverTimerCard), findsNothing);
+      expect(find.byType(SteepTimerCard), findsOneWidget);
     });
   });
 

@@ -24,13 +24,16 @@ import '../../hints/ui/dial_in_hint_card.dart';
 import '../../../core/input/input_parsing.dart';
 import '../data/repeat_request.dart';
 import '../data/shot_timer.dart';
+import '../data/steep_timer.dart';
 import '../domain/brew_input.dart';
 import '../domain/pour_over_phase.dart';
+import '../domain/steep_target.dart';
 import 'flavor_selector.dart';
 import 'method_selector.dart';
 import 'pour_over_timer_card.dart';
 import 'rating_field.dart';
 import 'shot_timer_card.dart';
+import 'steep_timer_card.dart';
 import 'taste_selector.dart';
 
 /// The brew form, used to log a new brew and to edit an existing one.
@@ -240,6 +243,7 @@ class _BrewFormState extends ConsumerState<BrewForm> {
     if (widget.showTimer) {
       ref.read(shotTimerProvider.notifier).reset();
       ref.read(pourOverTimerProvider.notifier).reset();
+      ref.read(steepTimerProvider.notifier).reset();
     }
     if (_scroll.hasClients) _scroll.jumpTo(0);
   }
@@ -542,6 +546,11 @@ class _BrewFormState extends ConsumerState<BrewForm> {
         final seconds = timer.elapsed?.inSeconds;
         if (seconds != null && seconds > 0) _totalTime.text = '$seconds';
       });
+      ref.listen(steepTimerProvider, (_, timer) {
+        // A stopped steep's time is the steep time.
+        final seconds = timer.clock.elapsed?.inSeconds;
+        if (seconds != null && seconds > 0) _steep.text = '$seconds';
+      });
     }
     // The hints are written for espresso.
     final hint = widget.showHint && espresso && beanId != null
@@ -560,15 +569,15 @@ class _BrewFormState extends ConsumerState<BrewForm> {
             onChanged: (m) => setState(() => _chosenMethod = m),
           ),
           const SizedBox(height: 16),
-          // Tea gets its steep timer in a later step.
-          if (widget.showTimer && !isTea) ...[
-            if (espresso)
-              const ShotTimerCard()
-            else
-              PourOverTimerCard(
+          if (widget.showTimer) ...[
+            switch (method) {
+              BrewMethod.espresso => const ShotTimerCard(),
+              BrewMethod.pourOver => PourOverTimerCard(
                 // Follows the Bloom time field as it is typed.
                 bloomSeconds: bloomTarget(parseWholeNumber(_bloomTime.text)),
               ),
+              BrewMethod.tea => _steepTimer(teas, teaId),
+            },
             const SizedBox(height: 16),
           ],
           if (hint != null) ...[
@@ -798,6 +807,23 @@ class _BrewFormState extends ConsumerState<BrewForm> {
           ),
         ]),
       ];
+
+  /// The steep timer, counting down from the Steep field as it is typed, or
+  /// the usual time for the chosen tea's type when that is empty.
+  Widget _steepTimer(List<Tea> teas, String? teaId) {
+    final entered = parseWholeNumber(_steep.text);
+    final type = teas.where((t) => t.id == teaId).firstOrNull?.type;
+    final target = steepTarget(entered, type);
+    final typed = entered != null && entered == target;
+    return SteepTimerCard(
+      targetSeconds: target,
+      basis: typed
+          ? null
+          : type == null
+          ? 'usual for tea'
+          : 'usual for ${type.label.toLowerCase()} tea',
+    );
+  }
 
   /// Leaf, water and ratio; temperature, steep time and vessel; then what
   /// was added to the cup. The leaf amount is the brew's dose.
