@@ -20,6 +20,10 @@ void main() {
     expect(BrewMethod.gongfu.icon, Icons.rice_bowl_outlined);
   });
 
+  test('drip is a coffee maker', () {
+    expect(BrewMethod.drip.icon, Icons.coffee_maker_outlined);
+  });
+
   test('every method has its own icon', () {
     final icons = BrewMethod.values.map((m) => m.icon).toSet();
     expect(icons, hasLength(BrewMethod.values.length));

@@ -62,7 +62,15 @@ class BrewCard extends StatelessWidget {
         if (steeps.isNotEmpty)
           steeps.length == 1 ? '1 steep' : '${steeps.length} steeps',
       ],
+      DripDetails(:final waterG, :final brewTimeS) => [
+        '${formatNumber(brew.doseG)} g coffee',
+        '${formatNumber(waterG)} g water',
+        if (brewTimeS != null) formatMinutes(brewTimeS),
+      ],
     }.join(', ');
+    // The machine follows the numbers: "30 g coffee, 500 g water · Moccamaster".
+    final machine = brew.drip?.machine;
+    final numbersLine = machine == null ? numbers : '$numbers · $machine';
     final method = brew.method;
     final title = beanName ?? teaName;
 
@@ -97,7 +105,7 @@ class BrewCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 2),
-              Text(numbers, style: muted),
+              Text(numbersLine, style: muted),
               Row(
                 children: [
                   Icon(

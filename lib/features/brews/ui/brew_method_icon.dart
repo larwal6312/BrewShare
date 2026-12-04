@@ -13,5 +13,6 @@ extension BrewMethodIcon on BrewMethod {
     BrewMethod.tea => Icons.emoji_food_beverage_outlined,
     // A small bowl, the closest built-in shape to a gaiwan.
     BrewMethod.gongfu => Icons.rice_bowl_outlined,
+    BrewMethod.drip => Icons.coffee_maker_outlined,
   };
 }

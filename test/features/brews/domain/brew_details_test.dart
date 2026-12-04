@@ -487,6 +487,62 @@ void main() {
     });
   });
 
+  group('DripDetails', () {
+    const drip = DripDetails(
+      waterG: 500,
+      brewTimeS: 330,
+      machine: 'Moccamaster',
+    );
+
+    test('belongs to drip', () {
+      expect(drip.method, BrewMethod.drip);
+    });
+
+    test('brew time and machine are optional', () {
+      const bare = DripDetails(waterG: 500);
+      expect(bare.brewTimeS, isNull);
+      expect(bare.machine, isNull);
+    });
+
+    test('the ratio is coffee to water in: 30 g in 500 g is 16.7', () {
+      expect(drip.ratio(30), closeTo(16.67, 0.01));
+    });
+
+    test('no ratio for no coffee', () {
+      expect(drip.ratio(0), isNull);
+      expect(drip.ratio(-1), isNull);
+    });
+
+    test('equal when every value matches', () {
+      const same = DripDetails(
+        waterG: 500,
+        brewTimeS: 330,
+        machine: 'Moccamaster',
+      );
+      expect(drip, same);
+      expect(drip.hashCode, same.hashCode);
+    });
+
+    test('differs on water, brew time or machine', () {
+      expect(drip, isNot(drip.copyWith(waterG: 600)));
+      expect(drip, isNot(drip.copyWith(brewTimeS: 300)));
+      expect(drip, isNot(drip.copyWith(machine: 'Bonavita')));
+      expect(drip, isNot(const DripDetails(waterG: 500, brewTimeS: 330)));
+    });
+
+    test('copyWith keeps what it is not given', () {
+      expect(drip.copyWith(), drip);
+      final copy = drip.copyWith(waterG: 750);
+      expect(copy.waterG, 750);
+      expect(copy.brewTimeS, 330);
+      expect(copy.machine, 'Moccamaster');
+    });
+
+    test('describes itself', () {
+      expect(drip.toString(), 'DripDetails(500.0g water, 330s, Moccamaster)');
+    });
+  });
+
   group('across methods', () {
     test('details of different methods are never equal', () {
       // Same number in the "main" field, different methods.
@@ -498,6 +554,11 @@ void main() {
         const PourOverDetails(waterG: 250),
         isNot(const TeaDetails(waterG: 250)),
       );
+      // Drip and pour-over share the same water field and number.
+      expect(
+        const PourOverDetails(waterG: 250),
+        isNot(const DripDetails(waterG: 250)),
+      );
     });
 
     test('every method has details that report it', () {
@@ -508,6 +569,7 @@ void main() {
         PourOverDetails(waterG: 250),
         TeaDetails(waterG: 250),
         GongfuDetails(vesselMl: 100),
+        DripDetails(waterG: 500),
       ];
 
       expect(all.map((d) => d.method).toSet(), BrewMethod.values.toSet());
@@ -519,6 +581,7 @@ void main() {
         PourOverDetails(:final waterG) => 'pour-over with ${waterG}g',
         TeaDetails(:final waterG) => 'tea in ${waterG}ml',
         GongfuDetails(:final steeps) => 'gongfu, ${steeps.length} steeps',
+        DripDetails(:final waterG) => 'drip with ${waterG}g',
       };
 
       expect(describe(const EspressoDetails(yieldG: 36)), 'shot of 36.0g');
@@ -528,6 +591,7 @@ void main() {
       );
       expect(describe(const TeaDetails(waterG: 250)), 'tea in 250.0ml');
       expect(describe(const GongfuDetails(vesselMl: 100)), 'gongfu, 0 steeps');
+      expect(describe(const DripDetails(waterG: 500)), 'drip with 500.0g');
     });
   });
 }

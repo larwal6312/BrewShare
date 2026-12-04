@@ -42,9 +42,10 @@ class AppDatabase extends _$AppDatabase {
   /// tags. 8: brews have a method (espresso or pour-over) with pour-over
   /// columns, and yield is only required for espresso. 9: teas, and brews
   /// can be tea (with a tea, steep time, vessel and additions). 10: brews can
-  /// be gongfu sessions (with a rinse and a list of steeps).
+  /// be gongfu sessions (with a rinse and a list of steeps). 11: brews can be
+  /// drip machine brews (with a machine name).
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 11;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -108,12 +109,15 @@ class AppDatabase extends _$AppDatabase {
       if (from < 10) {
         await m.addColumn(brews, brews.rinse);
         await m.addColumn(brews, brews.steeps);
+      }
+      if (from < 11) {
+        await m.addColumn(brews, brews.machine);
         // Rebuild brews from the current definition, once for every older
-        // version: the method check gains gongfu (and tea, before version 9;
-        // a check can't be changed in place), yield becomes optional (before
-        // version 8), and the old single-bag column is dropped (before
-        // version 5). Every column above has to exist before this, since the
-        // rebuild copies all of them.
+        // version: the method check gains drip (gongfu before version 10, tea
+        // before version 9; a check can't be changed in place), yield becomes
+        // optional (before version 8), and the old single-bag column is
+        // dropped (before version 5). Every column above has to exist before
+        // this, since the rebuild copies all of them.
         await m.alterTable(TableMigration(brews));
       }
     },

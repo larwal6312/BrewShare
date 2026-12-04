@@ -143,6 +143,51 @@ final class PourOverDetails extends BrewDetails {
   String toString() => 'PourOverDetails(${waterG}g water, ${totalTimeS}s)';
 }
 
+/// What a drip machine brew records beyond the shared fields.
+final class DripDetails extends BrewDetails {
+  const DripDetails({required this.waterG, this.brewTimeS, this.machine});
+
+  /// Water put in the machine, in grams.
+  final double waterG;
+
+  /// From switching the machine on until it stopped dripping, in seconds.
+  final int? brewTimeS;
+
+  /// Which machine made it, like "Moccamaster". Null when none was given.
+  final String? machine;
+
+  @override
+  BrewMethod get method => BrewMethod.drip;
+
+  /// Dose to water in: 30 g coffee to 500 g water is 16.7.
+  @override
+  double? ratio(double doseG) => brewRatio(doseG, waterG);
+
+  /// A copy with the given fields replaced. Fields left out keep their value.
+  ///
+  /// This cannot clear an optional field back to null.
+  DripDetails copyWith({double? waterG, int? brewTimeS, String? machine}) =>
+      DripDetails(
+        waterG: waterG ?? this.waterG,
+        brewTimeS: brewTimeS ?? this.brewTimeS,
+        machine: machine ?? this.machine,
+      );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DripDetails &&
+          other.waterG == waterG &&
+          other.brewTimeS == brewTimeS &&
+          other.machine == machine;
+
+  @override
+  int get hashCode => Object.hash(waterG, brewTimeS, machine);
+
+  @override
+  String toString() => 'DripDetails(${waterG}g water, ${brewTimeS}s, $machine)';
+}
+
 /// What the tea was steeped in.
 ///
 /// The enum [name]s are stored in the database, so they must never be

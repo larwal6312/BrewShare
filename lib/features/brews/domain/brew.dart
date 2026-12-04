@@ -106,6 +106,12 @@ class Brew {
     _ => null,
   };
 
+  /// The drip machine values, or null when this isn't a drip brew.
+  DripDetails? get drip => switch (details) {
+    DripDetails d => d,
+    _ => null,
+  };
+
   /// Brew ratio for this method (see [BrewDetails.ratio]).
   double? get ratio => details.ratio(doseG);
 

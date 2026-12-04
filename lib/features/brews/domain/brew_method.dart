@@ -24,7 +24,11 @@ enum BrewMethod {
   tea('Tea', RatioBasis.waterIn, DrinkKind.tea),
 
   /// Tea in a small gaiwan or pot, steeped many times in a row (a session).
-  gongfu('Gongfu', RatioBasis.waterIn, DrinkKind.tea);
+  gongfu('Gongfu', RatioBasis.waterIn, DrinkKind.tea),
+
+  /// Coffee from an automatic drip machine (a batch brewer): the machine does
+  /// the pouring.
+  drip('Drip', RatioBasis.waterIn, DrinkKind.coffee);
 
   const BrewMethod(this.label, this.ratioBasis, this.kind);
 

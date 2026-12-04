@@ -52,6 +52,15 @@ void main() {
     expect(find.text('Gongfu'), findsNothing);
   });
 
+  // Drip is logged from drip step 2, when the form has its fields.
+  testWidgets('drip has no chip yet', (tester) async {
+    await _pump(tester, BrewMethod.espresso);
+
+    expect(loggableMethods, isNot(contains(BrewMethod.drip)));
+    expect(find.byKey(const Key('method-drip')), findsNothing);
+    expect(find.text('Drip'), findsNothing);
+  });
+
   testWidgets('tea has a chip with the teacup icon', (tester) async {
     await _pump(tester, BrewMethod.espresso);
 

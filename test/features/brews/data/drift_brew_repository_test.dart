@@ -583,6 +583,87 @@ void main() {
     });
   });
 
+  group('drip', () {
+    Brew drip(String id, {DripDetails? details}) => Brew(
+      id: id,
+      brewedAt: DateTime(2026, 12, 4, 7),
+      doseG: 30,
+      details:
+          details ??
+          const DripDetails(
+            waterG: 500,
+            brewTimeS: 330,
+            machine: 'Moccamaster',
+          ),
+      grindSetting: 'medium',
+      waterTempC: 94,
+      beanId: 'bean-1',
+    );
+
+    test('is stored and read back with every drip value', () async {
+      await repo.add(drip('d'));
+
+      expect(await repo.watchAll().first, [drip('d')]);
+    });
+
+    test('keeps water and brew time in the shared pour-over columns', () async {
+      await repo.add(drip('d'));
+
+      final row = await db.select(db.brews).getSingle();
+      expect(row.method, BrewMethod.drip);
+      expect(row.waterG, 500);
+      expect(row.totalTimeS, 330);
+      expect(row.machine, 'Moccamaster');
+      expect(row.bloomWaterG, isNull);
+      expect(row.pours, isNull);
+      expect(row.yieldG, isNull);
+    });
+
+    test('a drip brew with only water', () async {
+      final bare = drip('d', details: const DripDetails(waterG: 750));
+      await repo.add(bare);
+
+      final saved = (await repo.watchAll().first).single;
+      expect(saved, bare);
+      expect(saved.drip!.brewTimeS, isNull);
+      expect(saved.drip!.machine, isNull);
+    });
+
+    test('an edit can clear the machine and brew time', () async {
+      await repo.add(drip('d'));
+      final edited = drip('d', details: const DripDetails(waterG: 500));
+
+      await repo.update(edited);
+
+      final row = await db.select(db.brews).getSingle();
+      expect(row.machine, isNull);
+      expect(row.totalTimeS, isNull);
+      expect((await repo.watchAll().first).single, edited);
+    });
+
+    test('turning a drip brew into a pour-over clears the machine', () async {
+      await repo.add(drip('d'));
+      final pourOver = drip(
+        'd',
+      ).copyWith(details: const PourOverDetails(waterG: 500, totalTimeS: 240));
+
+      await repo.update(pourOver);
+
+      final row = await db.select(db.brews).getSingle();
+      expect(row.method, BrewMethod.pourOver);
+      expect(row.machine, isNull);
+      expect(row.totalTimeS, 240);
+      expect((await repo.watchAll().first).single, pourOver);
+    });
+
+    test('other brews store no machine', () async {
+      await repo.add(_brew('shot', DateTime(2026, 12, 1, 8)));
+
+      final row = await db.select(db.brews).getSingle();
+      expect(row.machine, isNull);
+    });
+  });
+
   group('the table refuses half-written brews', () {
     Future<void> insertRaw(String method, {double? yieldG, double? waterG}) =>
         db
@@ -620,6 +701,11 @@ void main() {
       expect(await db.select(db.brews).get(), isEmpty);
     });
 
+    test('a drip brew without water', () async {
+      await expectLater(insertRaw('drip', yieldG: 36), throwsA(anything));
+      expect(await db.select(db.brews).get(), isEmpty);
+    });
+
     test('but takes each with its main value', () async {
       await insertRaw('espresso', yieldG: 36);
       await db.delete(db.brews).go();
@@ -628,6 +714,8 @@ void main() {
       await insertRaw('tea', waterG: 250);
       await db.delete(db.brews).go();
       await insertRaw('gongfu', waterG: 100);
+      await db.delete(db.brews).go();
+      await insertRaw('drip', waterG: 500);
 
       expect(await db.select(db.brews).get(), hasLength(1));
     });

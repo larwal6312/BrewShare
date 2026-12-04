@@ -31,8 +31,9 @@ class Brews extends Table {
   RealColumn get pressureBar => real().nullable()();
   IntColumn get preinfusionS => integer().nullable()();
 
-  // Pour-over only, except water, which tea uses too (for gongfu it is the
-  // vessel size). Water is set on every pour-over, tea and gongfu session (see
+  // Pour-over only, except water, which tea and drip use too (for gongfu it is
+  // the vessel size), and total time, which drip uses as its brew time. Water
+  // is set on every pour-over, tea, gongfu session and drip brew (see
   // [customConstraints]).
   RealColumn get waterG => real().nullable()();
   RealColumn get bloomWaterG => real().nullable()();
@@ -57,6 +58,11 @@ class Brews extends Table {
   /// Every steep of the session, with its time and note (JSON).
   TextColumn get steeps =>
       text().map(const SteepsConverter()).withDefault(const Constant('[]'))();
+
+  // Drip only (plus water and total time above).
+
+  /// Which machine made it, like "Moccamaster". Null when none was given.
+  TextColumn get machine => text().nullable()();
 
   RealColumn get rating => real().nullable()();
   TextColumn get taste => textEnum<Taste>().nullable()();
@@ -97,6 +103,7 @@ class Brews extends Table {
     "CHECK ((method = 'espresso' AND yield_g IS NOT NULL) OR "
         "(method = 'pourOver' AND water_g IS NOT NULL) OR "
         "(method = 'tea' AND water_g IS NOT NULL) OR "
-        "(method = 'gongfu' AND water_g IS NOT NULL))",
+        "(method = 'gongfu' AND water_g IS NOT NULL) OR "
+        "(method = 'drip' AND water_g IS NOT NULL))",
   ];
 }

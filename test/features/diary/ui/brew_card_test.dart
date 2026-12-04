@@ -330,6 +330,53 @@ void main() {
     });
   });
 
+  group('drip', () {
+    Brew drip({int? brewTimeS, String? machine}) => Brew(
+      id: 'd',
+      brewedAt: DateTime(2026, 12, 4),
+      doseG: 30,
+      details: DripDetails(waterG: 500, brewTimeS: brewTimeS, machine: machine),
+    );
+
+    testWidgets('shows coffee, water, brew time and the machine', (
+      tester,
+    ) async {
+      await _pump(tester, drip(brewTimeS: 330, machine: 'Moccamaster'));
+
+      expect(find.text('Drip'), findsOneWidget);
+      expect(
+        find.text('30 g coffee, 500 g water, 5:30 · Moccamaster'),
+        findsOneWidget,
+      );
+      expect(find.text('1:16.7'), findsOneWidget);
+      expect(find.byIcon(Icons.coffee_maker_outlined), findsOneWidget);
+    });
+
+    testWidgets('leaves out the brew time and machine when not given', (
+      tester,
+    ) async {
+      await _pump(tester, drip());
+
+      expect(find.text('30 g coffee, 500 g water'), findsOneWidget);
+    });
+
+    testWidgets('a machine without a brew time', (tester) async {
+      await _pump(tester, drip(machine: 'Moccamaster'));
+
+      expect(
+        find.text('30 g coffee, 500 g water · Moccamaster'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a rated drip brew shows a bean', (tester) async {
+      await _pump(tester, drip().copyWith(rating: 8));
+
+      expect(find.byType(CoffeeBeanIcon), findsOneWidget);
+      expect(find.byIcon(Icons.eco), findsNothing);
+    });
+  });
+
   group('gongfu', () {
     Brew session(List<Steep> steeps) => Brew(
       id: 'g',
