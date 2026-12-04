@@ -1,8 +1,10 @@
 import 'package:brewshare/core/clock/clock_provider.dart';
 import 'package:brewshare/core/ids/id_provider.dart';
 import 'package:brewshare/features/beans/data/bean_providers.dart';
+import 'package:brewshare/features/beans/domain/bag.dart';
 import 'package:brewshare/features/beans/domain/bean.dart';
 import 'package:brewshare/features/brews/data/brew_providers.dart';
+import 'package:brewshare/features/brews/domain/bag_share.dart';
 import 'package:brewshare/features/brews/domain/brew.dart';
 import 'package:brewshare/features/brews/domain/brew_details.dart';
 import 'package:brewshare/features/brews/domain/taste.dart';
@@ -55,6 +57,7 @@ Future<void> _pump(
   List<Brew> history = const [],
   bool resetAfterSubmit = false,
   bool acceptRepeat = false,
+  List<Bag> bags = const [],
 }) async {
   tester.view.physicalSize = const Size(1000, 2400);
   tester.view.devicePixelRatio = 1;
@@ -68,7 +71,7 @@ Future<void> _pump(
         idGeneratorProvider.overrideWithValue(() => 'new-id'),
         teaRepositoryProvider.overrideWithValue(FakeTeaRepository()),
         beanRepositoryProvider.overrideWithValue(
-          FakeBeanRepository([const Bean(id: 'bean-1', name: 'Guji')]),
+          FakeBeanRepository([const Bean(id: 'bean-1', name: 'Guji')], bags),
         ),
         brewRepositoryProvider.overrideWithValue(FakeBrewRepository(history)),
       ],
@@ -323,6 +326,37 @@ void main() {
       await _type(tester, 'machine-field', 'M' * 50);
 
       expect(_text(tester, 'machine-field'), 'M' * 40);
+    });
+  });
+
+  group('beans and bags', () {
+    testWidgets('a drip brew takes its dose from the bean\'s bag', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        bags: [
+          Bag(
+            id: 'bag-1',
+            beanId: 'bean-1',
+            addedAt: DateTime(2026, 11, 20),
+            sizeG: 250,
+          ),
+        ],
+      );
+      await _pick(tester, 'Drip');
+      await tester.tap(find.byKey(const Key('bean-field')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Guji').last);
+      await tester.pumpAndSettle();
+
+      await _type(tester, 'dose-field', '30');
+      await _type(tester, 'water-field', '500');
+      await _submit(tester);
+
+      final saved = _submitted.single;
+      expect(saved.beanId, 'bean-1');
+      expect(saved.bagShares, const [BagShare(bagId: 'bag-1', grams: 30)]);
     });
   });
 
