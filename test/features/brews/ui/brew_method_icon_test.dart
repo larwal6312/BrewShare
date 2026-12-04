@@ -16,6 +16,10 @@ void main() {
     expect(BrewMethod.tea.icon, Icons.emoji_food_beverage_outlined);
   });
 
+  test('gongfu is a small bowl, like a gaiwan', () {
+    expect(BrewMethod.gongfu.icon, Icons.rice_bowl_outlined);
+  });
+
   test('every method has its own icon', () {
     final icons = BrewMethod.values.map((m) => m.icon).toSet();
     expect(icons, hasLength(BrewMethod.values.length));

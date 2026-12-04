@@ -368,6 +368,125 @@ void main() {
     });
   });
 
+  group('Steep', () {
+    test('holds its time and note', () {
+      const steep = Steep(seconds: 25, note: 'sweeter');
+      expect(steep.seconds, 25);
+      expect(steep.note, 'sweeter');
+    });
+
+    test('has no note unless given one', () {
+      expect(const Steep(seconds: 20).note, isNull);
+    });
+
+    test('two steeps with the same time and note are equal', () {
+      expect(
+        const Steep(seconds: 20, note: 'a'),
+        const Steep(seconds: 20, note: 'a'),
+      );
+      expect(
+        const Steep(seconds: 20, note: 'a').hashCode,
+        const Steep(seconds: 20, note: 'a').hashCode,
+      );
+    });
+
+    test('a different time or note makes them differ', () {
+      expect(const Steep(seconds: 20), isNot(const Steep(seconds: 25)));
+      expect(
+        const Steep(seconds: 20),
+        isNot(const Steep(seconds: 20, note: 'a')),
+      );
+    });
+
+    test('describes itself', () {
+      expect(const Steep(seconds: 20).toString(), 'Steep(20s)');
+      expect(const Steep(seconds: 20, note: 'a').toString(), 'Steep(20s, a)');
+    });
+  });
+
+  group('GongfuDetails', () {
+    const session = GongfuDetails(
+      vesselMl: 100,
+      rinse: true,
+      steeps: [
+        Steep(seconds: 10),
+        Steep(seconds: 15, note: 'floral'),
+      ],
+    );
+
+    test('belongs to gongfu', () {
+      expect(session.method, BrewMethod.gongfu);
+    });
+
+    test('starts with no rinse and no steeps', () {
+      const bare = GongfuDetails(vesselMl: 100);
+      expect(bare.rinse, isFalse);
+      expect(bare.steeps, isEmpty);
+    });
+
+    test('the ratio is leaf to one vessel of water: 5 g in 100 ml is 20', () {
+      expect(session.ratio(5), 20);
+    });
+
+    test('no ratio for no leaf', () {
+      expect(session.ratio(0), isNull);
+      expect(session.ratio(-1), isNull);
+    });
+
+    test('adds up the steep times', () {
+      expect(session.totalSteepS, 25);
+      expect(const GongfuDetails(vesselMl: 100).totalSteepS, 0);
+    });
+
+    test('equal when every value and steep matches', () {
+      const same = GongfuDetails(
+        vesselMl: 100,
+        rinse: true,
+        steeps: [
+          Steep(seconds: 10),
+          Steep(seconds: 15, note: 'floral'),
+        ],
+      );
+      expect(session, same);
+      expect(session.hashCode, same.hashCode);
+    });
+
+    test('differs on vessel, rinse, steeps or their order', () {
+      expect(session, isNot(session.copyWith(vesselMl: 120)));
+      expect(session, isNot(session.copyWith(rinse: false)));
+      expect(
+        session,
+        isNot(session.copyWith(steeps: const [Steep(seconds: 10)])),
+      );
+      expect(
+        session,
+        isNot(
+          session.copyWith(
+            steeps: const [
+              Steep(seconds: 15, note: 'floral'),
+              Steep(seconds: 10),
+            ],
+          ),
+        ),
+      );
+    });
+
+    test('copyWith keeps what it is not given', () {
+      expect(session.copyWith(), session);
+      final copy = session.copyWith(vesselMl: 80);
+      expect(copy.vesselMl, 80);
+      expect(copy.rinse, isTrue);
+      expect(copy.steeps, session.steeps);
+    });
+
+    test('describes itself', () {
+      expect(
+        session.toString(),
+        'GongfuDetails(100.0ml, 2 steeps, rinse: true)',
+      );
+    });
+  });
+
   group('across methods', () {
     test('details of different methods are never equal', () {
       // Same number in the "main" field, different methods.
@@ -388,6 +507,7 @@ void main() {
         EspressoDetails(yieldG: 36),
         PourOverDetails(waterG: 250),
         TeaDetails(waterG: 250),
+        GongfuDetails(vesselMl: 100),
       ];
 
       expect(all.map((d) => d.method).toSet(), BrewMethod.values.toSet());
@@ -398,6 +518,7 @@ void main() {
         EspressoDetails(:final yieldG) => 'shot of ${yieldG}g',
         PourOverDetails(:final waterG) => 'pour-over with ${waterG}g',
         TeaDetails(:final waterG) => 'tea in ${waterG}ml',
+        GongfuDetails(:final steeps) => 'gongfu, ${steeps.length} steeps',
       };
 
       expect(describe(const EspressoDetails(yieldG: 36)), 'shot of 36.0g');
@@ -406,6 +527,7 @@ void main() {
         'pour-over with 250.0g',
       );
       expect(describe(const TeaDetails(waterG: 250)), 'tea in 250.0ml');
+      expect(describe(const GongfuDetails(vesselMl: 100)), 'gongfu, 0 steeps');
     });
   });
 }

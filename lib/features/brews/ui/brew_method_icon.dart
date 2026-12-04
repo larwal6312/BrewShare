@@ -11,5 +11,7 @@ extension BrewMethodIcon on BrewMethod {
     BrewMethod.pourOver => Icons.filter_alt_outlined,
     // A teacup with a tea bag tag.
     BrewMethod.tea => Icons.emoji_food_beverage_outlined,
+    // A small bowl, the closest built-in shape to a gaiwan.
+    BrewMethod.gongfu => Icons.rice_bowl_outlined,
   };
 }

@@ -188,6 +188,28 @@ class $BrewsTable extends Brews with TableInfo<$BrewsTable, BrewRow> {
     requiredDuringInsert: false,
     defaultValue: const Constant('[]'),
   ).withConverter<List<TeaAddition>>($BrewsTable.$converteradditions);
+  static const VerificationMeta _rinseMeta = const VerificationMeta('rinse');
+  @override
+  late final GeneratedColumn<bool> rinse = GeneratedColumn<bool>(
+    'rinse',
+    aliasedName,
+    true,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("rinse" IN (0, 1))',
+    ),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<List<Steep>, String> steeps =
+      GeneratedColumn<String>(
+        'steeps',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('[]'),
+      ).withConverter<List<Steep>>($BrewsTable.$convertersteeps);
   static const VerificationMeta _ratingMeta = const VerificationMeta('rating');
   @override
   late final GeneratedColumn<double> rating = GeneratedColumn<double>(
@@ -317,6 +339,8 @@ class $BrewsTable extends Brews with TableInfo<$BrewsTable, BrewRow> {
     steepS,
     vessel,
     additions,
+    rinse,
+    steeps,
     rating,
     taste,
     notes,
@@ -450,6 +474,12 @@ class $BrewsTable extends Brews with TableInfo<$BrewsTable, BrewRow> {
       context.handle(
         _steepSMeta,
         steepS.isAcceptableOrUnknown(data['steep_s']!, _steepSMeta),
+      );
+    }
+    if (data.containsKey('rinse')) {
+      context.handle(
+        _rinseMeta,
+        rinse.isAcceptableOrUnknown(data['rinse']!, _rinseMeta),
       );
     }
     if (data.containsKey('rating')) {
@@ -594,6 +624,16 @@ class $BrewsTable extends Brews with TableInfo<$BrewsTable, BrewRow> {
           data['${effectivePrefix}additions'],
         )!,
       ),
+      rinse: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}rinse'],
+      ),
+      steeps: $BrewsTable.$convertersteeps.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}steeps'],
+        )!,
+      ),
       rating: attachedDatabase.typeMapping.read(
         DriftSqlType.double,
         data['${effectivePrefix}rating'],
@@ -660,6 +700,8 @@ class $BrewsTable extends Brews with TableInfo<$BrewsTable, BrewRow> {
       JsonTypeConverter2.asNullable($convertervessel);
   static TypeConverter<List<TeaAddition>, String> $converteradditions =
       const TeaAdditionsConverter();
+  static TypeConverter<List<Steep>, String> $convertersteeps =
+      const SteepsConverter();
   static JsonTypeConverter2<Taste, String, String> $convertertaste =
       const EnumNameConverter<Taste>(Taste.values);
   static JsonTypeConverter2<Taste?, String?, String?> $convertertasten =
@@ -693,6 +735,12 @@ class BrewRow extends DataClass implements Insertable<BrewRow> {
 
   /// What went into the cup (JSON).
   final List<TeaAddition> additions;
+
+  /// Whether the leaf was rinsed first. Null for other methods.
+  final bool? rinse;
+
+  /// Every steep of the session, with its time and note (JSON).
+  final List<Steep> steeps;
   final double? rating;
   final Taste? taste;
   final String? notes;
@@ -735,6 +783,8 @@ class BrewRow extends DataClass implements Insertable<BrewRow> {
     this.steepS,
     this.vessel,
     required this.additions,
+    this.rinse,
+    required this.steeps,
     this.rating,
     this.taste,
     this.notes,
@@ -802,6 +852,14 @@ class BrewRow extends DataClass implements Insertable<BrewRow> {
     {
       map['additions'] = Variable<String>(
         $BrewsTable.$converteradditions.toSql(additions),
+      );
+    }
+    if (!nullToAbsent || rinse != null) {
+      map['rinse'] = Variable<bool>(rinse);
+    }
+    {
+      map['steeps'] = Variable<String>(
+        $BrewsTable.$convertersteeps.toSql(steeps),
       );
     }
     if (!nullToAbsent || rating != null) {
@@ -888,6 +946,10 @@ class BrewRow extends DataClass implements Insertable<BrewRow> {
           ? const Value.absent()
           : Value(vessel),
       additions: Value(additions),
+      rinse: rinse == null && nullToAbsent
+          ? const Value.absent()
+          : Value(rinse),
+      steeps: Value(steeps),
       rating: rating == null && nullToAbsent
           ? const Value.absent()
           : Value(rating),
@@ -944,6 +1006,8 @@ class BrewRow extends DataClass implements Insertable<BrewRow> {
         serializer.fromJson<String?>(json['vessel']),
       ),
       additions: serializer.fromJson<List<TeaAddition>>(json['additions']),
+      rinse: serializer.fromJson<bool?>(json['rinse']),
+      steeps: serializer.fromJson<List<Steep>>(json['steeps']),
       rating: serializer.fromJson<double?>(json['rating']),
       taste: $BrewsTable.$convertertasten.fromJson(
         serializer.fromJson<String?>(json['taste']),
@@ -985,6 +1049,8 @@ class BrewRow extends DataClass implements Insertable<BrewRow> {
         $BrewsTable.$convertervesseln.toJson(vessel),
       ),
       'additions': serializer.toJson<List<TeaAddition>>(additions),
+      'rinse': serializer.toJson<bool?>(rinse),
+      'steeps': serializer.toJson<List<Steep>>(steeps),
       'rating': serializer.toJson<double?>(rating),
       'taste': serializer.toJson<String?>(
         $BrewsTable.$convertertasten.toJson(taste),
@@ -1020,6 +1086,8 @@ class BrewRow extends DataClass implements Insertable<BrewRow> {
     Value<int?> steepS = const Value.absent(),
     Value<Vessel?> vessel = const Value.absent(),
     List<TeaAddition>? additions,
+    Value<bool?> rinse = const Value.absent(),
+    List<Steep>? steeps,
     Value<double?> rating = const Value.absent(),
     Value<Taste?> taste = const Value.absent(),
     Value<String?> notes = const Value.absent(),
@@ -1050,6 +1118,8 @@ class BrewRow extends DataClass implements Insertable<BrewRow> {
     steepS: steepS.present ? steepS.value : this.steepS,
     vessel: vessel.present ? vessel.value : this.vessel,
     additions: additions ?? this.additions,
+    rinse: rinse.present ? rinse.value : this.rinse,
+    steeps: steeps ?? this.steeps,
     rating: rating.present ? rating.value : this.rating,
     taste: taste.present ? taste.value : this.taste,
     notes: notes.present ? notes.value : this.notes,
@@ -1096,6 +1166,8 @@ class BrewRow extends DataClass implements Insertable<BrewRow> {
       steepS: data.steepS.present ? data.steepS.value : this.steepS,
       vessel: data.vessel.present ? data.vessel.value : this.vessel,
       additions: data.additions.present ? data.additions.value : this.additions,
+      rinse: data.rinse.present ? data.rinse.value : this.rinse,
+      steeps: data.steeps.present ? data.steeps.value : this.steeps,
       rating: data.rating.present ? data.rating.value : this.rating,
       taste: data.taste.present ? data.taste.value : this.taste,
       notes: data.notes.present ? data.notes.value : this.notes,
@@ -1133,6 +1205,8 @@ class BrewRow extends DataClass implements Insertable<BrewRow> {
           ..write('steepS: $steepS, ')
           ..write('vessel: $vessel, ')
           ..write('additions: $additions, ')
+          ..write('rinse: $rinse, ')
+          ..write('steeps: $steeps, ')
           ..write('rating: $rating, ')
           ..write('taste: $taste, ')
           ..write('notes: $notes, ')
@@ -1168,6 +1242,8 @@ class BrewRow extends DataClass implements Insertable<BrewRow> {
     steepS,
     vessel,
     additions,
+    rinse,
+    steeps,
     rating,
     taste,
     notes,
@@ -1202,6 +1278,8 @@ class BrewRow extends DataClass implements Insertable<BrewRow> {
           other.steepS == this.steepS &&
           other.vessel == this.vessel &&
           other.additions == this.additions &&
+          other.rinse == this.rinse &&
+          other.steeps == this.steeps &&
           other.rating == this.rating &&
           other.taste == this.taste &&
           other.notes == this.notes &&
@@ -1234,6 +1312,8 @@ class BrewsCompanion extends UpdateCompanion<BrewRow> {
   final Value<int?> steepS;
   final Value<Vessel?> vessel;
   final Value<List<TeaAddition>> additions;
+  final Value<bool?> rinse;
+  final Value<List<Steep>> steeps;
   final Value<double?> rating;
   final Value<Taste?> taste;
   final Value<String?> notes;
@@ -1265,6 +1345,8 @@ class BrewsCompanion extends UpdateCompanion<BrewRow> {
     this.steepS = const Value.absent(),
     this.vessel = const Value.absent(),
     this.additions = const Value.absent(),
+    this.rinse = const Value.absent(),
+    this.steeps = const Value.absent(),
     this.rating = const Value.absent(),
     this.taste = const Value.absent(),
     this.notes = const Value.absent(),
@@ -1297,6 +1379,8 @@ class BrewsCompanion extends UpdateCompanion<BrewRow> {
     this.steepS = const Value.absent(),
     this.vessel = const Value.absent(),
     this.additions = const Value.absent(),
+    this.rinse = const Value.absent(),
+    this.steeps = const Value.absent(),
     this.rating = const Value.absent(),
     this.taste = const Value.absent(),
     this.notes = const Value.absent(),
@@ -1333,6 +1417,8 @@ class BrewsCompanion extends UpdateCompanion<BrewRow> {
     Expression<int>? steepS,
     Expression<String>? vessel,
     Expression<String>? additions,
+    Expression<bool>? rinse,
+    Expression<String>? steeps,
     Expression<double>? rating,
     Expression<String>? taste,
     Expression<String>? notes,
@@ -1365,6 +1451,8 @@ class BrewsCompanion extends UpdateCompanion<BrewRow> {
       if (steepS != null) 'steep_s': steepS,
       if (vessel != null) 'vessel': vessel,
       if (additions != null) 'additions': additions,
+      if (rinse != null) 'rinse': rinse,
+      if (steeps != null) 'steeps': steeps,
       if (rating != null) 'rating': rating,
       if (taste != null) 'taste': taste,
       if (notes != null) 'notes': notes,
@@ -1399,6 +1487,8 @@ class BrewsCompanion extends UpdateCompanion<BrewRow> {
     Value<int?>? steepS,
     Value<Vessel?>? vessel,
     Value<List<TeaAddition>>? additions,
+    Value<bool?>? rinse,
+    Value<List<Steep>>? steeps,
     Value<double?>? rating,
     Value<Taste?>? taste,
     Value<String?>? notes,
@@ -1431,6 +1521,8 @@ class BrewsCompanion extends UpdateCompanion<BrewRow> {
       steepS: steepS ?? this.steepS,
       vessel: vessel ?? this.vessel,
       additions: additions ?? this.additions,
+      rinse: rinse ?? this.rinse,
+      steeps: steeps ?? this.steeps,
       rating: rating ?? this.rating,
       taste: taste ?? this.taste,
       notes: notes ?? this.notes,
@@ -1509,6 +1601,14 @@ class BrewsCompanion extends UpdateCompanion<BrewRow> {
         $BrewsTable.$converteradditions.toSql(additions.value),
       );
     }
+    if (rinse.present) {
+      map['rinse'] = Variable<bool>(rinse.value);
+    }
+    if (steeps.present) {
+      map['steeps'] = Variable<String>(
+        $BrewsTable.$convertersteeps.toSql(steeps.value),
+      );
+    }
     if (rating.present) {
       map['rating'] = Variable<double>(rating.value);
     }
@@ -1575,6 +1675,8 @@ class BrewsCompanion extends UpdateCompanion<BrewRow> {
           ..write('steepS: $steepS, ')
           ..write('vessel: $vessel, ')
           ..write('additions: $additions, ')
+          ..write('rinse: $rinse, ')
+          ..write('steeps: $steeps, ')
           ..write('rating: $rating, ')
           ..write('taste: $taste, ')
           ..write('notes: $notes, ')
@@ -3180,6 +3282,8 @@ typedef $$BrewsTableCreateCompanionBuilder = BrewsCompanion Function({
   Value<int?> steepS,
   Value<Vessel?> vessel,
   Value<List<TeaAddition>> additions,
+  Value<bool?> rinse,
+  Value<List<Steep>> steeps,
   Value<double?> rating,
   Value<Taste?> taste,
   Value<String?> notes,
@@ -3212,6 +3316,8 @@ typedef $$BrewsTableUpdateCompanionBuilder = BrewsCompanion Function({
   Value<int?> steepS,
   Value<Vessel?> vessel,
   Value<List<TeaAddition>> additions,
+  Value<bool?> rinse,
+  Value<List<Steep>> steeps,
   Value<double?> rating,
   Value<Taste?> taste,
   Value<String?> notes,
@@ -3326,6 +3432,17 @@ class $$BrewsTableFilterComposer extends Composer<_$AppDatabase, $BrewsTable> {
     column: $table.additions,
     builder: (column) => ColumnWithTypeConverterFilters(column),
   );
+
+  ColumnFilters<bool> get rinse => $composableBuilder(
+    column: $table.rinse,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<List<Steep>, List<Steep>, String> get steeps =>
+      $composableBuilder(
+        column: $table.steeps,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
 
   ColumnFilters<double> get rating => $composableBuilder(
     column: $table.rating,
@@ -3485,6 +3602,16 @@ class $$BrewsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get rinse => $composableBuilder(
+    column: $table.rinse,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get steeps => $composableBuilder(
+    column: $table.steeps,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<double> get rating => $composableBuilder(
     column: $table.rating,
     builder: (column) => ColumnOrderings(column),
@@ -3616,6 +3743,12 @@ class $$BrewsTableAnnotationComposer
   GeneratedColumnWithTypeConverter<List<TeaAddition>, String> get additions =>
       $composableBuilder(column: $table.additions, builder: (column) => column);
 
+  GeneratedColumn<bool> get rinse =>
+      $composableBuilder(column: $table.rinse, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<List<Steep>, String> get steeps =>
+      $composableBuilder(column: $table.steeps, builder: (column) => column);
+
   GeneratedColumn<double> get rating =>
       $composableBuilder(column: $table.rating, builder: (column) => column);
 
@@ -3698,6 +3831,8 @@ class $$BrewsTableTableManager
                 Value<int?> steepS = const Value.absent(),
                 Value<Vessel?> vessel = const Value.absent(),
                 Value<List<TeaAddition>> additions = const Value.absent(),
+                Value<bool?> rinse = const Value.absent(),
+                Value<List<Steep>> steeps = const Value.absent(),
                 Value<double?> rating = const Value.absent(),
                 Value<Taste?> taste = const Value.absent(),
                 Value<String?> notes = const Value.absent(),
@@ -3729,6 +3864,8 @@ class $$BrewsTableTableManager
                 steepS: steepS,
                 vessel: vessel,
                 additions: additions,
+                rinse: rinse,
+                steeps: steeps,
                 rating: rating,
                 taste: taste,
                 notes: notes,
@@ -3762,6 +3899,8 @@ class $$BrewsTableTableManager
                 Value<int?> steepS = const Value.absent(),
                 Value<Vessel?> vessel = const Value.absent(),
                 Value<List<TeaAddition>> additions = const Value.absent(),
+                Value<bool?> rinse = const Value.absent(),
+                Value<List<Steep>> steeps = const Value.absent(),
                 Value<double?> rating = const Value.absent(),
                 Value<Taste?> taste = const Value.absent(),
                 Value<String?> notes = const Value.absent(),
@@ -3793,6 +3932,8 @@ class $$BrewsTableTableManager
                 steepS: steepS,
                 vessel: vessel,
                 additions: additions,
+                rinse: rinse,
+                steeps: steeps,
                 rating: rating,
                 taste: taste,
                 notes: notes,

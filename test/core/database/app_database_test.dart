@@ -6,6 +6,7 @@ import 'package:brewshare/features/brews/domain/brew.dart';
 import 'package:brewshare/features/brews/domain/brew_details.dart';
 import 'package:brewshare/features/brews/domain/brew_method.dart';
 import 'package:brewshare/features/brews/domain/flavor_tag.dart';
+import 'package:brewshare/features/brews/domain/taste.dart';
 import 'package:brewshare/features/teas/domain/tea.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
@@ -109,6 +110,38 @@ const _v8BrewsTable =
 /// The columns version 9 adds to brews.
 const _v9Columns = ['tea_id', 'steep_s', 'vessel', 'additions'];
 
+/// The columns version 10 adds to brews.
+const _v10Columns = ['rinse', 'steeps'];
+
+/// The version a fresh install and every upgrade end at.
+const _latest = 10;
+
+/// The tables exactly as version 9 of the app left them. Version 9 ended with
+/// a rebuild of brews, so a fresh install and an upgraded phone have the same
+/// layout (dumped from the emulator's version 9 database).
+const _v9BrewsTable =
+    'CREATE TABLE "brews" ("id" TEXT NOT NULL, "brewed_at" INTEGER NOT NULL, '
+    '"dose_g" REAL NOT NULL, "method" TEXT NOT NULL DEFAULT \'espresso\', '
+    '"yield_g" REAL NULL, "shot_time_s" INTEGER NULL, "grind_setting" TEXT NULL, '
+    '"water_temp_c" REAL NULL, "pressure_bar" REAL NULL, '
+    '"preinfusion_s" INTEGER NULL, "water_g" REAL NULL, "bloom_water_g" REAL NULL, '
+    '"bloom_s" INTEGER NULL, "pours" INTEGER NULL, "total_time_s" INTEGER NULL, '
+    '"steep_s" INTEGER NULL, "vessel" TEXT NULL, '
+    '"additions" TEXT NOT NULL DEFAULT \'[]\', "rating" REAL NULL, '
+    '"taste" TEXT NULL, "notes" TEXT NULL, "bean_id" TEXT NULL, '
+    '"tea_id" TEXT NULL, "bag_shares" TEXT NOT NULL DEFAULT \'[]\', '
+    '"based_on_brew_id" TEXT NULL, "flavors" TEXT NOT NULL DEFAULT \'[]\', '
+    '"created_at" INTEGER NOT NULL, "updated_at" INTEGER NOT NULL, '
+    '"deleted_at" INTEGER NULL, PRIMARY KEY ("id"), '
+    "CHECK ((method = 'espresso' AND yield_g IS NOT NULL) OR "
+    "(method = 'pourOver' AND water_g IS NOT NULL) OR "
+    "(method = 'tea' AND water_g IS NOT NULL)))";
+const _v9TeasTable =
+    'CREATE TABLE "teas" ("id" TEXT NOT NULL, "name" TEXT NOT NULL, '
+    '"type" TEXT NULL, "vendor" TEXT NULL, "origin" TEXT NULL, '
+    '"harvest_year" INTEGER NULL, "created_at" INTEGER NOT NULL, '
+    '"updated_at" INTEGER NOT NULL, "deleted_at" INTEGER NULL, PRIMARY KEY ("id"))';
+
 /// Whether [column] of [table] may hold null.
 bool _nullable(Database raw, String table, String column) =>
     raw
@@ -135,8 +168,9 @@ void main() {
     setUp(() => db = AppDatabase(NativeDatabase.memory()));
     tearDown(() => db.close());
 
-    test('schema version is 9', () {
-      expect(db.schemaVersion, 9);
+    test('schema version is 10', () {
+      expect(db.schemaVersion, 10);
+      expect(_latest, 10);
     });
 
     test('starts with empty brews, beans, bags and teas tables', () async {
@@ -164,6 +198,28 @@ void main() {
       await repo.add(tea);
 
       expect(await repo.getAll(), [tea]);
+    });
+
+    test('can store a gongfu session and read it back', () async {
+      final repo = DriftBrewRepository(db);
+      final session = Brew(
+        id: 'g',
+        brewedAt: DateTime(2026, 12, 3, 15),
+        doseG: 5,
+        details: const GongfuDetails(
+          vesselMl: 100,
+          rinse: true,
+          steeps: [
+            Steep(seconds: 10),
+            Steep(seconds: 15, note: 'sweet'),
+          ],
+        ),
+        teaId: 'tea-1',
+      );
+
+      await repo.add(session);
+
+      expect(await repo.getAll(), [session]);
     });
   });
 
@@ -241,12 +297,12 @@ void main() {
       expect(_columns(raw, 'beans'), isNot(contains('amount_g')));
     });
 
-    test('ends up with the version 8 and 9 brews columns', () async {
+    test('ends up with the version 8, 9 and 10 brews columns', () async {
       await db.select(db.brews).get();
 
       expect(
         _columns(raw, 'brews'),
-        containsAll([..._v8Columns, ..._v9Columns]),
+        containsAll([..._v8Columns, ..._v9Columns, ..._v10Columns]),
       );
       expect(_nullable(raw, 'brews', 'yield_g'), isTrue);
     });
@@ -258,10 +314,10 @@ void main() {
       expect(shots.map((s) => s.method).toSet(), {BrewMethod.espresso});
     });
 
-    test('moves the stored version to 9', () async {
+    test('moves the stored version to the latest', () async {
       await db.select(db.brews).get();
 
-      expect(_version(raw), 9);
+      expect(_version(raw), _latest);
     });
   });
 
@@ -351,12 +407,12 @@ void main() {
       },
     );
 
-    test('ends up with the version 8 and 9 brews columns', () async {
+    test('ends up with the version 8, 9 and 10 brews columns', () async {
       await db.select(db.brews).get();
 
       expect(
         _columns(raw, 'brews'),
-        containsAll([..._v8Columns, ..._v9Columns]),
+        containsAll([..._v8Columns, ..._v9Columns, ..._v10Columns]),
       );
       expect(_nullable(raw, 'brews', 'yield_g'), isTrue);
     });
@@ -368,10 +424,10 @@ void main() {
       expect(shots.map((s) => s.method).toSet(), {BrewMethod.espresso});
     });
 
-    test('moves the stored version to 9', () async {
+    test('moves the stored version to the latest', () async {
       await db.select(db.brews).get();
 
-      expect(_version(raw), 9);
+      expect(_version(raw), _latest);
     });
   });
 
@@ -523,12 +579,12 @@ void main() {
       },
     );
 
-    test('ends up with the version 8 and 9 brews columns', () async {
+    test('ends up with the version 8, 9 and 10 brews columns', () async {
       await db.select(db.brews).get();
 
       expect(
         _columns(raw, 'brews'),
-        containsAll([..._v8Columns, ..._v9Columns]),
+        containsAll([..._v8Columns, ..._v9Columns, ..._v10Columns]),
       );
       expect(_nullable(raw, 'brews', 'yield_g'), isTrue);
     });
@@ -540,10 +596,10 @@ void main() {
       expect(shots.map((s) => s.method).toSet(), {BrewMethod.espresso});
     });
 
-    test('moves the stored version to 9', () async {
+    test('moves the stored version to the latest', () async {
       await db.select(db.brews).get();
 
-      expect(_version(raw), 9);
+      expect(_version(raw), _latest);
     });
 
     test('can be opened again without redoing the upgrade', () async {
@@ -654,12 +710,12 @@ void main() {
       expect(bag.sizeG, 250);
     });
 
-    test('ends up with the version 8 and 9 brews columns', () async {
+    test('ends up with the version 8, 9 and 10 brews columns', () async {
       await db.select(db.brews).get();
 
       expect(
         _columns(raw, 'brews'),
-        containsAll([..._v8Columns, ..._v9Columns]),
+        containsAll([..._v8Columns, ..._v9Columns, ..._v10Columns]),
       );
       expect(_nullable(raw, 'brews', 'yield_g'), isTrue);
     });
@@ -671,10 +727,10 @@ void main() {
       expect(shots.map((s) => s.method).toSet(), {BrewMethod.espresso});
     });
 
-    test('moves the stored version to 9', () async {
+    test('moves the stored version to the latest', () async {
       await db.select(db.brews).get();
 
-      expect(_version(raw), 9);
+      expect(_version(raw), _latest);
     });
 
     test('new shots can be saved with several shares', () async {
@@ -765,12 +821,12 @@ void main() {
       expect(saved.basedOnBrewId, 'shot-1');
     });
 
-    test('ends up with the version 8 and 9 brews columns', () async {
+    test('ends up with the version 8, 9 and 10 brews columns', () async {
       await db.select(db.brews).get();
 
       expect(
         _columns(raw, 'brews'),
-        containsAll([..._v8Columns, ..._v9Columns]),
+        containsAll([..._v8Columns, ..._v9Columns, ..._v10Columns]),
       );
       expect(_nullable(raw, 'brews', 'yield_g'), isTrue);
     });
@@ -782,10 +838,10 @@ void main() {
       expect(shots.map((s) => s.method).toSet(), {BrewMethod.espresso});
     });
 
-    test('moves the stored version to 9', () async {
+    test('moves the stored version to the latest', () async {
       await db.select(db.brews).get();
 
-      expect(_version(raw), 9);
+      expect(_version(raw), _latest);
     });
   });
 
@@ -849,12 +905,12 @@ void main() {
       expect(saved.flavors, [FlavorTag.citrus]);
     });
 
-    test('ends up with the version 8 and 9 brews columns', () async {
+    test('ends up with the version 8, 9 and 10 brews columns', () async {
       await db.select(db.brews).get();
 
       expect(
         _columns(raw, 'brews'),
-        containsAll([..._v8Columns, ..._v9Columns]),
+        containsAll([..._v8Columns, ..._v9Columns, ..._v10Columns]),
       );
       expect(_nullable(raw, 'brews', 'yield_g'), isTrue);
     });
@@ -866,10 +922,10 @@ void main() {
       expect(shots.map((s) => s.method).toSet(), {BrewMethod.espresso});
     });
 
-    test('moves the stored version to 9', () async {
+    test('moves the stored version to the latest', () async {
       await db.select(db.brews).get();
 
-      expect(_version(raw), 9);
+      expect(_version(raw), _latest);
     });
   });
 
@@ -953,7 +1009,7 @@ void main() {
 
       expect(
         _columns(raw, 'brews'),
-        containsAll([..._v8Columns, ..._v9Columns]),
+        containsAll([..._v8Columns, ..._v9Columns, ..._v10Columns]),
       );
       final row = raw.select("SELECT * FROM brews WHERE id = 'shot-1'").single;
       expect(row['method'], 'espresso');
@@ -999,10 +1055,10 @@ void main() {
       expect(all.firstWhere((b) => b.id == 'po'), pourOver);
     });
 
-    test('moves the stored version to 9', () async {
+    test('moves the stored version to the latest', () async {
       await db.select(db.brews).get();
 
-      expect(_version(raw), 9);
+      expect(_version(raw), _latest);
     });
 
     test('can be opened again without redoing the upgrade', () async {
@@ -1016,7 +1072,7 @@ void main() {
       addTearDown(again.close);
 
       expect(await DriftBrewRepository(again).getAll(), hasLength(1));
-      expect(_version(raw), 9);
+      expect(_version(raw), _latest);
     });
   });
 
@@ -1058,13 +1114,13 @@ void main() {
       expect(shot.flavors, [FlavorTag.chocolate]);
     });
 
-    test('ends up at version 9 with the new columns', () async {
+    test('ends up at the latest version with the new columns', () async {
       await db.select(db.brews).get();
 
-      expect(_version(raw), 9);
+      expect(_version(raw), _latest);
       expect(
         _columns(raw, 'brews'),
-        containsAll([..._v8Columns, ..._v9Columns]),
+        containsAll([..._v8Columns, ..._v9Columns, ..._v10Columns]),
       );
       expect(await db.select(db.teas).get(), isEmpty);
       expect(_nullable(raw, 'brews', 'yield_g'), isTrue);
@@ -1254,10 +1310,10 @@ void main() {
       );
     });
 
-    test('moves the stored version to 9', () async {
+    test('moves the stored version to the latest', () async {
       await db.select(db.brews).get();
 
-      expect(_version(raw), 9);
+      expect(_version(raw), _latest);
     });
 
     test('can be opened again without redoing the upgrade', () async {
@@ -1271,7 +1327,259 @@ void main() {
       addTearDown(again.close);
 
       expect(await DriftBrewRepository(again).getAll(), hasLength(2));
-      expect(_version(raw), 9);
+      expect(_version(raw), _latest);
+    });
+  });
+
+  group('upgrading from version 9', () {
+    late Database raw;
+    late AppDatabase db;
+
+    setUp(() {
+      raw = sqlite3.openInMemory()
+        ..execute(_v9BrewsTable)
+        ..execute(_v4BeansTable)
+        ..execute(_v4BagsTable)
+        ..execute(_v9TeasTable)
+        ..execute(
+          "INSERT INTO teas (id, name, type, vendor, origin, harvest_year, "
+          "created_at, updated_at) VALUES ('tea-1', 'Da Hong Pao', 'oolong', "
+          "'Yunnan Sourcing', 'Wuyi', 2024, 1796000000, 1796000000)",
+        )
+        ..execute(
+          "INSERT INTO brews (id, brewed_at, dose_g, method, yield_g, "
+          "shot_time_s, grind_setting, water_temp_c, pressure_bar, "
+          "preinfusion_s, rating, taste, notes, bean_id, bag_shares, "
+          "based_on_brew_id, flavors, created_at, updated_at) VALUES "
+          "('shot', 1796000000, 18.0, 'espresso', 36.0, 28, '12', 93.0, "
+          "9.0, 6, 8.5, 'balanced', 'Sweet', 'bean-a', "
+          "'[{\"bagId\":\"bag-a\",\"grams\":18.0}]', 'shot-0', "
+          "'[\"citrus\"]', 1796000000, 1796000200)",
+        )
+        ..execute(
+          "INSERT INTO brews (id, brewed_at, dose_g, method, water_g, "
+          "bloom_water_g, bloom_s, pours, total_time_s, grind_setting, rating, "
+          "flavors, created_at, updated_at) VALUES ('po', 1796000100, 15.0, "
+          "'pourOver', 250.0, 45.0, 40, 3, 190, '22', 7.0, '[\"berry\"]', "
+          "1796000100, 1796000100)",
+        )
+        ..execute(
+          "INSERT INTO brews (id, brewed_at, dose_g, method, water_g, steep_s, "
+          "vessel, additions, water_temp_c, taste, tea_id, flavors, "
+          "created_at, updated_at) VALUES ('tea', 1796000300, 2.5, 'tea', "
+          "250.0, 180, 'teapot', '[\"milk\",\"honey\"]', 95.0, 'strong', "
+          "'tea-1', '[\"malty\"]', 1796000300, 1796000300)",
+        )
+        ..execute(
+          "INSERT INTO brews (id, brewed_at, dose_g, method, yield_g, "
+          "created_at, updated_at, deleted_at) VALUES ('gone', 1796000000, "
+          "18.0, 'espresso', 36.0, 1796000000, 1796000000, 1796000400)",
+        )
+        ..execute('PRAGMA user_version = 9');
+      db = AppDatabase(
+        NativeDatabase.opened(raw, closeUnderlyingOnClose: false),
+      );
+    });
+    tearDown(() async {
+      await db.close();
+      raw.close();
+    });
+
+    Future<Brew> read(String id) async =>
+        (await DriftBrewRepository(db).getAll()).firstWhere((b) => b.id == id);
+
+    test('every espresso value is kept', () async {
+      final shot = await read('shot');
+
+      expect(
+        shot.details,
+        const EspressoDetails(
+          yieldG: 36,
+          shotTimeS: 28,
+          pressureBar: 9,
+          preinfusionS: 6,
+        ),
+      );
+      expect(shot.doseG, 18);
+      expect(shot.grindSetting, '12');
+      expect(shot.waterTempC, 93);
+      expect(shot.rating, 8.5);
+      expect(shot.taste, Taste.balanced);
+      expect(shot.notes, 'Sweet');
+      expect(shot.beanId, 'bean-a');
+      expect(shot.bagShares, const [BagShare(bagId: 'bag-a', grams: 18)]);
+      expect(shot.basedOnBrewId, 'shot-0');
+      expect(shot.flavors, [FlavorTag.citrus]);
+    });
+
+    test('every pour-over value is kept', () async {
+      final po = await read('po');
+
+      expect(
+        po.details,
+        const PourOverDetails(
+          waterG: 250,
+          bloomWaterG: 45,
+          bloomS: 40,
+          pours: 3,
+          totalTimeS: 190,
+        ),
+      );
+      expect(po.grindSetting, '22');
+      expect(po.rating, 7);
+      expect(po.flavors, [FlavorTag.berry]);
+    });
+
+    test('every tea value is kept', () async {
+      final tea = await read('tea');
+
+      expect(
+        tea.details,
+        const TeaDetails(
+          waterG: 250,
+          steepS: 180,
+          vessel: Vessel.teapot,
+          additions: [TeaAddition.milk, TeaAddition.honey],
+        ),
+      );
+      expect(tea.doseG, 2.5);
+      expect(tea.waterTempC, 95);
+      expect(tea.taste, Taste.strong);
+      expect(tea.teaId, 'tea-1');
+      expect(tea.flavors, [FlavorTag.malty]);
+    });
+
+    test('a deleted brew stays deleted, with its timestamps', () async {
+      final rows = await db.select(db.brews).get();
+
+      expect(rows, hasLength(4));
+      final gone = rows.firstWhere((r) => r.id == 'gone');
+      expect(
+        gone.deletedAt,
+        DateTime.fromMillisecondsSinceEpoch(1796000400000),
+      );
+      expect(
+        rows.firstWhere((r) => r.id == 'shot').updatedAt,
+        DateTime.fromMillisecondsSinceEpoch(1796000200000),
+      );
+    });
+
+    test('keeps the tea untouched', () async {
+      final tea = await db.select(db.teas).getSingle();
+
+      expect(tea.name, 'Da Hong Pao');
+      expect(tea.type, TeaType.oolong);
+      expect(tea.vendor, 'Yunnan Sourcing');
+      expect(tea.harvestYear, 2024);
+    });
+
+    test('adds the gongfu columns, empty', () async {
+      await db.select(db.brews).get();
+
+      expect(_columns(raw, 'brews'), containsAll(_v10Columns));
+      for (final id in ['shot', 'po', 'tea']) {
+        final row = raw.select('SELECT * FROM brews WHERE id = ?', [id]).single;
+        expect(row['rinse'], isNull, reason: id);
+        expect(row['steeps'], '[]', reason: id);
+      }
+    });
+
+    test('a new gongfu session can be saved next to the rest', () async {
+      final repo = DriftBrewRepository(db);
+      final session = Brew(
+        id: 'g',
+        brewedAt: DateTime(2026, 12, 3, 15),
+        doseG: 5,
+        details: const GongfuDetails(
+          vesselMl: 100,
+          rinse: true,
+          steeps: [
+            Steep(seconds: 10),
+            Steep(seconds: 15, note: 'sweet'),
+          ],
+        ),
+        teaId: 'tea-1',
+      );
+
+      await repo.add(session);
+
+      final all = await repo.getAll();
+      expect(all.map((b) => b.method).toSet(), BrewMethod.values.toSet());
+      expect(all.firstWhere((b) => b.id == 'g'), session);
+    });
+
+    test('ends with the same brews table as a fresh install', () async {
+      await db.select(db.brews).get();
+      final freshRaw = sqlite3.openInMemory();
+      final fresh = AppDatabase(
+        NativeDatabase.opened(freshRaw, closeUnderlyingOnClose: false),
+      );
+      await fresh.select(fresh.brews).get();
+      addTearDown(() async {
+        await fresh.close();
+        freshRaw.close();
+      });
+
+      String brewsSql(Database d) =>
+          d
+                  .select("SELECT sql FROM sqlite_master WHERE name = 'brews'")
+                  .single['sql']
+              as String;
+      expect(brewsSql(raw), brewsSql(freshRaw));
+      expect(
+        brewsSql(raw),
+        contains("method = 'gongfu' AND water_g IS NOT NULL"),
+      );
+    });
+
+    test('the table refuses a gongfu session without a vessel size', () async {
+      await db.select(db.brews).get();
+
+      expect(
+        () => raw.execute(
+          "INSERT INTO brews (id, brewed_at, dose_g, method, created_at, "
+          "updated_at) VALUES ('bad', 1, 5.0, 'gongfu', 1, 1)",
+        ),
+        throwsA(isA<SqliteException>()),
+      );
+    });
+
+    test(
+      'still refuses an espresso without a yield or a tea without water',
+      () async {
+        await db.select(db.brews).get();
+
+        for (final method in ['espresso', 'tea', 'pourOver']) {
+          expect(
+            () => raw.execute(
+              "INSERT INTO brews (id, brewed_at, dose_g, method, created_at, "
+              "updated_at) VALUES ('bad', 1, 5.0, '$method', 1, 1)",
+            ),
+            throwsA(isA<SqliteException>()),
+            reason: method,
+          );
+        }
+      },
+    );
+
+    test('moves the stored version to the latest', () async {
+      await db.select(db.brews).get();
+
+      expect(_version(raw), _latest);
+    });
+
+    test('can be opened again without redoing the upgrade', () async {
+      await db.select(db.brews).get();
+      await db.close();
+
+      // Adding the gongfu columns a second time would throw.
+      final again = AppDatabase(
+        NativeDatabase.opened(raw, closeUnderlyingOnClose: false),
+      );
+      addTearDown(again.close);
+
+      expect(await DriftBrewRepository(again).getAll(), hasLength(3));
+      expect(_version(raw), _latest);
     });
   });
 }

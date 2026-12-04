@@ -490,6 +490,99 @@ void main() {
     });
   });
 
+  group('gongfu', () {
+    Brew session(String id, {GongfuDetails? details}) => Brew(
+      id: id,
+      brewedAt: DateTime(2026, 12, 3, 15),
+      doseG: 5,
+      details:
+          details ??
+          const GongfuDetails(
+            vesselMl: 100,
+            rinse: true,
+            steeps: [
+              Steep(seconds: 10),
+              Steep(seconds: 15, note: 'opening up'),
+              Steep(seconds: 20),
+            ],
+          ),
+      waterTempC: 98,
+      teaId: 'tea-1',
+    );
+
+    test('is stored and read back with every gongfu value', () async {
+      await repo.add(session('g'));
+
+      expect(await repo.watchAll().first, [session('g')]);
+    });
+
+    test('keeps the vessel size in the shared water column', () async {
+      await repo.add(session('g'));
+
+      final row = await db.select(db.brews).getSingle();
+      expect(row.method, BrewMethod.gongfu);
+      expect(row.waterG, 100);
+      expect(row.rinse, isTrue);
+      expect(row.steepS, isNull);
+      expect(row.yieldG, isNull);
+    });
+
+    test('a session with no rinse and no steeps yet', () async {
+      final bare = session('g', details: const GongfuDetails(vesselMl: 80));
+      await repo.add(bare);
+
+      final saved = (await repo.watchAll().first).single;
+      expect(saved, bare);
+      expect(saved.gongfu!.rinse, isFalse);
+      expect(saved.gongfu!.steeps, isEmpty);
+    });
+
+    test('an edit can add a steep and drop the rinse', () async {
+      await repo.add(session('g'));
+      final edited = session(
+        'g',
+        details: const GongfuDetails(
+          vesselMl: 100,
+          steeps: [
+            Steep(seconds: 10),
+            Steep(seconds: 15, note: 'opening up'),
+            Steep(seconds: 20),
+            Steep(seconds: 30, note: 'fading'),
+          ],
+        ),
+      );
+
+      await repo.update(edited);
+
+      expect((await repo.watchAll().first).single, edited);
+    });
+
+    test(
+      'turning a session into a western tea clears the gongfu values',
+      () async {
+        await repo.add(session('g'));
+        final western = session('g')
+            .copyWith(details: const TeaDetails(waterG: 250, steepS: 180));
+
+        await repo.update(western);
+
+        final row = await db.select(db.brews).getSingle();
+        expect(row.method, BrewMethod.tea);
+        expect(row.rinse, isNull);
+        expect(row.steeps, isEmpty);
+        expect((await repo.watchAll().first).single, western);
+      },
+    );
+
+    test('other brews store no rinse and no steeps', () async {
+      await repo.add(_brew('shot', DateTime(2026, 12, 1, 8)));
+
+      final row = await db.select(db.brews).getSingle();
+      expect(row.rinse, isNull);
+      expect(row.steeps, isEmpty);
+    });
+  });
+
   group('the table refuses half-written brews', () {
     Future<void> insertRaw(String method, {double? yieldG, double? waterG}) =>
         db
@@ -522,12 +615,19 @@ void main() {
       expect(await db.select(db.brews).get(), isEmpty);
     });
 
+    test('a gongfu session without a vessel size', () async {
+      await expectLater(insertRaw('gongfu', yieldG: 36), throwsA(anything));
+      expect(await db.select(db.brews).get(), isEmpty);
+    });
+
     test('but takes each with its main value', () async {
       await insertRaw('espresso', yieldG: 36);
       await db.delete(db.brews).go();
       await insertRaw('pourOver', waterG: 250);
       await db.delete(db.brews).go();
       await insertRaw('tea', waterG: 250);
+      await db.delete(db.brews).go();
+      await insertRaw('gongfu', waterG: 100);
 
       expect(await db.select(db.brews).get(), hasLength(1));
     });

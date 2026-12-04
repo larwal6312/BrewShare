@@ -100,6 +100,12 @@ class Brew {
     _ => null,
   };
 
+  /// The gongfu values, or null when this isn't a gongfu session.
+  GongfuDetails? get gongfu => switch (details) {
+    GongfuDetails d => d,
+    _ => null,
+  };
+
   /// Brew ratio for this method (see [BrewDetails.ratio]).
   double? get ratio => details.ratio(doseG);
 

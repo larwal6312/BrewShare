@@ -21,7 +21,10 @@ enum BrewMethod {
   pourOver('Pour-over', RatioBasis.waterIn, DrinkKind.coffee),
 
   /// Tea steeped once, in a mug, teapot or infuser ("western" style).
-  tea('Tea', RatioBasis.waterIn, DrinkKind.tea);
+  tea('Tea', RatioBasis.waterIn, DrinkKind.tea),
+
+  /// Tea in a small gaiwan or pot, steeped many times in a row (a session).
+  gongfu('Gongfu', RatioBasis.waterIn, DrinkKind.tea);
 
   const BrewMethod(this.label, this.ratioBasis, this.kind);
 

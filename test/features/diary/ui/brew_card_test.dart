@@ -330,6 +330,49 @@ void main() {
     });
   });
 
+  group('gongfu', () {
+    Brew session(List<Steep> steeps) => Brew(
+      id: 'g',
+      brewedAt: DateTime(2026, 12, 3),
+      doseG: 5,
+      details: GongfuDetails(vesselMl: 100, steeps: steeps),
+    );
+
+    testWidgets('shows leaf, vessel and how many steeps', (tester) async {
+      await _pump(
+        tester,
+        session(const [Steep(seconds: 10), Steep(seconds: 15)]),
+      );
+
+      expect(find.text('Gongfu'), findsOneWidget);
+      expect(find.text('5 g leaf, 100 ml, 2 steeps'), findsOneWidget);
+      expect(find.text('1:20.0'), findsOneWidget);
+      expect(find.byIcon(Icons.rice_bowl_outlined), findsOneWidget);
+    });
+
+    testWidgets('one steep is singular', (tester) async {
+      await _pump(tester, session(const [Steep(seconds: 10)]));
+
+      expect(find.text('5 g leaf, 100 ml, 1 steep'), findsOneWidget);
+    });
+
+    testWidgets('no steeps yet leaves the count out', (tester) async {
+      await _pump(tester, session(const []));
+
+      expect(find.text('5 g leaf, 100 ml'), findsOneWidget);
+    });
+
+    testWidgets('a rated session shows a leaf', (tester) async {
+      await _pump(
+        tester,
+        session(const [Steep(seconds: 10)]).copyWith(rating: 9),
+      );
+
+      expect(find.byIcon(Icons.eco), findsOneWidget);
+      expect(find.byType(CoffeeBeanIcon), findsNothing);
+    });
+  });
+
   testWidgets('an espresso shows the cup icon', (tester) async {
     await _pump(tester, _brew());
 

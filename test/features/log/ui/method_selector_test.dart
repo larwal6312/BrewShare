@@ -43,6 +43,15 @@ void main() {
     ]);
   });
 
+  // Gongfu is logged from tea step 13, when the form has its fields.
+  testWidgets('gongfu has no chip yet', (tester) async {
+    await _pump(tester, BrewMethod.espresso);
+
+    expect(loggableMethods, isNot(contains(BrewMethod.gongfu)));
+    expect(find.byKey(const Key('method-gongfu')), findsNothing);
+    expect(find.text('Gongfu'), findsNothing);
+  });
+
   testWidgets('tea has a chip with the teacup icon', (tester) async {
     await _pump(tester, BrewMethod.espresso);
 

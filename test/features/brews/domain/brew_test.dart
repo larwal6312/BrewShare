@@ -116,6 +116,27 @@ void main() {
       expect(brew.pourOver, isNull);
     });
 
+    test('a gongfu brew reports gongfu', () {
+      final brew = Brew(
+        id: 'g',
+        brewedAt: DateTime(2026, 12, 3),
+        doseG: 5,
+        details: const GongfuDetails(vesselMl: 100),
+      );
+
+      expect(brew.method, BrewMethod.gongfu);
+      expect(brew.gongfu, const GongfuDetails(vesselMl: 100));
+      expect(brew.tea, isNull);
+      expect(brew.espresso, isNull);
+      expect(brew.pourOver, isNull);
+      expect(brew.ratioLabel, '1:20.0');
+    });
+
+    test('other brews have no gongfu values', () {
+      expect(_tea().gongfu, isNull);
+      expect(_pourOver().gongfu, isNull);
+    });
+
     test('a tea brew keeps the tea it was made with', () {
       expect(_tea().teaId, 'tea-1');
     });

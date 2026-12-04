@@ -56,6 +56,12 @@ class BrewCard extends StatelessWidget {
         if (steepS != null) formatMinutes(steepS),
         if (additions.isNotEmpty) additionsPhrase(additions),
       ],
+      GongfuDetails(:final vesselMl, :final steeps) => [
+        '${formatNumber(brew.doseG)} g leaf',
+        '${formatNumber(vesselMl)} ml',
+        if (steeps.isNotEmpty)
+          steeps.length == 1 ? '1 steep' : '${steeps.length} steeps',
+      ],
     }.join(', ');
     final method = brew.method;
     final title = beanName ?? teaName;

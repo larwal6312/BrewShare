@@ -104,6 +104,7 @@ class DriftBrewRepository implements BrewRepository {
     final espresso = brew.espresso;
     final pourOver = brew.pourOver;
     final tea = brew.tea;
+    final gongfu = brew.gongfu;
     return BrewsCompanion(
       brewedAt: Value(brew.brewedAt),
       doseG: Value(brew.doseG),
@@ -112,7 +113,7 @@ class DriftBrewRepository implements BrewRepository {
       shotTimeS: Value(espresso?.shotTimeS),
       pressureBar: Value(espresso?.pressureBar),
       preinfusionS: Value(espresso?.preinfusionS),
-      waterG: Value(pourOver?.waterG ?? tea?.waterG),
+      waterG: Value(pourOver?.waterG ?? tea?.waterG ?? gongfu?.vesselMl),
       bloomWaterG: Value(pourOver?.bloomWaterG),
       bloomS: Value(pourOver?.bloomS),
       pours: Value(pourOver?.pours),
@@ -120,6 +121,8 @@ class DriftBrewRepository implements BrewRepository {
       steepS: Value(tea?.steepS),
       vessel: Value(tea?.vessel),
       additions: Value(tea?.additions ?? const []),
+      rinse: Value(gongfu?.rinse),
+      steeps: Value(gongfu?.steeps ?? const []),
       grindSetting: Value(brew.grindSetting),
       waterTempC: Value(brew.waterTempC),
       rating: Value(brew.rating),
@@ -157,6 +160,11 @@ class DriftBrewRepository implements BrewRepository {
         steepS: row.steepS,
         vessel: row.vessel,
         additions: row.additions,
+      ),
+      BrewMethod.gongfu => GongfuDetails(
+        vesselMl: row.waterG!,
+        rinse: row.rinse ?? false,
+        steeps: row.steeps,
       ),
     },
     grindSetting: row.grindSetting,

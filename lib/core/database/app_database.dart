@@ -7,6 +7,7 @@ import '../../features/beans/domain/bean.dart';
 import '../../features/brews/data/bag_shares_converter.dart';
 import '../../features/brews/data/brews_table.dart';
 import '../../features/brews/data/flavor_tags_converter.dart';
+import '../../features/brews/data/steeps_converter.dart';
 import '../../features/brews/data/tea_additions_converter.dart';
 import '../../features/brews/domain/bag_share.dart';
 import '../../features/brews/domain/brew_details.dart';
@@ -40,9 +41,10 @@ class AppDatabase extends _$AppDatabase {
   /// a shot can be a repeat of an earlier one. 7: a shot can have flavor
   /// tags. 8: brews have a method (espresso or pour-over) with pour-over
   /// columns, and yield is only required for espresso. 9: teas, and brews
-  /// can be tea (with a tea, steep time, vessel and additions).
+  /// can be tea (with a tea, steep time, vessel and additions). 10: brews can
+  /// be gongfu sessions (with a rinse and a list of steeps).
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -102,11 +104,16 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(brews, brews.steepS);
         await m.addColumn(brews, brews.vessel);
         await m.addColumn(brews, brews.additions);
+      }
+      if (from < 10) {
+        await m.addColumn(brews, brews.rinse);
+        await m.addColumn(brews, brews.steeps);
         // Rebuild brews from the current definition, once for every older
-        // version: the method check gains tea (a check can't be changed in
-        // place), yield becomes optional (before version 8), and the old
-        // single-bag column is dropped (before version 5). Every column above
-        // has to exist before this, since the rebuild copies all of them.
+        // version: the method check gains gongfu (and tea, before version 9;
+        // a check can't be changed in place), yield becomes optional (before
+        // version 8), and the old single-bag column is dropped (before
+        // version 5). Every column above has to exist before this, since the
+        // rebuild copies all of them.
         await m.alterTable(TableMigration(brews));
       }
     },

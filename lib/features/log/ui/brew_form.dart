@@ -213,6 +213,8 @@ class _BrewFormState extends ConsumerState<BrewForm> {
       BrewMethod.espresso => _yield.text,
       BrewMethod.pourOver => _water.text,
       BrewMethod.tea => _teaWater.text,
+      // Not on the form until gongfu step 13.
+      BrewMethod.gongfu => '',
     });
     if (dose == null || other == null) return null;
     final ratio = brewRatio(dose, other);
@@ -482,6 +484,11 @@ class _BrewFormState extends ConsumerState<BrewForm> {
                 if (_additions.contains(a)) a,
             ],
           ),
+          // Gongfu has no chip and no fields until gongfu step 13, so the
+          // form never stands on it.
+          BrewMethod.gongfu => throw UnsupportedError(
+            'Gongfu sessions cannot be logged yet',
+          ),
         },
         // Tea has no grind field, so nothing typed for coffee is kept.
         grindSetting: isTea ? null : trimmedOrNull(_grind.text),
@@ -599,6 +606,7 @@ class _BrewFormState extends ConsumerState<BrewForm> {
                 bloomSeconds: bloomTarget(parseWholeNumber(_bloomTime.text)),
               ),
               BrewMethod.tea => _steepTimer(teas, teaId),
+              BrewMethod.gongfu => const SizedBox.shrink(),
             },
             const SizedBox(height: 16),
           ],
@@ -624,6 +632,7 @@ class _BrewFormState extends ConsumerState<BrewForm> {
             BrewMethod.espresso => _espressoFields(theme, changes),
             BrewMethod.pourOver => _pourOverFields(theme, changes),
             BrewMethod.tea => _teaFields(theme, changes),
+            BrewMethod.gongfu => const [],
           },
           const SizedBox(height: 24),
           Text('How did it taste?', style: theme.textTheme.titleSmall),

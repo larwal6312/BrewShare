@@ -8,6 +8,7 @@ void main() {
       BrewMethod.espresso,
       BrewMethod.pourOver,
       BrewMethod.tea,
+      BrewMethod.gongfu,
     ]);
   });
 
@@ -15,12 +16,14 @@ void main() {
     expect(BrewMethod.espresso.label, 'Espresso');
     expect(BrewMethod.pourOver.label, 'Pour-over');
     expect(BrewMethod.tea.label, 'Tea');
+    expect(BrewMethod.gongfu.label, 'Gongfu');
   });
 
   test('stored names never change (the database keeps them)', () {
     expect(BrewMethod.espresso.name, 'espresso');
     expect(BrewMethod.pourOver.name, 'pourOver');
     expect(BrewMethod.tea.name, 'tea');
+    expect(BrewMethod.gongfu.name, 'gongfu');
   });
 
   test('espresso compares the dose to drink out', () {
@@ -33,6 +36,10 @@ void main() {
 
   test('tea compares the leaf to water in', () {
     expect(BrewMethod.tea.ratioBasis, RatioBasis.waterIn);
+  });
+
+  test('gongfu compares the leaf to one vessel of water', () {
+    expect(BrewMethod.gongfu.ratioBasis, RatioBasis.waterIn);
   });
 
   test('every method has a non-empty label', () {
@@ -51,8 +58,9 @@ void main() {
       expect(BrewMethod.pourOver.kind, DrinkKind.coffee);
     });
 
-    test('tea makes tea', () {
+    test('tea and gongfu make tea', () {
       expect(BrewMethod.tea.kind, DrinkKind.tea);
+      expect(BrewMethod.gongfu.kind, DrinkKind.tea);
     });
   });
 }

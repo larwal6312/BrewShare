@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 
 import 'bag_shares_converter.dart';
 import 'flavor_tags_converter.dart';
+import 'steeps_converter.dart';
 import 'tea_additions_converter.dart';
 import '../domain/brew_details.dart';
 import '../domain/brew_method.dart';
@@ -30,8 +31,9 @@ class Brews extends Table {
   RealColumn get pressureBar => real().nullable()();
   IntColumn get preinfusionS => integer().nullable()();
 
-  // Pour-over only, except water, which tea uses too. Water is set on every
-  // pour-over and tea (see [customConstraints]).
+  // Pour-over only, except water, which tea uses too (for gongfu it is the
+  // vessel size). Water is set on every pour-over, tea and gongfu session (see
+  // [customConstraints]).
   RealColumn get waterG => real().nullable()();
   RealColumn get bloomWaterG => real().nullable()();
   IntColumn get bloomS => integer().nullable()();
@@ -46,6 +48,15 @@ class Brews extends Table {
   TextColumn get additions => text()
       .map(const TeaAdditionsConverter())
       .withDefault(const Constant('[]'))();
+
+  // Gongfu only (plus water above, holding the vessel size).
+
+  /// Whether the leaf was rinsed first. Null for other methods.
+  BoolColumn get rinse => boolean().nullable()();
+
+  /// Every steep of the session, with its time and note (JSON).
+  TextColumn get steeps =>
+      text().map(const SteepsConverter()).withDefault(const Constant('[]'))();
 
   RealColumn get rating => real().nullable()();
   TextColumn get taste => textEnum<Taste>().nullable()();
@@ -85,6 +96,7 @@ class Brews extends Table {
   List<String> get customConstraints => const [
     "CHECK ((method = 'espresso' AND yield_g IS NOT NULL) OR "
         "(method = 'pourOver' AND water_g IS NOT NULL) OR "
-        "(method = 'tea' AND water_g IS NOT NULL))",
+        "(method = 'tea' AND water_g IS NOT NULL) OR "
+        "(method = 'gongfu' AND water_g IS NOT NULL))",
   ];
 }

@@ -242,3 +242,92 @@ bool _sameAdditions(List<TeaAddition> a, List<TeaAddition> b) {
   }
   return true;
 }
+
+/// One steep in a gongfu session: how long it was, and a note if any.
+///
+/// Immutable.
+final class Steep {
+  const Steep({required this.seconds, this.note});
+
+  /// How long the water sat on the leaf, in seconds.
+  final int seconds;
+
+  /// What it was like, like "sweeter now". Null when none was written.
+  final String? note;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Steep && other.seconds == seconds && other.note == note;
+
+  @override
+  int get hashCode => Object.hash(seconds, note);
+
+  @override
+  String toString() =>
+      note == null ? 'Steep(${seconds}s)' : 'Steep(${seconds}s, $note)';
+}
+
+/// What a gongfu session records beyond the shared fields: a small vessel
+/// filled again and again, so many short steeps of the same leaf. The leaf
+/// amount is the brew's dose.
+final class GongfuDetails extends BrewDetails {
+  const GongfuDetails({
+    required this.vesselMl,
+    this.rinse = false,
+    this.steeps = const [],
+  });
+
+  /// How much water the vessel holds, in ml: what each steep uses.
+  final double vesselMl;
+
+  /// Whether the leaf was rinsed first (a quick pour that is thrown away).
+  final bool rinse;
+
+  /// Every steep, in the order they were made.
+  final List<Steep> steeps;
+
+  @override
+  BrewMethod get method => BrewMethod.gongfu;
+
+  /// Leaf to one vessel of water: 5 g in a 100 ml gaiwan is 20.
+  @override
+  double? ratio(double doseG) => brewRatio(doseG, vesselMl);
+
+  /// All the steep times added up, in seconds.
+  int get totalSteepS => steeps.fold(0, (sum, s) => sum + s.seconds);
+
+  /// A copy with the given fields replaced. Fields left out keep their value.
+  GongfuDetails copyWith({
+    double? vesselMl,
+    bool? rinse,
+    List<Steep>? steeps,
+  }) => GongfuDetails(
+    vesselMl: vesselMl ?? this.vesselMl,
+    rinse: rinse ?? this.rinse,
+    steeps: steeps ?? this.steeps,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is GongfuDetails &&
+          other.vesselMl == vesselMl &&
+          other.rinse == rinse &&
+          _sameSteeps(other.steeps, steeps);
+
+  @override
+  int get hashCode => Object.hash(vesselMl, rinse, Object.hashAll(steeps));
+
+  @override
+  String toString() =>
+      'GongfuDetails(${vesselMl}ml, ${steeps.length} steeps, rinse: $rinse)';
+}
+
+bool _sameSteeps(List<Steep> a, List<Steep> b) {
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
+}
