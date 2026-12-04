@@ -6,6 +6,7 @@ import 'package:brewshare/features/brews/data/brew_providers.dart';
 import 'package:brewshare/features/brews/domain/brew.dart';
 import 'package:brewshare/features/brews/domain/brew_details.dart';
 import 'package:brewshare/features/brews/domain/taste.dart';
+import 'package:brewshare/features/log/data/repeat_request.dart';
 import 'package:brewshare/features/log/ui/brew_form.dart';
 import 'package:brewshare/features/teas/data/tea_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -46,12 +47,14 @@ final _bonavita = Brew(
 );
 
 late List<Brew> _submitted;
+late ProviderContainer _container;
 
 Future<void> _pump(
   WidgetTester tester, {
   Brew? initial,
   List<Brew> history = const [],
   bool resetAfterSubmit = false,
+  bool acceptRepeat = false,
 }) async {
   tester.view.physicalSize = const Size(1000, 2400);
   tester.view.devicePixelRatio = 1;
@@ -75,6 +78,7 @@ Future<void> _pump(
             initial: initial,
             submitLabel: 'Save brew',
             resetAfterSubmit: resetAfterSubmit,
+            acceptRepeat: acceptRepeat,
             onSubmit: (b) async => _submitted.add(b),
           ),
         ),
@@ -83,7 +87,25 @@ Future<void> _pump(
   );
   // Let the brews load, so the form can pick its default method.
   await tester.pumpAndSettle();
+  _container = ProviderScope.containerOf(tester.element(find.byType(BrewForm)));
 }
+
+Future<void> _repeat(WidgetTester tester, Brew source) async {
+  _container.read(repeatRequestProvider.notifier).request(source);
+  await tester.pumpAndSettle();
+}
+
+String? _helper(WidgetTester tester, String key) => tester
+    .widget<InputDecorator>(
+      find
+          .descendant(
+            of: find.byKey(Key(key)),
+            matching: find.byType(InputDecorator),
+          )
+          .first,
+    )
+    .decoration
+    .helperText;
 
 String _text(WidgetTester tester, String key) =>
     tester.widget<TextFormField>(find.byKey(Key(key))).controller!.text;
@@ -419,6 +441,181 @@ void main() {
         const PourOverDetails(waterG: 500, totalTimeS: 330),
       );
       expect(saved.notes, 'Smooth');
+    });
+  });
+
+  group('repeating a drip brew', () {
+    testWidgets('fills in its values, but not how it tasted', (tester) async {
+      await _pump(tester, acceptRepeat: true);
+      await _pick(tester, 'Espresso');
+
+      await _repeat(tester, _drip);
+
+      expect(_methodSelected(tester, 'drip'), isTrue);
+      expect(_text(tester, 'dose-field'), '30');
+      expect(_text(tester, 'water-field'), '500');
+      expect(_text(tester, 'total-time-field'), '330');
+      expect(_text(tester, 'machine-field'), 'Moccamaster');
+      expect(_text(tester, 'grind-field'), 'medium');
+      expect(_text(tester, 'temp-field'), '93');
+      expect(_text(tester, 'notes-field'), isEmpty);
+      expect(_ratio(tester), '1:16.7');
+      expect(find.byKey(const Key('repeat-banner')), findsOneWidget);
+    });
+
+    testWidgets('saves the same drip values, based on the brew', (
+      tester,
+    ) async {
+      await _pump(tester, acceptRepeat: true);
+      await _repeat(tester, _drip);
+
+      await _submit(tester);
+
+      final saved = _submitted.single;
+      expect(saved.details, _drip.details);
+      expect(saved.basedOnBrewId, 'drip-1');
+      expect(saved.taste, isNull);
+      expect(saved.rating, isNull);
+    });
+
+    testWidgets('keeps its own machine, not the newest one', (tester) async {
+      await _pump(tester, history: [_drip, _bonavita], acceptRepeat: true);
+      expect(_text(tester, 'machine-field'), 'Bonavita');
+
+      await _repeat(tester, _drip);
+
+      expect(_text(tester, 'machine-field'), 'Moccamaster');
+    });
+
+    testWidgets('a brew without a machine leaves the field empty', (
+      tester,
+    ) async {
+      await _pump(tester, history: [_drip], acceptRepeat: true);
+
+      await _repeat(
+        tester,
+        _drip.copyWith(details: const DripDetails(waterG: 500)),
+      );
+
+      expect(_text(tester, 'machine-field'), isEmpty);
+      expect(_text(tester, 'total-time-field'), isEmpty);
+    });
+
+    testWidgets('Start fresh brings back the last machine', (tester) async {
+      await _pump(tester, history: [_bonavita], acceptRepeat: true);
+      await _repeat(tester, _drip);
+
+      await tester.tap(find.byKey(const Key('start-fresh-button')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('repeat-banner')), findsNothing);
+      expect(_text(tester, 'water-field'), isEmpty);
+      expect(_text(tester, 'machine-field'), 'Bonavita');
+    });
+
+    testWidgets('repeating a pour-over after a drip brew fills its water', (
+      tester,
+    ) async {
+      await _pump(tester, acceptRepeat: true);
+      await _repeat(tester, _drip);
+
+      await _repeat(
+        tester,
+        Brew(
+          id: 'pour-1',
+          brewedAt: DateTime(2026, 12, 1, 8),
+          doseG: 15,
+          details: const PourOverDetails(waterG: 250, totalTimeS: 190),
+        ),
+      );
+
+      expect(_methodSelected(tester, 'pourOver'), isTrue);
+      expect(_text(tester, 'water-field'), '250');
+      expect(_text(tester, 'total-time-field'), '190');
+      expect(find.textContaining('Was '), findsNothing);
+    });
+  });
+
+  group('repeating a drip brew marks what changed', () {
+    testWidgets('nothing is marked straight after repeating', (tester) async {
+      await _pump(tester, acceptRepeat: true);
+      await _repeat(tester, _drip);
+
+      expect(find.textContaining('Was '), findsNothing);
+    });
+
+    testWidgets('a changed water or brew time says what it was', (
+      tester,
+    ) async {
+      await _pump(tester, acceptRepeat: true);
+      await _repeat(tester, _drip);
+
+      await _type(tester, 'water-field', '600');
+      await _type(tester, 'total-time-field', '');
+      await tester.pump();
+
+      expect(_helper(tester, 'water-field'), 'Was 500');
+      expect(_helper(tester, 'total-time-field'), 'Was 330');
+    });
+
+    testWidgets('a changed machine says which it was', (tester) async {
+      await _pump(tester, acceptRepeat: true);
+      await _repeat(tester, _drip);
+
+      await _type(tester, 'machine-field', 'Bonavita');
+      await tester.pump();
+
+      expect(_helper(tester, 'machine-field'), 'Was Moccamaster');
+    });
+
+    testWidgets('a cleared machine says which it was', (tester) async {
+      await _pump(tester, acceptRepeat: true);
+      await _repeat(tester, _drip);
+
+      await _type(tester, 'machine-field', '');
+      await tester.pump();
+
+      expect(_helper(tester, 'machine-field'), 'Was Moccamaster');
+    });
+
+    testWidgets('a machine added to a brew without one says not set', (
+      tester,
+    ) async {
+      await _pump(tester, acceptRepeat: true);
+      await _repeat(
+        tester,
+        _drip.copyWith(details: const DripDetails(waterG: 500)),
+      );
+
+      await _type(tester, 'machine-field', 'Bonavita');
+      await tester.pump();
+
+      expect(_helper(tester, 'machine-field'), 'Was not set');
+    });
+
+    testWidgets('only spaces around the machine are not a change', (
+      tester,
+    ) async {
+      await _pump(tester, acceptRepeat: true);
+      await _repeat(tester, _drip);
+
+      await _type(tester, 'machine-field', ' Moccamaster ');
+      await tester.pump();
+
+      expect(_helper(tester, 'machine-field'), isNull);
+    });
+
+    testWidgets('changing back clears the mark', (tester) async {
+      await _pump(tester, acceptRepeat: true);
+      await _repeat(tester, _drip);
+
+      await _type(tester, 'machine-field', 'Bonavita');
+      await tester.pump();
+      expect(_helper(tester, 'machine-field'), 'Was Moccamaster');
+
+      await _type(tester, 'machine-field', 'Moccamaster');
+      await tester.pump();
+      expect(_helper(tester, 'machine-field'), isNull);
     });
   });
 }

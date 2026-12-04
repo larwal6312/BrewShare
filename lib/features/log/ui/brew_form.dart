@@ -299,11 +299,17 @@ class _BrewFormState extends ConsumerState<BrewForm> {
     _yield.text = number(espresso?.yieldG);
     _time.text = espresso?.shotTimeS?.toString() ?? '';
     final pourOver = source.pourOver;
-    _water.text = number(pourOver?.waterG);
+    final drip = source.drip;
+    _water.text = number(pourOver?.waterG ?? drip?.waterG);
     _bloomWater.text = number(pourOver?.bloomWaterG);
     _bloomTime.text = pourOver?.bloomS?.toString() ?? '';
     _pours.text = pourOver?.pours?.toString() ?? '';
-    _totalTime.text = pourOver?.totalTimeS?.toString() ?? '';
+    _totalTime.text =
+        (pourOver?.totalTimeS ?? drip?.brewTimeS)?.toString() ?? '';
+    // The repeated brew's machine, not the newest one: set before the text so
+    // a late suggestion can't replace it.
+    _machineTouched = true;
+    _machine.text = drip?.machine ?? '';
     final tea = source.tea;
     _teaWater.text = number(tea?.waterG);
     _steep.text = tea?.steepS?.toString() ?? '';
@@ -344,6 +350,7 @@ class _BrewFormState extends ConsumerState<BrewForm> {
     String wasNumber(double? v) => was(v == null ? null : formatInput(v));
     final baseEspresso = base.espresso;
     final basePourOver = base.pourOver;
+    final baseDrip = base.drip;
     final baseTea = base.tea;
     final baseTeaItem = teas.where((t) => t.id == base.teaId).firstOrNull;
     final shownTea = teas.where((t) => t.id == teaId).firstOrNull;
@@ -365,10 +372,14 @@ class _BrewFormState extends ConsumerState<BrewForm> {
         'grind': was(base.grindSetting),
       if (parseWholeNumber(_time.text) != baseEspresso?.shotTimeS)
         'time': was(baseEspresso?.shotTimeS),
-      if (parseDecimal(_water.text) != basePourOver?.waterG)
-        'water': wasNumber(basePourOver?.waterG),
-      if (parseWholeNumber(_totalTime.text) != basePourOver?.totalTimeS)
-        'totalTime': was(basePourOver?.totalTimeS),
+      if (parseDecimal(_water.text) !=
+          (basePourOver?.waterG ?? baseDrip?.waterG))
+        'water': wasNumber(basePourOver?.waterG ?? baseDrip?.waterG),
+      if (parseWholeNumber(_totalTime.text) !=
+          (basePourOver?.totalTimeS ?? baseDrip?.brewTimeS))
+        'totalTime': was(basePourOver?.totalTimeS ?? baseDrip?.brewTimeS),
+      if (trimmedOrNull(_machine.text) != baseDrip?.machine)
+        'machine': was(baseDrip?.machine),
       if (parseDecimal(_bloomWater.text) != basePourOver?.bloomWaterG)
         'bloomWater': wasNumber(basePourOver?.bloomWaterG),
       if (parseWholeNumber(_bloomTime.text) != basePourOver?.bloomS)

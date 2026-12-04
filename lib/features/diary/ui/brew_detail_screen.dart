@@ -112,6 +112,7 @@ class _Detail extends ConsumerWidget {
     final espresso = brew.espresso;
     final pourOver = brew.pourOver;
     final tea = brew.tea;
+    final drip = brew.drip;
     final teaName = ref.watch(teaNamesProvider)[brew.teaId];
     final beanName = ref.watch(beanNamesProvider)[brew.beanId];
     final bags = ref.watch(bagsProvider).value ?? const <Bag>[];
@@ -180,6 +181,8 @@ class _Detail extends ConsumerWidget {
             _Row(label: 'Water', value: '${formatNumber(pourOver.waterG)} g'),
           if (tea != null)
             _Row(label: 'Water', value: '${formatNumber(tea.waterG)} ml'),
+          if (drip != null)
+            _Row(label: 'Water', value: '${formatNumber(drip.waterG)} g'),
           if (ratio != '-') _Row(label: 'Ratio', value: ratio),
           if (tea?.steepS != null)
             _Row(label: 'Steep', value: formatMinutes(tea!.steepS!)),
@@ -187,6 +190,8 @@ class _Detail extends ConsumerWidget {
             _Row(label: 'Time', value: '${espresso!.shotTimeS} s'),
           if (pourOver?.totalTimeS != null)
             _Row(label: 'Time', value: formatMinutes(pourOver!.totalTimeS!)),
+          if (drip?.brewTimeS != null)
+            _Row(label: 'Brew time', value: formatMinutes(drip!.brewTimeS!)),
           if (pourOver?.bloomWaterG != null)
             _Row(
               label: 'Bloom',
@@ -201,6 +206,8 @@ class _Detail extends ConsumerWidget {
               label: 'Temperature',
               value: '${formatNumber(brew.waterTempC!)} °C',
             ),
+          if (drip?.machine != null)
+            _Row(label: 'Machine', value: drip!.machine!),
           if (tea?.vessel != null)
             _Row(label: 'Vessel', value: tea!.vessel!.label),
           if (tea != null && tea.additions.isNotEmpty)
