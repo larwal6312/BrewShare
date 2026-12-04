@@ -1,0 +1,424 @@
+import 'package:brewshare/core/clock/clock_provider.dart';
+import 'package:brewshare/core/ids/id_provider.dart';
+import 'package:brewshare/features/beans/data/bean_providers.dart';
+import 'package:brewshare/features/beans/domain/bean.dart';
+import 'package:brewshare/features/brews/data/brew_providers.dart';
+import 'package:brewshare/features/brews/domain/brew.dart';
+import 'package:brewshare/features/brews/domain/brew_details.dart';
+import 'package:brewshare/features/brews/domain/taste.dart';
+import 'package:brewshare/features/log/ui/brew_form.dart';
+import 'package:brewshare/features/teas/data/tea_providers.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../helpers/fake_bean_repository.dart';
+import '../../../helpers/fake_brew_repository.dart';
+import '../../../helpers/fake_tea_repository.dart';
+
+final _now = DateTime(2026, 12, 2, 9);
+
+const _dripKeys = ['water-field', 'total-time-field', 'machine-field'];
+const _bloomKeys = ['bloom-water-field', 'bloom-time-field', 'pours-field'];
+
+final _drip = Brew(
+  id: 'drip-1',
+  brewedAt: DateTime(2026, 12, 1, 7),
+  doseG: 30,
+  details: const DripDetails(
+    waterG: 500,
+    brewTimeS: 330,
+    machine: 'Moccamaster',
+  ),
+  grindSetting: 'medium',
+  waterTempC: 93,
+  rating: 8,
+  taste: Taste.balanced,
+  notes: 'Smooth',
+);
+
+/// A drip brew on another machine, newer than [_drip].
+final _bonavita = Brew(
+  id: 'drip-2',
+  brewedAt: DateTime(2026, 12, 1, 9),
+  doseG: 30,
+  details: const DripDetails(waterG: 500, machine: 'Bonavita'),
+);
+
+late List<Brew> _submitted;
+
+Future<void> _pump(
+  WidgetTester tester, {
+  Brew? initial,
+  List<Brew> history = const [],
+  bool resetAfterSubmit = false,
+}) async {
+  tester.view.physicalSize = const Size(1000, 2400);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+
+  _submitted = [];
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        nowProvider.overrideWithValue(() => _now),
+        idGeneratorProvider.overrideWithValue(() => 'new-id'),
+        teaRepositoryProvider.overrideWithValue(FakeTeaRepository()),
+        beanRepositoryProvider.overrideWithValue(
+          FakeBeanRepository([const Bean(id: 'bean-1', name: 'Guji')]),
+        ),
+        brewRepositoryProvider.overrideWithValue(FakeBrewRepository(history)),
+      ],
+      child: MaterialApp(
+        home: Scaffold(
+          body: BrewForm(
+            initial: initial,
+            submitLabel: 'Save brew',
+            resetAfterSubmit: resetAfterSubmit,
+            onSubmit: (b) async => _submitted.add(b),
+          ),
+        ),
+      ),
+    ),
+  );
+  // Let the brews load, so the form can pick its default method.
+  await tester.pumpAndSettle();
+}
+
+String _text(WidgetTester tester, String key) =>
+    tester.widget<TextFormField>(find.byKey(Key(key))).controller!.text;
+
+Future<void> _type(WidgetTester tester, String key, String text) =>
+    tester.enterText(find.byKey(Key(key)), text);
+
+Future<void> _pick(WidgetTester tester, String label) async {
+  await tester.tap(find.widgetWithText(ChoiceChip, label));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _submit(WidgetTester tester) async {
+  await tester.tap(find.byKey(const Key('save-button')));
+  await tester.pumpAndSettle();
+  // Saving waits for the shots and bags to load, which takes a frame or two.
+  await tester.pump();
+  await tester.pump();
+  await tester.pumpAndSettle();
+}
+
+bool _methodSelected(WidgetTester tester, String name) =>
+    tester.widget<ChoiceChip>(find.byKey(Key('method-$name'))).selected;
+
+String? _ratio(WidgetTester tester) =>
+    tester.widget<Text>(find.byKey(const Key('ratio-text'))).data;
+
+void _expectShown(List<String> keys, Matcher matcher) {
+  for (final key in keys) {
+    expect(find.byKey(Key(key)), matcher, reason: key);
+  }
+}
+
+void main() {
+  group('the drip chip', () {
+    testWidgets('shows the drip fields, without bloom or pours', (
+      tester,
+    ) async {
+      await _pump(tester);
+      await _pick(tester, 'Drip');
+
+      expect(_methodSelected(tester, 'drip'), isTrue);
+      _expectShown(_dripKeys, findsOneWidget);
+      _expectShown(_bloomKeys, findsNothing);
+      _expectShown(['dose-field', 'temp-field', 'grind-field'], findsOneWidget);
+      expect(find.byKey(const Key('yield-field')), findsNothing);
+      expect(find.text('Brew time'), findsOneWidget);
+      expect(find.text('Machine'), findsOneWidget);
+    });
+
+    testWidgets('the form starts on drip after a drip brew', (tester) async {
+      await _pump(tester, history: [_drip]);
+
+      expect(_methodSelected(tester, 'drip'), isTrue);
+    });
+
+    testWidgets('offers a bean, not a tea', (tester) async {
+      await _pump(tester);
+      await _pick(tester, 'Drip');
+
+      expect(find.byKey(const Key('bean-field')), findsOneWidget);
+      expect(find.byKey(const Key('tea-field')), findsNothing);
+    });
+
+    testWidgets('the ratio is dose to water', (tester) async {
+      await _pump(tester);
+      await _pick(tester, 'Drip');
+
+      await _type(tester, 'dose-field', '30');
+      await _type(tester, 'water-field', '500');
+      await tester.pump();
+
+      expect(_ratio(tester), '1:16.7');
+    });
+  });
+
+  group('switching between pour-over and drip', () {
+    testWidgets('keeps the water and the time', (tester) async {
+      await _pump(tester);
+      await _pick(tester, 'Pour-over');
+      await _type(tester, 'water-field', '300');
+      await _type(tester, 'total-time-field', '200');
+
+      await _pick(tester, 'Drip');
+
+      expect(_text(tester, 'water-field'), '300');
+      expect(_text(tester, 'total-time-field'), '200');
+    });
+
+    testWidgets('a drip brew leaves out the bloom and pours', (tester) async {
+      await _pump(tester);
+      await _pick(tester, 'Pour-over');
+      await _type(tester, 'bloom-water-field', '45');
+      await _type(tester, 'pours-field', '3');
+      await _pick(tester, 'Drip');
+
+      await _type(tester, 'dose-field', '30');
+      await _type(tester, 'water-field', '500');
+      await _submit(tester);
+
+      expect(_submitted.single.details, const DripDetails(waterG: 500));
+    });
+
+    testWidgets('a pour-over leaves out the machine', (tester) async {
+      await _pump(tester);
+      await _pick(tester, 'Drip');
+      await _type(tester, 'machine-field', 'Moccamaster');
+      await _pick(tester, 'Pour-over');
+
+      await _type(tester, 'dose-field', '15');
+      await _type(tester, 'water-field', '250');
+      await _submit(tester);
+
+      expect(_submitted.single.details, const PourOverDetails(waterG: 250));
+    });
+  });
+
+  group('saving a drip brew', () {
+    testWidgets('stores every field', (tester) async {
+      await _pump(tester);
+      await _pick(tester, 'Drip');
+
+      await _type(tester, 'dose-field', '30');
+      await _type(tester, 'water-field', '500');
+      await _type(tester, 'temp-field', '93');
+      await _type(tester, 'grind-field', 'medium');
+      await _type(tester, 'total-time-field', '330');
+      await _type(tester, 'machine-field', 'Moccamaster');
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Balanced'));
+      await _type(tester, 'notes-field', 'Smooth');
+      await _submit(tester);
+
+      expect(_submitted, [
+        Brew(
+          id: 'new-id',
+          brewedAt: _now,
+          doseG: 30,
+          details: const DripDetails(
+            waterG: 500,
+            brewTimeS: 330,
+            machine: 'Moccamaster',
+          ),
+          grindSetting: 'medium',
+          waterTempC: 93,
+          taste: Taste.balanced,
+          notes: 'Smooth',
+        ),
+      ]);
+    });
+
+    testWidgets('needs only dose and water', (tester) async {
+      await _pump(tester);
+      await _pick(tester, 'Drip');
+
+      await _type(tester, 'dose-field', '30');
+      await _type(tester, 'water-field', '500');
+      await _submit(tester);
+
+      expect(_submitted.single.details, const DripDetails(waterG: 500));
+    });
+
+    testWidgets('water is required', (tester) async {
+      await _pump(tester);
+      await _pick(tester, 'Drip');
+
+      await _type(tester, 'dose-field', '30');
+      await _submit(tester);
+
+      expect(_submitted, isEmpty);
+      expect(find.text('Required'), findsOneWidget);
+    });
+
+    testWidgets('checks the water and brew time', (tester) async {
+      await _pump(tester);
+      await _pick(tester, 'Drip');
+
+      await _type(tester, 'dose-field', '30');
+      await _type(tester, 'water-field', '5000');
+      await _type(tester, 'total-time-field', '9999');
+      await _submit(tester);
+
+      expect(_submitted, isEmpty);
+      expect(find.text('Use 1-2000 g'), findsOneWidget);
+      expect(find.text('Use 1-1800 s'), findsOneWidget);
+    });
+
+    testWidgets('trims the machine name', (tester) async {
+      await _pump(tester);
+      await _pick(tester, 'Drip');
+
+      await _type(tester, 'dose-field', '30');
+      await _type(tester, 'water-field', '500');
+      await _type(tester, 'machine-field', '  Moccamaster  ');
+      await _submit(tester);
+
+      expect(_submitted.single.drip!.machine, 'Moccamaster');
+    });
+
+    testWidgets('a blank machine is saved as none', (tester) async {
+      await _pump(tester);
+      await _pick(tester, 'Drip');
+
+      await _type(tester, 'dose-field', '30');
+      await _type(tester, 'water-field', '500');
+      await _type(tester, 'machine-field', '   ');
+      await _submit(tester);
+
+      expect(_submitted.single.drip!.machine, isNull);
+    });
+
+    testWidgets('the machine name stops at 40 characters', (tester) async {
+      await _pump(tester);
+      await _pick(tester, 'Drip');
+
+      await _type(tester, 'machine-field', 'M' * 50);
+
+      expect(_text(tester, 'machine-field'), 'M' * 40);
+    });
+  });
+
+  group('the machine', () {
+    testWidgets('is empty when no drip brew names one', (tester) async {
+      await _pump(tester);
+      await _pick(tester, 'Drip');
+
+      expect(_text(tester, 'machine-field'), isEmpty);
+    });
+
+    testWidgets('starts as the machine of the newest drip brew', (
+      tester,
+    ) async {
+      await _pump(tester, history: [_drip, _bonavita]);
+
+      expect(_text(tester, 'machine-field'), 'Bonavita');
+    });
+
+    testWidgets('is saved without touching it', (tester) async {
+      await _pump(tester, history: [_drip]);
+
+      await _type(tester, 'dose-field', '30');
+      await _type(tester, 'water-field', '500');
+      await _submit(tester);
+
+      expect(_submitted.single.drip!.machine, 'Moccamaster');
+    });
+
+    testWidgets('can be changed', (tester) async {
+      await _pump(tester, history: [_drip]);
+
+      await _type(tester, 'dose-field', '30');
+      await _type(tester, 'water-field', '500');
+      await _type(tester, 'machine-field', 'Bonavita');
+      await _submit(tester);
+
+      expect(_submitted.single.drip!.machine, 'Bonavita');
+    });
+
+    testWidgets('can be cleared', (tester) async {
+      await _pump(tester, history: [_drip]);
+
+      await _type(tester, 'dose-field', '30');
+      await _type(tester, 'water-field', '500');
+      await _type(tester, 'machine-field', '');
+      await _submit(tester);
+
+      expect(_submitted.single.drip!.machine, isNull);
+    });
+
+    testWidgets('comes back after saving and clearing the form', (
+      tester,
+    ) async {
+      await _pump(tester, history: [_drip], resetAfterSubmit: true);
+
+      await _type(tester, 'dose-field', '30');
+      await _type(tester, 'water-field', '500');
+      await _type(tester, 'machine-field', '');
+      await _submit(tester);
+
+      expect(_methodSelected(tester, 'drip'), isTrue);
+      expect(_text(tester, 'water-field'), isEmpty);
+      expect(_text(tester, 'machine-field'), 'Moccamaster');
+    });
+  });
+
+  group('editing', () {
+    testWidgets('a drip brew opens as drip with its values', (tester) async {
+      await _pump(tester, initial: _drip);
+
+      expect(_methodSelected(tester, 'drip'), isTrue);
+      expect(_text(tester, 'dose-field'), '30');
+      expect(_text(tester, 'water-field'), '500');
+      expect(_text(tester, 'total-time-field'), '330');
+      expect(_text(tester, 'machine-field'), 'Moccamaster');
+      expect(_text(tester, 'grind-field'), 'medium');
+      expect(_ratio(tester), '1:16.7');
+    });
+
+    testWidgets('keeps its own machine, not the newest one', (tester) async {
+      await _pump(tester, initial: _drip, history: [_drip, _bonavita]);
+
+      expect(_text(tester, 'machine-field'), 'Moccamaster');
+    });
+
+    testWidgets('a drip brew without a machine stays without one', (
+      tester,
+    ) async {
+      final bare = _drip.copyWith(details: const DripDetails(waterG: 500));
+      await _pump(tester, initial: bare, history: [_drip, _bonavita]);
+
+      expect(_text(tester, 'machine-field'), isEmpty);
+      await _submit(tester);
+      expect(_submitted.single.drip!.machine, isNull);
+    });
+
+    testWidgets('saving unchanged hands back an equal brew', (tester) async {
+      await _pump(tester, initial: _drip);
+
+      await _submit(tester);
+
+      expect(_submitted, [_drip]);
+    });
+
+    testWidgets('can turn a drip brew into a pour-over', (tester) async {
+      await _pump(tester, initial: _drip);
+
+      await _pick(tester, 'Pour-over');
+      await _submit(tester);
+
+      final saved = _submitted.single;
+      expect(saved.id, 'drip-1');
+      expect(
+        saved.details,
+        const PourOverDetails(waterG: 500, totalTimeS: 330),
+      );
+      expect(saved.notes, 'Smooth');
+    });
+  });
+}

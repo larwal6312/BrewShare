@@ -9,6 +9,7 @@ const loggableMethods = [
   BrewMethod.espresso,
   BrewMethod.pourOver,
   BrewMethod.tea,
+  BrewMethod.drip,
 ];
 
 /// Pick how the brew is made. One method is always chosen.

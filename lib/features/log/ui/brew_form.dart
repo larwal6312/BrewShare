@@ -109,10 +109,13 @@ class _BrewFormState extends ConsumerState<BrewForm> {
   );
   late final _notes = TextEditingController(text: widget.initial?.notes);
 
-  // Pour-over only. Kept while espresso is shown, so switching back and forth
-  // loses nothing.
+  // Pour-over and drip. Kept while espresso is shown, so switching back and
+  // forth loses nothing. Water and total time are shared by the two, since
+  // both are coffee in grams of water and a time in seconds.
   late final _water = TextEditingController(
-    text: _initialNumber(widget.initial?.pourOver?.waterG),
+    text: _initialNumber(
+      widget.initial?.pourOver?.waterG ?? widget.initial?.drip?.waterG,
+    ),
   );
   late final _bloomWater = TextEditingController(
     text: _initialNumber(widget.initial?.pourOver?.bloomWaterG),
@@ -124,8 +127,20 @@ class _BrewFormState extends ConsumerState<BrewForm> {
     text: widget.initial?.pourOver?.pours?.toString(),
   );
   late final _totalTime = TextEditingController(
-    text: widget.initial?.pourOver?.totalTimeS?.toString(),
+    text:
+        (widget.initial?.pourOver?.totalTimeS ??
+                widget.initial?.drip?.brewTimeS)
+            ?.toString(),
   );
+
+  // Drip only.
+  late final _machine = TextEditingController(
+    text: widget.initial?.drip?.machine,
+  );
+
+  /// Until the user types in the Machine field, a new brew follows the last
+  /// machine used (see [lastDripMachineProvider]). An edit keeps its own.
+  bool _machineTouched = false;
 
   // Tea only, kept the same way. Tea water has its own field: it is in ml and
   // checked differently from pour-over water.
@@ -181,6 +196,7 @@ class _BrewFormState extends ConsumerState<BrewForm> {
     _totalTime,
     _teaWater,
     _steep,
+    _machine,
   ];
 
   @override
@@ -191,6 +207,19 @@ class _BrewFormState extends ConsumerState<BrewForm> {
     for (final c in _controllers) {
       if (c != _notes) c.addListener(_refresh);
     }
+    if (widget.initial == null) {
+      ref.listenManual(
+        lastDripMachineProvider,
+        (_, machine) => _suggestMachine(machine),
+        fireImmediately: true,
+      );
+    }
+  }
+
+  /// Puts [machine] in the Machine field unless the user has typed there.
+  void _suggestMachine(String? machine) {
+    if (_machineTouched) return;
+    _machine.text = machine ?? '';
   }
 
   @override
@@ -215,8 +244,7 @@ class _BrewFormState extends ConsumerState<BrewForm> {
       BrewMethod.tea => _teaWater.text,
       // Not on the form until gongfu step 13.
       BrewMethod.gongfu => '',
-      // Not on the form until drip step 2.
-      BrewMethod.drip => '',
+      BrewMethod.drip => _water.text,
     });
     if (dose == null || other == null) return null;
     final ratio = brewRatio(dose, other);
@@ -245,7 +273,10 @@ class _BrewFormState extends ConsumerState<BrewForm> {
       _teaTouched = false;
       _chosenTeaId = null;
       _basedOn = null;
+      _machineTouched = false;
     });
+    // The next brew is most likely on the same machine.
+    _suggestMachine(ref.read(lastDripMachineProvider));
     if (widget.showTimer) {
       ref.read(shotTimerProvider.notifier).reset();
       ref.read(pourOverTimerProvider.notifier).reset();
@@ -491,9 +522,10 @@ class _BrewFormState extends ConsumerState<BrewForm> {
           BrewMethod.gongfu => throw UnsupportedError(
             'Gongfu sessions cannot be logged yet',
           ),
-          // Drip has no chip and no fields until drip step 2.
-          BrewMethod.drip => throw UnsupportedError(
-            'Drip brews cannot be logged yet',
+          BrewMethod.drip => DripDetails(
+            waterG: parseDecimal(_water.text)!,
+            brewTimeS: parseWholeNumber(_totalTime.text),
+            machine: trimmedOrNull(_machine.text),
           ),
         },
         // Tea has no grind field, so nothing typed for coffee is kept.
@@ -638,7 +670,8 @@ class _BrewFormState extends ConsumerState<BrewForm> {
             BrewMethod.espresso => _espressoFields(theme, changes),
             BrewMethod.pourOver => _pourOverFields(theme, changes),
             BrewMethod.tea => _teaFields(theme, changes),
-            BrewMethod.gongfu || BrewMethod.drip => const [],
+            BrewMethod.drip => _dripFields(theme, changes),
+            BrewMethod.gongfu => const [],
           },
           const SizedBox(height: 24),
           Text('How did it taste?', style: theme.textTheme.titleSmall),
@@ -844,6 +877,54 @@ class _BrewFormState extends ConsumerState<BrewForm> {
           ),
         ]),
       ];
+
+  /// Dose, water and ratio; temperature, grind and brew time; then the
+  /// machine. A drip machine does the pouring, so there is no bloom or pours.
+  List<Widget> _dripFields(ThemeData theme, Map<String, String> changes) => [
+    _row([
+      _doseField(changes),
+      _numberField(
+        key: const Key('water-field'),
+        controller: _water,
+        label: 'Water',
+        suffix: 'g',
+        hint: '500',
+        validator: validateWater,
+        was: changes['water'],
+      ),
+      _ratioBox(theme, BrewMethod.drip),
+    ]),
+    const SizedBox(height: 16),
+    _row([
+      _tempField(changes, hint: '93'),
+      _grindField(changes),
+      _secondsField(
+        key: const Key('total-time-field'),
+        controller: _totalTime,
+        label: 'Brew time',
+        hint: '330',
+        validator: validateTotalTime,
+        was: changes['totalTime'],
+      ),
+    ]),
+    const SizedBox(height: 16),
+    TextFormField(
+      key: const Key('machine-field'),
+      controller: _machine,
+      decoration: _marked(
+        const InputDecoration(
+          labelText: 'Machine',
+          hintText: 'Moccamaster',
+          border: OutlineInputBorder(),
+        ),
+        changes['machine'],
+      ),
+      onChanged: (_) => _machineTouched = true,
+      inputFormatters: [LengthLimitingTextInputFormatter(40)],
+      textCapitalization: TextCapitalization.words,
+      textInputAction: TextInputAction.next,
+    ),
+  ];
 
   /// The steep timer, counting down from the Steep field as it is typed, or
   /// the usual time for the chosen tea's type when that is empty.

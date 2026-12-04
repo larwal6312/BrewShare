@@ -34,12 +34,14 @@ void main() {
     expect(find.byIcon(Icons.filter_alt_outlined), findsOneWidget);
   });
 
-  // Changed in tea step 8: tea is on the form now, so it gets its chip.
-  test('the form logs espresso, pour-over and tea, in that order', () {
+  // Changed in tea step 8 (tea) and drip step 2 (drip): each joins once its
+  // fields are on the form.
+  test('the form logs espresso, pour-over, tea and drip, in that order', () {
     expect(loggableMethods, [
       BrewMethod.espresso,
       BrewMethod.pourOver,
       BrewMethod.tea,
+      BrewMethod.drip,
     ]);
   });
 
@@ -52,13 +54,13 @@ void main() {
     expect(find.text('Gongfu'), findsNothing);
   });
 
-  // Drip is logged from drip step 2, when the form has its fields.
-  testWidgets('drip has no chip yet', (tester) async {
+  // Changed in drip step 2: drip is on the form now, so it gets its chip.
+  testWidgets('drip has a chip with the coffee maker icon', (tester) async {
     await _pump(tester, BrewMethod.espresso);
 
-    expect(loggableMethods, isNot(contains(BrewMethod.drip)));
-    expect(find.byKey(const Key('method-drip')), findsNothing);
-    expect(find.text('Drip'), findsNothing);
+    expect(find.byKey(const Key('method-drip')), findsOneWidget);
+    expect(find.text('Drip'), findsOneWidget);
+    expect(find.byIcon(Icons.coffee_maker_outlined), findsOneWidget);
   });
 
   testWidgets('tea has a chip with the teacup icon', (tester) async {
