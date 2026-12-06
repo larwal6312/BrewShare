@@ -67,6 +67,17 @@ class BrewCard extends StatelessWidget {
         '${formatNumber(waterG)} g water',
         if (brewTimeS != null) formatMinutes(brewTimeS),
       ],
+      FrenchPressDetails(:final waterG, :final steepS) => [
+        '${formatNumber(brew.doseG)} g coffee',
+        '${formatNumber(waterG)} g water',
+        if (steepS != null) formatMinutes(steepS),
+      ],
+      AeroPressDetails(:final waterG, :final brewTimeS, :final inverted) => [
+        '${formatNumber(brew.doseG)} g coffee',
+        '${formatNumber(waterG)} g water',
+        if (brewTimeS != null) formatMinutes(brewTimeS),
+        if (inverted) 'inverted',
+      ],
     }.join(', ');
     // The machine follows the numbers: "30 g coffee, 500 g water · Moccamaster".
     final machine = brew.drip?.machine;
@@ -108,8 +119,8 @@ class BrewCard extends StatelessWidget {
               Text(numbersLine, style: muted),
               Row(
                 children: [
-                  Icon(
-                    method.icon,
+                  methodIcon(
+                    method,
                     key: const Key('method-icon'),
                     size: 16,
                     color: theme.colorScheme.onSurfaceVariant,

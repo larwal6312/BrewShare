@@ -4,6 +4,7 @@ import 'package:brewshare/features/brews/domain/brew_details.dart';
 import 'package:brewshare/features/brews/domain/taste.dart';
 import 'package:brewshare/features/diary/ui/brew_card.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:brewshare/features/brews/ui/brew_method_icon.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Future<void> _pump(
@@ -425,5 +426,60 @@ void main() {
 
     expect(find.byIcon(Icons.coffee), findsOneWidget);
     expect(find.byIcon(Icons.filter_alt_outlined), findsNothing);
+  });
+
+  group('French press and AeroPress', () {
+    Brew press({int? steepS}) => Brew(
+      id: 'f',
+      brewedAt: DateTime(2026, 12, 5),
+      doseG: 30,
+      details: FrenchPressDetails(waterG: 500, steepS: steepS),
+    );
+    Brew aero({int? brewTimeS, bool inverted = false}) => Brew(
+      id: 'a',
+      brewedAt: DateTime(2026, 12, 5),
+      doseG: 15,
+      details: AeroPressDetails(
+        waterG: 230,
+        brewTimeS: brewTimeS,
+        inverted: inverted,
+      ),
+    );
+
+    testWidgets('French press shows coffee, water and steep time', (
+      tester,
+    ) async {
+      await _pump(tester, press(steepS: 240));
+
+      expect(find.text('French press'), findsOneWidget);
+      expect(find.text('30 g coffee, 500 g water, 4:00'), findsOneWidget);
+      expect(find.text('1:16.7'), findsOneWidget);
+      expect(find.byType(FrenchPressIcon), findsOneWidget);
+    });
+
+    testWidgets('French press leaves out a steep time not given', (
+      tester,
+    ) async {
+      await _pump(tester, press());
+
+      expect(find.text('30 g coffee, 500 g water'), findsOneWidget);
+    });
+
+    testWidgets('AeroPress says when it was inverted', (tester) async {
+      await _pump(tester, aero(brewTimeS: 120, inverted: true));
+
+      expect(find.text('AeroPress'), findsOneWidget);
+      expect(
+        find.text('15 g coffee, 230 g water, 2:00, inverted'),
+        findsOneWidget,
+      );
+      expect(find.byType(AeroPressIcon), findsOneWidget);
+    });
+
+    testWidgets('AeroPress upright says nothing extra', (tester) async {
+      await _pump(tester, aero(brewTimeS: 120));
+
+      expect(find.text('15 g coffee, 230 g water, 2:00'), findsOneWidget);
+    });
   });
 }

@@ -116,8 +116,11 @@ const _v10Columns = ['rinse', 'steeps'];
 /// The columns version 11 adds to brews.
 const _v11Columns = ['machine'];
 
+/// The columns version 12 adds to brews.
+const _v12Columns = ['inverted'];
+
 /// The version a fresh install and every upgrade end at.
-const _latest = 11;
+const _latest = 12;
 
 /// The tables exactly as version 9 of the app left them. Version 9 ended with
 /// a rebuild of brews, so a fresh install and an upgraded phone have the same
@@ -195,9 +198,9 @@ void main() {
     setUp(() => db = AppDatabase(NativeDatabase.memory()));
     tearDown(() => db.close());
 
-    test('schema version is 11', () {
-      expect(db.schemaVersion, 11);
-      expect(_latest, 11);
+    test('schema version is 12', () {
+      expect(db.schemaVersion, 12);
+      expect(_latest, 12);
     });
 
     test('starts with empty brews, beans, bags and teas tables', () async {
@@ -353,6 +356,7 @@ void main() {
           ..._v9Columns,
           ..._v10Columns,
           ..._v11Columns,
+          ..._v12Columns,
         ]),
       );
       expect(_nullable(raw, 'brews', 'yield_g'), isTrue);
@@ -468,6 +472,7 @@ void main() {
           ..._v9Columns,
           ..._v10Columns,
           ..._v11Columns,
+          ..._v12Columns,
         ]),
       );
       expect(_nullable(raw, 'brews', 'yield_g'), isTrue);
@@ -645,6 +650,7 @@ void main() {
           ..._v9Columns,
           ..._v10Columns,
           ..._v11Columns,
+          ..._v12Columns,
         ]),
       );
       expect(_nullable(raw, 'brews', 'yield_g'), isTrue);
@@ -781,6 +787,7 @@ void main() {
           ..._v9Columns,
           ..._v10Columns,
           ..._v11Columns,
+          ..._v12Columns,
         ]),
       );
       expect(_nullable(raw, 'brews', 'yield_g'), isTrue);
@@ -897,6 +904,7 @@ void main() {
           ..._v9Columns,
           ..._v10Columns,
           ..._v11Columns,
+          ..._v12Columns,
         ]),
       );
       expect(_nullable(raw, 'brews', 'yield_g'), isTrue);
@@ -986,6 +994,7 @@ void main() {
           ..._v9Columns,
           ..._v10Columns,
           ..._v11Columns,
+          ..._v12Columns,
         ]),
       );
       expect(_nullable(raw, 'brews', 'yield_g'), isTrue);
@@ -1090,6 +1099,7 @@ void main() {
           ..._v9Columns,
           ..._v10Columns,
           ..._v11Columns,
+          ..._v12Columns,
         ]),
       );
       final row = raw.select("SELECT * FROM brews WHERE id = 'shot-1'").single;
@@ -1206,6 +1216,7 @@ void main() {
           ..._v9Columns,
           ..._v10Columns,
           ..._v11Columns,
+          ..._v12Columns,
         ]),
       );
       expect(await db.select(db.teas).get(), isEmpty);
@@ -1590,12 +1601,15 @@ void main() {
 
       await repo.add(session);
 
-      // Changed in drip step 1: drip is newer than this, so every method
-      // except drip.
+      // Drip, French press and AeroPress are newer than this.
       final all = await repo.getAll();
       expect(
         all.map((b) => b.method).toSet(),
-        BrewMethod.values.toSet().difference({BrewMethod.drip}),
+        BrewMethod.values.toSet().difference({
+          BrewMethod.drip,
+          BrewMethod.frenchPress,
+          BrewMethod.aeroPress,
+        }),
       );
       expect(all.firstWhere((b) => b.id == 'g'), session);
     });
@@ -1820,6 +1834,7 @@ void main() {
       await db.select(db.brews).get();
 
       expect(_columns(raw, 'brews'), containsAll(_v11Columns));
+      expect(_columns(raw, 'brews'), containsAll(_v12Columns));
       for (final id in ['shot', 'po', 'tea', 'g', 'gone']) {
         final row = raw.select('SELECT * FROM brews WHERE id = ?', [id]).single;
         expect(row['machine'], isNull, reason: id);
@@ -1842,8 +1857,47 @@ void main() {
       await repo.add(drip);
 
       final all = await repo.getAll();
-      expect(all.map((b) => b.method).toSet(), BrewMethod.values.toSet());
+      // French press and AeroPress are newer than this.
+      expect(
+        all.map((b) => b.method).toSet(),
+        BrewMethod.values.toSet().difference({
+          BrewMethod.frenchPress,
+          BrewMethod.aeroPress,
+        }),
+      );
       expect(all.firstWhere((b) => b.id == 'd'), drip);
+    });
+
+    test('a new French press and AeroPress brew can be saved', () async {
+      final repo = DriftBrewRepository(db);
+      final press = Brew(
+        id: 'f',
+        brewedAt: DateTime(2026, 12, 5, 7),
+        doseG: 30,
+        details: const FrenchPressDetails(waterG: 500, steepS: 240),
+      );
+      final aero = Brew(
+        id: 'a',
+        brewedAt: DateTime(2026, 12, 5, 8),
+        doseG: 15,
+        details: const AeroPressDetails(
+          waterG: 230,
+          brewTimeS: 120,
+          inverted: true,
+        ),
+      );
+
+      await repo.add(press);
+      await repo.add(aero);
+
+      final all = await repo.getAll();
+      // This old database has no drip brew.
+      expect(
+        all.map((b) => b.method).toSet(),
+        BrewMethod.values.toSet().difference({BrewMethod.drip}),
+      );
+      expect(all.firstWhere((b) => b.id == 'f'), press);
+      expect(all.firstWhere((b) => b.id == 'a'), aero);
     });
 
     test('ends with the same brews table as a fresh install', () async {

@@ -109,12 +109,15 @@ class _BrewFormState extends ConsumerState<BrewForm> {
   );
   late final _notes = TextEditingController(text: widget.initial?.notes);
 
-  // Pour-over and drip. Kept while espresso is shown, so switching back and
-  // forth loses nothing. Water and total time are shared by the two, since
-  // both are coffee in grams of water and a time in seconds.
+  // Pour-over, drip, French press and AeroPress. Kept while espresso is shown,
+  // so switching back and forth loses nothing. Water and total time are shared
+  // by them, since all are coffee in grams of water and a time in seconds.
   late final _water = TextEditingController(
     text: _initialNumber(
-      widget.initial?.pourOver?.waterG ?? widget.initial?.drip?.waterG,
+      widget.initial?.pourOver?.waterG ??
+          widget.initial?.drip?.waterG ??
+          widget.initial?.frenchPress?.waterG ??
+          widget.initial?.aeroPress?.waterG,
     ),
   );
   late final _bloomWater = TextEditingController(
@@ -129,9 +132,14 @@ class _BrewFormState extends ConsumerState<BrewForm> {
   late final _totalTime = TextEditingController(
     text:
         (widget.initial?.pourOver?.totalTimeS ??
-                widget.initial?.drip?.brewTimeS)
+                widget.initial?.drip?.brewTimeS ??
+                widget.initial?.frenchPress?.steepS ??
+                widget.initial?.aeroPress?.brewTimeS)
             ?.toString(),
   );
+
+  // AeroPress only: brewed upside down.
+  late bool _inverted = widget.initial?.aeroPress?.inverted ?? false;
 
   // Drip only.
   late final _machine = TextEditingController(
@@ -244,7 +252,9 @@ class _BrewFormState extends ConsumerState<BrewForm> {
       BrewMethod.tea => _teaWater.text,
       // Not on the form until gongfu step 13.
       BrewMethod.gongfu => '',
-      BrewMethod.drip => _water.text,
+      BrewMethod.drip ||
+      BrewMethod.frenchPress ||
+      BrewMethod.aeroPress => _water.text,
     });
     if (dose == null || other == null) return null;
     final ratio = brewRatio(dose, other);
@@ -269,6 +279,7 @@ class _BrewFormState extends ConsumerState<BrewForm> {
       _beanTouched = false;
       _chosenBeanId = null;
       _vessel = null;
+      _inverted = false;
       _additions = {};
       _teaTouched = false;
       _chosenTeaId = null;
@@ -300,12 +311,24 @@ class _BrewFormState extends ConsumerState<BrewForm> {
     _time.text = espresso?.shotTimeS?.toString() ?? '';
     final pourOver = source.pourOver;
     final drip = source.drip;
-    _water.text = number(pourOver?.waterG ?? drip?.waterG);
+    final frenchPress = source.frenchPress;
+    final aeroPress = source.aeroPress;
+    _water.text = number(
+      pourOver?.waterG ??
+          drip?.waterG ??
+          frenchPress?.waterG ??
+          aeroPress?.waterG,
+    );
     _bloomWater.text = number(pourOver?.bloomWaterG);
     _bloomTime.text = pourOver?.bloomS?.toString() ?? '';
     _pours.text = pourOver?.pours?.toString() ?? '';
     _totalTime.text =
-        (pourOver?.totalTimeS ?? drip?.brewTimeS)?.toString() ?? '';
+        (pourOver?.totalTimeS ??
+                drip?.brewTimeS ??
+                frenchPress?.steepS ??
+                aeroPress?.brewTimeS)
+            ?.toString() ??
+        '';
     // The repeated brew's machine, not the newest one: set before the text so
     // a late suggestion can't replace it.
     _machineTouched = true;
@@ -327,6 +350,7 @@ class _BrewFormState extends ConsumerState<BrewForm> {
           ? source.beanId
           : null;
       _vessel = tea?.vessel;
+      _inverted = aeroPress?.inverted ?? false;
       _additions = {...?tea?.additions};
       _teaTouched = true;
       _chosenTeaId = teas.any((t) => t.id == source.teaId)
@@ -351,6 +375,19 @@ class _BrewFormState extends ConsumerState<BrewForm> {
     final baseEspresso = base.espresso;
     final basePourOver = base.pourOver;
     final baseDrip = base.drip;
+    final baseFrenchPress = base.frenchPress;
+    final baseAeroPress = base.aeroPress;
+    // Water and time sit in the same fields for every method that has them.
+    final baseWater =
+        basePourOver?.waterG ??
+        baseDrip?.waterG ??
+        baseFrenchPress?.waterG ??
+        baseAeroPress?.waterG;
+    final baseTotalTime =
+        basePourOver?.totalTimeS ??
+        baseDrip?.brewTimeS ??
+        baseFrenchPress?.steepS ??
+        baseAeroPress?.brewTimeS;
     final baseTea = base.tea;
     final baseTeaItem = teas.where((t) => t.id == base.teaId).firstOrNull;
     final shownTea = teas.where((t) => t.id == teaId).firstOrNull;
@@ -372,12 +409,11 @@ class _BrewFormState extends ConsumerState<BrewForm> {
         'grind': was(base.grindSetting),
       if (parseWholeNumber(_time.text) != baseEspresso?.shotTimeS)
         'time': was(baseEspresso?.shotTimeS),
-      if (parseDecimal(_water.text) !=
-          (basePourOver?.waterG ?? baseDrip?.waterG))
-        'water': wasNumber(basePourOver?.waterG ?? baseDrip?.waterG),
-      if (parseWholeNumber(_totalTime.text) !=
-          (basePourOver?.totalTimeS ?? baseDrip?.brewTimeS))
-        'totalTime': was(basePourOver?.totalTimeS ?? baseDrip?.brewTimeS),
+      if (parseDecimal(_water.text) != baseWater) 'water': wasNumber(baseWater),
+      if (parseWholeNumber(_totalTime.text) != baseTotalTime)
+        'totalTime': was(baseTotalTime),
+      if (baseAeroPress != null && _inverted != baseAeroPress.inverted)
+        'inverted': baseAeroPress.inverted ? 'Inverted' : 'Standard',
       if (trimmedOrNull(_machine.text) != baseDrip?.machine)
         'machine': was(baseDrip?.machine),
       if (parseDecimal(_bloomWater.text) != basePourOver?.bloomWaterG)
@@ -538,6 +574,15 @@ class _BrewFormState extends ConsumerState<BrewForm> {
             brewTimeS: parseWholeNumber(_totalTime.text),
             machine: trimmedOrNull(_machine.text),
           ),
+          BrewMethod.frenchPress => FrenchPressDetails(
+            waterG: parseDecimal(_water.text)!,
+            steepS: parseWholeNumber(_totalTime.text),
+          ),
+          BrewMethod.aeroPress => AeroPressDetails(
+            waterG: parseDecimal(_water.text)!,
+            brewTimeS: parseWholeNumber(_totalTime.text),
+            inverted: _inverted,
+          ),
         },
         // Tea has no grind field, so nothing typed for coffee is kept.
         grindSetting: isTea ? null : trimmedOrNull(_grind.text),
@@ -655,7 +700,10 @@ class _BrewFormState extends ConsumerState<BrewForm> {
                 bloomSeconds: bloomTarget(parseWholeNumber(_bloomTime.text)),
               ),
               BrewMethod.tea => _steepTimer(teas, teaId),
-              BrewMethod.gongfu || BrewMethod.drip => const SizedBox.shrink(),
+              BrewMethod.gongfu ||
+              BrewMethod.drip ||
+              BrewMethod.frenchPress ||
+              BrewMethod.aeroPress => const SizedBox.shrink(),
             },
             const SizedBox(height: 16),
           ],
@@ -682,6 +730,8 @@ class _BrewFormState extends ConsumerState<BrewForm> {
             BrewMethod.pourOver => _pourOverFields(theme, changes),
             BrewMethod.tea => _teaFields(theme, changes),
             BrewMethod.drip => _dripFields(theme, changes),
+            BrewMethod.frenchPress => _frenchPressFields(theme, changes),
+            BrewMethod.aeroPress => _aeroPressFields(theme, changes),
             BrewMethod.gongfu => const [],
           },
           const SizedBox(height: 24),
@@ -936,6 +986,93 @@ class _BrewFormState extends ConsumerState<BrewForm> {
       textInputAction: TextInputAction.next,
     ),
   ];
+
+  /// Dose, water and ratio; then temperature, grind and steep time.
+  List<Widget> _frenchPressFields(
+    ThemeData theme,
+    Map<String, String> changes,
+  ) => [
+    _row([
+      _doseField(changes),
+      _numberField(
+        key: const Key('water-field'),
+        controller: _water,
+        label: 'Water',
+        suffix: 'g',
+        hint: '500',
+        validator: validateWater,
+        was: changes['water'],
+      ),
+      _ratioBox(theme, BrewMethod.frenchPress),
+    ]),
+    const SizedBox(height: 16),
+    _row([
+      _tempField(changes, hint: '95'),
+      _grindField(changes),
+      _secondsField(
+        key: const Key('total-time-field'),
+        controller: _totalTime,
+        label: 'Steep time',
+        hint: '240',
+        validator: validateTotalTime,
+        was: changes['totalTime'],
+      ),
+    ]),
+  ];
+
+  /// Dose, water and ratio; temperature, grind and brew time; then whether it
+  /// was inverted.
+  List<Widget> _aeroPressFields(ThemeData theme, Map<String, String> changes) =>
+      [
+        _row([
+          _doseField(changes),
+          _numberField(
+            key: const Key('water-field'),
+            controller: _water,
+            label: 'Water',
+            suffix: 'g',
+            hint: '230',
+            validator: validateWater,
+            was: changes['water'],
+          ),
+          _ratioBox(theme, BrewMethod.aeroPress),
+        ]),
+        const SizedBox(height: 16),
+        _row([
+          _tempField(changes, hint: '85'),
+          _grindField(changes),
+          _secondsField(
+            key: const Key('total-time-field'),
+            controller: _totalTime,
+            label: 'Brew time',
+            hint: '120',
+            validator: validateTotalTime,
+            was: changes['totalTime'],
+          ),
+        ]),
+        const SizedBox(height: 16),
+        Wrap(
+          spacing: 8,
+          children: [
+            FilterChip(
+              key: const Key('inverted-chip'),
+              label: const Text('Inverted'),
+              selected: _inverted,
+              onSelected: (on) => setState(() => _inverted = on),
+            ),
+          ],
+        ),
+        if (changes['inverted'] != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            'Was ${changes['inverted']}',
+            key: const Key('inverted-was'),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.secondary,
+            ),
+          ),
+        ],
+      ];
 
   /// The steep timer, counting down from the Steep field as it is typed, or
   /// the usual time for the chosen tea's type when that is empty.

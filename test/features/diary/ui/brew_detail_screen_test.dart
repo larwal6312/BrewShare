@@ -21,6 +21,7 @@ import 'package:brewshare/features/diary/ui/edit_brew_screen.dart';
 import 'package:brewshare/features/teas/domain/tea.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:brewshare/features/brews/ui/brew_method_icon.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../helpers/fake_brew_repository.dart';
@@ -1116,6 +1117,74 @@ void main() {
             .text,
         '240',
       );
+    });
+  });
+
+  group('French press and AeroPress', () {
+    final press = Brew(
+      id: 'press',
+      brewedAt: DateTime(2026, 12, 5, 7),
+      doseG: 30,
+      details: const FrenchPressDetails(waterG: 500, steepS: 240),
+      grindSetting: 'coarse',
+      waterTempC: 95,
+    );
+    final aero = Brew(
+      id: 'aero',
+      brewedAt: DateTime(2026, 12, 5, 8),
+      doseG: 15,
+      details: const AeroPressDetails(
+        waterG: 230,
+        brewTimeS: 120,
+        inverted: true,
+      ),
+    );
+
+    testWidgets('shows every French press value', (tester) async {
+      await _pumpDetail(tester, FakeBrewRepository([press]), 'press');
+
+      expect(
+        tester.widget(find.byKey(const Key('method-icon'))),
+        isA<FrenchPressIcon>(),
+      );
+      for (final (label, value) in [
+        ('Dose', '30 g'),
+        ('Water', '500 g'),
+        ('Ratio', '1:16.7'),
+        ('Steep', '4:00'),
+        ('Temperature', '95 °C'),
+        ('Grind', 'coarse'),
+      ]) {
+        expect(find.text(label), findsOneWidget, reason: label);
+        expect(find.text(value), findsOneWidget, reason: value);
+      }
+    });
+
+    testWidgets('shows every AeroPress value', (tester) async {
+      await _pumpDetail(tester, FakeBrewRepository([aero]), 'aero');
+
+      expect(
+        tester.widget(find.byKey(const Key('method-icon'))),
+        isA<AeroPressIcon>(),
+      );
+      for (final (label, value) in [
+        ('Dose', '15 g'),
+        ('Water', '230 g'),
+        ('Brew time', '2:00'),
+        ('Method', 'Inverted'),
+      ]) {
+        expect(find.text(label), findsOneWidget, reason: label);
+        expect(find.text(value), findsOneWidget, reason: value);
+      }
+    });
+
+    testWidgets('an upright AeroPress says Standard', (tester) async {
+      final upright = aero.copyWith(
+        details: const AeroPressDetails(waterG: 230),
+      );
+      await _pumpDetail(tester, FakeBrewRepository([upright]), 'aero');
+
+      expect(find.text('Standard'), findsOneWidget);
     });
   });
 }

@@ -10,6 +10,8 @@ const loggableMethods = [
   BrewMethod.pourOver,
   BrewMethod.tea,
   BrewMethod.drip,
+  BrewMethod.frenchPress,
+  BrewMethod.aeroPress,
 ];
 
 /// Pick how the brew is made. One method is always chosen.
@@ -32,7 +34,7 @@ class MethodSelector extends StatelessWidget {
         for (final method in loggableMethods)
           ChoiceChip(
             key: Key('method-${method.name}'),
-            avatar: Icon(method.icon),
+            avatar: methodIcon(method),
             label: Text(method.label),
             selected: value == method,
             // The fill shows the choice; a tick would cover the method icon.

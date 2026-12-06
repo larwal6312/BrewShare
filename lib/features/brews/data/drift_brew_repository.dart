@@ -106,6 +106,8 @@ class DriftBrewRepository implements BrewRepository {
     final tea = brew.tea;
     final gongfu = brew.gongfu;
     final drip = brew.drip;
+    final frenchPress = brew.frenchPress;
+    final aeroPress = brew.aeroPress;
     return BrewsCompanion(
       brewedAt: Value(brew.brewedAt),
       doseG: Value(brew.doseG),
@@ -115,18 +117,29 @@ class DriftBrewRepository implements BrewRepository {
       pressureBar: Value(espresso?.pressureBar),
       preinfusionS: Value(espresso?.preinfusionS),
       waterG: Value(
-        pourOver?.waterG ?? tea?.waterG ?? gongfu?.vesselMl ?? drip?.waterG,
+        pourOver?.waterG ??
+            tea?.waterG ??
+            gongfu?.vesselMl ??
+            drip?.waterG ??
+            frenchPress?.waterG ??
+            aeroPress?.waterG,
       ),
       bloomWaterG: Value(pourOver?.bloomWaterG),
       bloomS: Value(pourOver?.bloomS),
       pours: Value(pourOver?.pours),
-      totalTimeS: Value(pourOver?.totalTimeS ?? drip?.brewTimeS),
+      totalTimeS: Value(
+        pourOver?.totalTimeS ??
+            drip?.brewTimeS ??
+            frenchPress?.steepS ??
+            aeroPress?.brewTimeS,
+      ),
       steepS: Value(tea?.steepS),
       vessel: Value(tea?.vessel),
       additions: Value(tea?.additions ?? const []),
       rinse: Value(gongfu?.rinse),
       steeps: Value(gongfu?.steeps ?? const []),
       machine: Value(drip?.machine),
+      inverted: Value(aeroPress?.inverted),
       grindSetting: Value(brew.grindSetting),
       waterTempC: Value(brew.waterTempC),
       rating: Value(brew.rating),
@@ -174,6 +187,15 @@ class DriftBrewRepository implements BrewRepository {
         waterG: row.waterG!,
         brewTimeS: row.totalTimeS,
         machine: row.machine,
+      ),
+      BrewMethod.frenchPress => FrenchPressDetails(
+        waterG: row.waterG!,
+        steepS: row.totalTimeS,
+      ),
+      BrewMethod.aeroPress => AeroPressDetails(
+        waterG: row.waterG!,
+        brewTimeS: row.totalTimeS,
+        inverted: row.inverted ?? false,
       ),
     },
     grindSetting: row.grindSetting,

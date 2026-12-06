@@ -31,10 +31,10 @@ class Brews extends Table {
   RealColumn get pressureBar => real().nullable()();
   IntColumn get preinfusionS => integer().nullable()();
 
-  // Pour-over only, except water, which tea and drip use too (for gongfu it is
-  // the vessel size), and total time, which drip uses as its brew time. Water
-  // is set on every pour-over, tea, gongfu session and drip brew (see
-  // [customConstraints]).
+  // Pour-over only, except water, which every method but espresso uses too (for
+  // gongfu it is the vessel size), and total time, which drip, French press
+  // and AeroPress use as their brew time. Water is set on every brew that is
+  // not an espresso (see [customConstraints]).
   RealColumn get waterG => real().nullable()();
   RealColumn get bloomWaterG => real().nullable()();
   IntColumn get bloomS => integer().nullable()();
@@ -58,6 +58,12 @@ class Brews extends Table {
   /// Every steep of the session, with its time and note (JSON).
   TextColumn get steeps =>
       text().map(const SteepsConverter()).withDefault(const Constant('[]'))();
+
+  // AeroPress only (plus water and total time above, which French press uses
+  // for its steep time too).
+
+  /// Whether it was brewed upside down. Null for other methods.
+  BoolColumn get inverted => boolean().nullable()();
 
   // Drip only (plus water and total time above).
 
@@ -104,6 +110,8 @@ class Brews extends Table {
         "(method = 'pourOver' AND water_g IS NOT NULL) OR "
         "(method = 'tea' AND water_g IS NOT NULL) OR "
         "(method = 'gongfu' AND water_g IS NOT NULL) OR "
-        "(method = 'drip' AND water_g IS NOT NULL))",
+        "(method = 'drip' AND water_g IS NOT NULL) OR "
+        "(method = 'frenchPress' AND water_g IS NOT NULL) OR "
+        "(method = 'aeroPress' AND water_g IS NOT NULL))",
   ];
 }

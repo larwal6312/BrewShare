@@ -652,4 +652,221 @@ void main() {
       expect(_helper(tester, 'machine-field'), isNull);
     });
   });
+
+  group('French press', () {
+    final press = Brew(
+      id: 'press-1',
+      brewedAt: DateTime(2026, 12, 1, 7),
+      doseG: 30,
+      details: const FrenchPressDetails(waterG: 500, steepS: 240),
+      grindSetting: 'coarse',
+      waterTempC: 95,
+      rating: 8,
+    );
+
+    testWidgets('shows dose, water, ratio, temp, grind and steep time', (
+      tester,
+    ) async {
+      await _pump(tester);
+      await _pick(tester, 'French press');
+
+      _expectShown([
+        'dose-field',
+        'water-field',
+        'temp-field',
+        'grind-field',
+        'total-time-field',
+      ], findsOneWidget);
+      _expectShown([
+        ..._bloomKeys,
+        'machine-field',
+        'inverted-chip',
+      ], findsNothing);
+      await _type(tester, 'dose-field', '30');
+      await _type(tester, 'water-field', '500');
+      await tester.pump();
+      expect(_ratio(tester), '1:16.7');
+    });
+
+    testWidgets('saves every field', (tester) async {
+      await _pump(tester);
+      await _pick(tester, 'French press');
+
+      await _type(tester, 'dose-field', '30');
+      await _type(tester, 'water-field', '500');
+      await _type(tester, 'temp-field', '95');
+      await _type(tester, 'grind-field', 'coarse');
+      await _type(tester, 'total-time-field', '240');
+      await _submit(tester);
+
+      expect(_submitted, [
+        Brew(
+          id: 'new-id',
+          brewedAt: _now,
+          doseG: 30,
+          details: const FrenchPressDetails(waterG: 500, steepS: 240),
+          grindSetting: 'coarse',
+          waterTempC: 95,
+        ),
+      ]);
+    });
+
+    testWidgets('needs water', (tester) async {
+      await _pump(tester);
+      await _pick(tester, 'French press');
+      await _type(tester, 'dose-field', '30');
+      await _submit(tester);
+
+      expect(_submitted, isEmpty);
+    });
+
+    testWidgets('the form starts on French press after one', (tester) async {
+      await _pump(tester, history: [press]);
+
+      expect(_methodSelected(tester, 'frenchPress'), isTrue);
+    });
+
+    testWidgets('editing opens with its values and saves them unchanged', (
+      tester,
+    ) async {
+      await _pump(tester, initial: press);
+
+      expect(_text(tester, 'water-field'), '500');
+      expect(_text(tester, 'total-time-field'), '240');
+      await _submit(tester);
+      expect(_submitted, [press]);
+    });
+
+    testWidgets('keeps the water and time when switching to drip', (
+      tester,
+    ) async {
+      await _pump(tester, initial: press);
+      await _pick(tester, 'Drip');
+
+      expect(_text(tester, 'water-field'), '500');
+      expect(_text(tester, 'total-time-field'), '240');
+    });
+
+    testWidgets('repeating fills it in and marks what changed', (tester) async {
+      await _pump(tester, acceptRepeat: true);
+      await _repeat(tester, press);
+
+      expect(_methodSelected(tester, 'frenchPress'), isTrue);
+      expect(_text(tester, 'water-field'), '500');
+      expect(_text(tester, 'total-time-field'), '240');
+      expect(find.textContaining('Was '), findsNothing);
+
+      await _type(tester, 'total-time-field', '270');
+      await tester.pump();
+      expect(_helper(tester, 'total-time-field'), 'Was 240');
+    });
+
+    testWidgets('a repeat saves the same values, based on the brew', (
+      tester,
+    ) async {
+      await _pump(tester, acceptRepeat: true);
+      await _repeat(tester, press);
+      await _submit(tester);
+
+      expect(_submitted.single.details, press.details);
+      expect(_submitted.single.basedOnBrewId, 'press-1');
+    });
+  });
+
+  group('AeroPress', () {
+    final aero = Brew(
+      id: 'aero-1',
+      brewedAt: DateTime(2026, 12, 1, 8),
+      doseG: 15,
+      details: const AeroPressDetails(
+        waterG: 230,
+        brewTimeS: 120,
+        inverted: true,
+      ),
+      waterTempC: 85,
+    );
+
+    bool inverted(WidgetTester tester) => tester
+        .widget<FilterChip>(find.byKey(const Key('inverted-chip')))
+        .selected;
+
+    testWidgets('shows the fields and an Inverted chip, off at first', (
+      tester,
+    ) async {
+      await _pump(tester);
+      await _pick(tester, 'AeroPress');
+
+      _expectShown([
+        'dose-field',
+        'water-field',
+        'total-time-field',
+        'inverted-chip',
+      ], findsOneWidget);
+      _expectShown([..._bloomKeys, 'machine-field'], findsNothing);
+      expect(inverted(tester), isFalse);
+    });
+
+    testWidgets('saves an upright brew', (tester) async {
+      await _pump(tester);
+      await _pick(tester, 'AeroPress');
+      await _type(tester, 'dose-field', '15');
+      await _type(tester, 'water-field', '230');
+      await _type(tester, 'total-time-field', '120');
+      await _submit(tester);
+
+      expect(
+        _submitted.single.details,
+        const AeroPressDetails(waterG: 230, brewTimeS: 120),
+      );
+    });
+
+    testWidgets('saves an inverted brew', (tester) async {
+      await _pump(tester);
+      await _pick(tester, 'AeroPress');
+      await _type(tester, 'dose-field', '15');
+      await _type(tester, 'water-field', '230');
+      await tester.tap(find.byKey(const Key('inverted-chip')));
+      await tester.pump();
+      await _submit(tester);
+
+      expect(
+        _submitted.single.details,
+        const AeroPressDetails(waterG: 230, inverted: true),
+      );
+    });
+
+    testWidgets('editing opens inverted and saves unchanged', (tester) async {
+      await _pump(tester, initial: aero);
+
+      expect(inverted(tester), isTrue);
+      await _submit(tester);
+      expect(_submitted, [aero]);
+    });
+
+    testWidgets('repeating keeps inverted, and says when it changes', (
+      tester,
+    ) async {
+      await _pump(tester, acceptRepeat: true);
+      await _repeat(tester, aero);
+
+      expect(inverted(tester), isTrue);
+      expect(find.byKey(const Key('inverted-was')), findsNothing);
+
+      await tester.tap(find.byKey(const Key('inverted-chip')));
+      await tester.pump();
+      expect(
+        tester.widget<Text>(find.byKey(const Key('inverted-was'))).data,
+        'Was Inverted',
+      );
+    });
+
+    testWidgets('Inverted does not carry over to the next brew', (
+      tester,
+    ) async {
+      await _pump(tester, initial: aero, resetAfterSubmit: true);
+      await _submit(tester);
+
+      expect(inverted(tester), isFalse);
+    });
+  });
 }

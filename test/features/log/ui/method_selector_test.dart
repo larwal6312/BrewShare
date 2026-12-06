@@ -1,5 +1,6 @@
 import 'package:brewshare/features/brews/domain/brew_method.dart';
 import 'package:brewshare/features/log/ui/method_selector.dart';
+import 'package:brewshare/features/brews/ui/brew_method_icon.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -36,12 +37,14 @@ void main() {
 
   // Changed in tea step 8 (tea) and drip step 2 (drip): each joins once its
   // fields are on the form.
-  test('the form logs espresso, pour-over, tea and drip, in that order', () {
+  test('the form logs every method but gongfu, in that order', () {
     expect(loggableMethods, [
       BrewMethod.espresso,
       BrewMethod.pourOver,
       BrewMethod.tea,
       BrewMethod.drip,
+      BrewMethod.frenchPress,
+      BrewMethod.aeroPress,
     ]);
   });
 
@@ -61,6 +64,19 @@ void main() {
     expect(find.byKey(const Key('method-drip')), findsOneWidget);
     expect(find.text('Drip'), findsOneWidget);
     expect(find.byIcon(Icons.coffee_maker_outlined), findsOneWidget);
+  });
+
+  testWidgets('French press and AeroPress have chips with their icons', (
+    tester,
+  ) async {
+    await _pump(tester, BrewMethod.espresso);
+
+    expect(find.byKey(const Key('method-frenchPress')), findsOneWidget);
+    expect(find.text('French press'), findsOneWidget);
+    expect(find.byType(FrenchPressIcon), findsOneWidget);
+    expect(find.byKey(const Key('method-aeroPress')), findsOneWidget);
+    expect(find.text('AeroPress'), findsOneWidget);
+    expect(find.byType(AeroPressIcon), findsOneWidget);
   });
 
   testWidgets('tea has a chip with the teacup icon', (tester) async {
