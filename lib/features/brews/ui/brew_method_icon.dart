@@ -23,6 +23,8 @@ extension BrewMethodIcon on BrewMethod {
     BrewMethod.frenchPress => null,
     // Drawn: see [AeroPressIcon].
     BrewMethod.aeroPress => null,
+    // A snowflake: it is brewed cold.
+    BrewMethod.coldBrew => Icons.ac_unit,
   };
 }
 

@@ -1187,4 +1187,50 @@ void main() {
       expect(find.text('Standard'), findsOneWidget);
     });
   });
+
+  group('cold brew', () {
+    final full = Brew(
+      id: 'cold',
+      brewedAt: DateTime(2026, 12, 6, 7),
+      doseG: 100,
+      details: const ColdBrewDetails(
+        waterG: 800,
+        steepS: 66600,
+        concentrate: true,
+        dilutionG: 400,
+      ),
+      grindSetting: 'coarse',
+    );
+
+    testWidgets('shows every cold brew value', (tester) async {
+      await _pumpDetail(tester, FakeBrewRepository([full]), 'cold');
+
+      expect(
+        tester.widget<Icon>(find.byKey(const Key('method-icon'))).icon,
+        Icons.ac_unit,
+      );
+      for (final (label, value) in [
+        ('Dose', '100 g'),
+        ('Water', '800 g'),
+        ('Ratio', '1:8.0'),
+        ('Steep', '18.5 h'),
+        ('Type', 'Concentrate'),
+        ('Dilution', '400 g'),
+        ('Grind', 'coarse'),
+      ]) {
+        expect(find.text(label), findsOneWidget, reason: label);
+        expect(find.text(value), findsOneWidget, reason: value);
+      }
+    });
+
+    testWidgets('a ready-to-drink brew has no dilution row', (tester) async {
+      final ready = full.copyWith(
+        details: const ColdBrewDetails(waterG: 800, steepS: 43200),
+      );
+      await _pumpDetail(tester, FakeBrewRepository([ready]), 'cold');
+
+      expect(find.text('Ready to drink'), findsOneWidget);
+      expect(find.text('Dilution'), findsNothing);
+    });
+  });
 }

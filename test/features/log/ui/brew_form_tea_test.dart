@@ -22,6 +22,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../helpers/fake_bean_repository.dart';
 import '../../../helpers/fake_brew_repository.dart';
 import '../../../helpers/fake_tea_repository.dart';
+import '../../../helpers/method_picker.dart';
 
 final _now = DateTime(2026, 12, 3, 16);
 
@@ -121,10 +122,8 @@ String _text(WidgetTester tester, String key) =>
 Future<void> _type(WidgetTester tester, String key, String text) =>
     tester.enterText(find.byKey(Key(key)), text);
 
-Future<void> _method(WidgetTester tester, String name) async {
-  await tester.tap(find.byKey(Key('method-$name')));
-  await tester.pumpAndSettle();
-}
+Future<void> _method(WidgetTester tester, String name) =>
+    pickMethod(tester, name);
 
 Future<void> _chooseFrom(WidgetTester tester, String key, String item) async {
   await tester.tap(find.byKey(Key(key)));
@@ -507,10 +506,7 @@ void main() {
     ) async {
       await _pump(tester, history: [_espresso, _teaBrew]);
 
-      expect(
-        tester.widget<ChoiceChip>(find.byKey(const Key('method-tea'))).selected,
-        isTrue,
-      );
+      expect(methodSelected(tester, 'tea'), isTrue);
       expect(_dropdownValue<String>(tester, 'tea-field'), 'tea-1');
     });
 
@@ -573,10 +569,7 @@ void main() {
       _container.read(repeatRequestProvider.notifier).request(_teaBrew);
       await tester.pumpAndSettle();
 
-      expect(
-        tester.widget<ChoiceChip>(find.byKey(const Key('method-tea'))).selected,
-        isTrue,
-      );
+      expect(methodSelected(tester, 'tea'), isTrue);
       expect(_text(tester, 'dose-field'), '2.5');
       expect(_text(tester, 'tea-water-field'), '250');
       expect(_text(tester, 'steep-field'), '180');

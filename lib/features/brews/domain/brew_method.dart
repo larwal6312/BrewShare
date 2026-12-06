@@ -35,7 +35,11 @@ enum BrewMethod {
 
   /// Coffee steeped in a small plunger brewer and pressed through a paper
   /// filter, upright or upside down.
-  aeroPress('AeroPress', RatioBasis.waterIn, DrinkKind.coffee);
+  aeroPress('AeroPress', RatioBasis.waterIn, DrinkKind.coffee),
+
+  /// Coffee steeped cold for many hours, then strained. Made as a concentrate
+  /// to dilute, or ready to drink.
+  coldBrew('Cold brew', RatioBasis.waterIn, DrinkKind.coffee);
 
   const BrewMethod(this.label, this.ratioBasis, this.kind);
 

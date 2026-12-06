@@ -32,8 +32,8 @@ class Brews extends Table {
   IntColumn get preinfusionS => integer().nullable()();
 
   // Pour-over only, except water, which every method but espresso uses too (for
-  // gongfu it is the vessel size), and total time, which drip, French press
-  // and AeroPress use as their brew time. Water is set on every brew that is
+  // gongfu it is the vessel size), and total time, which drip, French press,
+  // AeroPress and cold brew use as their brew time. Water is set on every brew that is
   // not an espresso (see [customConstraints]).
   RealColumn get waterG => real().nullable()();
   RealColumn get bloomWaterG => real().nullable()();
@@ -64,6 +64,14 @@ class Brews extends Table {
 
   /// Whether it was brewed upside down. Null for other methods.
   BoolColumn get inverted => boolean().nullable()();
+
+  // Cold brew only (plus water, and total time above for its steep time).
+
+  /// Whether it was made as a concentrate. Null for other methods.
+  BoolColumn get concentrate => boolean().nullable()();
+
+  /// Water or milk added to dilute a concentrate, in grams.
+  RealColumn get dilutionG => real().nullable()();
 
   // Drip only (plus water and total time above).
 
@@ -112,6 +120,7 @@ class Brews extends Table {
         "(method = 'gongfu' AND water_g IS NOT NULL) OR "
         "(method = 'drip' AND water_g IS NOT NULL) OR "
         "(method = 'frenchPress' AND water_g IS NOT NULL) OR "
-        "(method = 'aeroPress' AND water_g IS NOT NULL))",
+        "(method = 'aeroPress' AND water_g IS NOT NULL) OR "
+        "(method = 'coldBrew' AND water_g IS NOT NULL))",
   ];
 }

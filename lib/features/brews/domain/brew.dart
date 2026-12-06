@@ -124,6 +124,12 @@ class Brew {
     _ => null,
   };
 
+  /// The cold brew values, or null when this isn't a cold brew.
+  ColdBrewDetails? get coldBrew => switch (details) {
+    ColdBrewDetails d => d,
+    _ => null,
+  };
+
   /// Brew ratio for this method (see [BrewDetails.ratio]).
   double? get ratio => details.ratio(doseG);
 

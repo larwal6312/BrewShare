@@ -14,6 +14,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../helpers/fake_brew_repository.dart';
+import '../../../helpers/method_picker.dart';
 
 final _stored = Brew(
   id: 'a',
@@ -161,12 +162,7 @@ void main() {
     testWidgets('opens on pour-over with its values', (tester) async {
       await _open(tester, FakeBrewRepository([pourOver]), brew: pourOver);
 
-      expect(
-        tester
-            .widget<ChoiceChip>(find.byKey(const Key('method-pourOver')))
-            .selected,
-        isTrue,
-      );
+      expect(methodSelected(tester, 'pourOver'), isTrue);
       expect(_text(tester, 'water-field'), '250');
       expect(_text(tester, 'pours-field'), '3');
       expect(_text(tester, 'total-time-field'), '190');

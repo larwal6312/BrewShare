@@ -572,6 +572,7 @@ void main() {
         DripDetails(waterG: 500),
         FrenchPressDetails(waterG: 500),
         AeroPressDetails(waterG: 230),
+        ColdBrewDetails(waterG: 800),
       ];
 
       expect(all.map((d) => d.method).toSet(), BrewMethod.values.toSet());
@@ -586,6 +587,7 @@ void main() {
         DripDetails(:final waterG) => 'drip with ${waterG}g',
         FrenchPressDetails(:final waterG) => 'press with ${waterG}g',
         AeroPressDetails(:final waterG) => 'aero with ${waterG}g',
+        ColdBrewDetails(:final waterG) => 'cold with ${waterG}g',
       };
 
       expect(describe(const EspressoDetails(yieldG: 36)), 'shot of 36.0g');
@@ -647,6 +649,37 @@ void main() {
       expect(a == b, isFalse);
       expect(a.hashCode == b.hashCode, isFalse);
       expect(a.copyWith(waterG: 250).brewTimeS, 120);
+    });
+  });
+
+  group('ColdBrewDetails', () {
+    test('ratio is dose to water in', () {
+      expect(const ColdBrewDetails(waterG: 800).ratio(100), 8);
+      expect(const ColdBrewDetails(waterG: 800).ratio(0), isNull);
+    });
+
+    test('is ready to drink, with no dilution, unless said', () {
+      const a = ColdBrewDetails(waterG: 800);
+      expect(a.concentrate, isFalse);
+      expect(a.dilutionG, isNull);
+      expect(a.method, BrewMethod.coldBrew);
+    });
+
+    test('copyWith replaces only what is given and equality follows', () {
+      const a = ColdBrewDetails(waterG: 800, steepS: 57600);
+      final b = a.copyWith(concentrate: true, dilutionG: 400);
+      expect(
+        b,
+        const ColdBrewDetails(
+          waterG: 800,
+          steepS: 57600,
+          concentrate: true,
+          dilutionG: 400,
+        ),
+      );
+      expect(a == b, isFalse);
+      expect(a.hashCode == b.hashCode, isFalse);
+      expect(a.copyWith(waterG: 900).steepS, 57600);
     });
   });
 }

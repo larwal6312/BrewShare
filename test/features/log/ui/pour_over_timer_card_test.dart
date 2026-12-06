@@ -17,6 +17,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../helpers/fake_bean_repository.dart';
 import '../../../helpers/fake_brew_repository.dart';
 import '../data/shot_timer_test.dart' show FakeScreenAwake;
+import '../../../helpers/method_picker.dart';
 
 late DateTime _now;
 late FakeScreenAwake _awake;
@@ -198,8 +199,7 @@ void main() {
         lessThan(tester.getTopLeft(find.byKey(const Key('dose-field'))).dy),
       );
 
-      await tester.tap(find.byKey(const Key('method-espresso')));
-      await tester.pumpAndSettle();
+      await pickMethod(tester, 'espresso');
 
       expect(find.byKey(const Key('shot-timer')), findsOneWidget);
       expect(find.byKey(const Key('pour-over-timer')), findsNothing);
@@ -231,8 +231,7 @@ void main() {
 
       expect(_field(tester, 'total-time-field'), '190');
 
-      await tester.tap(find.byKey(const Key('method-espresso')));
-      await tester.pumpAndSettle();
+      await pickMethod(tester, 'espresso');
       expect(_field(tester, 'time-field'), isEmpty);
     });
 
@@ -292,12 +291,10 @@ void main() {
       await _run(tester, const Duration(seconds: 60));
       await _tap(tester, 'timer-stop-button');
 
-      await tester.tap(find.byKey(const Key('method-espresso')));
-      await tester.pumpAndSettle();
+      await pickMethod(tester, 'espresso');
       expect(_display(tester), '0:00', reason: 'the shot timer is unused');
 
-      await tester.tap(find.byKey(const Key('method-pourOver')));
-      await tester.pumpAndSettle();
+      await pickMethod(tester, 'pourOver');
       expect(_display(tester), '1:00');
     });
   });

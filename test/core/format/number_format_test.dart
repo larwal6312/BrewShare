@@ -60,4 +60,16 @@ void main() {
       expect(formatMinutes(1800), '30:00');
     });
   });
+
+  group('formatHours', () {
+    test('whole hours have no decimal', () {
+      expect(formatHours(43200), '12 h');
+      expect(formatHours(86400), '24 h');
+    });
+
+    test('part hours show one decimal', () {
+      expect(formatHours(66600), '18.5 h');
+      expect(formatHours(1800), '0.5 h');
+    });
+  });
 }

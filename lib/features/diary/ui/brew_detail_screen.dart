@@ -115,6 +115,7 @@ class _Detail extends ConsumerWidget {
     final drip = brew.drip;
     final frenchPress = brew.frenchPress;
     final aeroPress = brew.aeroPress;
+    final coldBrew = brew.coldBrew;
     final teaName = ref.watch(teaNamesProvider)[brew.teaId];
     final beanName = ref.watch(beanNamesProvider)[brew.beanId];
     final bags = ref.watch(bagsProvider).value ?? const <Bag>[];
@@ -192,6 +193,8 @@ class _Detail extends ConsumerWidget {
             ),
           if (aeroPress != null)
             _Row(label: 'Water', value: '${formatNumber(aeroPress.waterG)} g'),
+          if (coldBrew != null)
+            _Row(label: 'Water', value: '${formatNumber(coldBrew.waterG)} g'),
           if (ratio != '-') _Row(label: 'Ratio', value: ratio),
           if (tea?.steepS != null)
             _Row(label: 'Steep', value: formatMinutes(tea!.steepS!)),
@@ -203,6 +206,18 @@ class _Detail extends ConsumerWidget {
             _Row(label: 'Brew time', value: formatMinutes(drip!.brewTimeS!)),
           if (frenchPress?.steepS != null)
             _Row(label: 'Steep', value: formatMinutes(frenchPress!.steepS!)),
+          if (coldBrew?.steepS != null)
+            _Row(label: 'Steep', value: formatHours(coldBrew!.steepS!)),
+          if (coldBrew != null)
+            _Row(
+              label: 'Type',
+              value: coldBrew.concentrate ? 'Concentrate' : 'Ready to drink',
+            ),
+          if (coldBrew?.dilutionG != null)
+            _Row(
+              label: 'Dilution',
+              value: '${formatNumber(coldBrew!.dilutionG!)} g',
+            ),
           if (aeroPress?.brewTimeS != null)
             _Row(
               label: 'Brew time',

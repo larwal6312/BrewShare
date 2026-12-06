@@ -19,6 +19,7 @@ import '../../../helpers/fake_brew_repository.dart';
 import '../../../helpers/fake_tea_repository.dart';
 import '../data/shot_timer_test.dart' show FakeScreenAwake;
 import '../data/steep_timer_test.dart' show FakeSteepAlert;
+import '../../../helpers/method_picker.dart';
 
 late DateTime _now;
 late FakeScreenAwake _awake;
@@ -225,8 +226,7 @@ void main() {
         lessThan(tester.getTopLeft(find.byKey(const Key('tea-field'))).dy),
       );
 
-      await tester.tap(find.byKey(const Key('method-espresso')));
-      await tester.pumpAndSettle();
+      await pickMethod(tester, 'espresso');
       expect(find.byType(SteepTimerCard), findsNothing);
       expect(find.byKey(const Key('shot-timer')), findsOneWidget);
     });
@@ -343,12 +343,10 @@ void main() {
       await _run(tester, const Duration(seconds: 60));
       await _tap(tester, 'timer-stop-button');
 
-      await tester.tap(find.byKey(const Key('method-espresso')));
-      await tester.pumpAndSettle();
+      await pickMethod(tester, 'espresso');
       expect(_display(tester), '0:00', reason: 'the shot timer is unused');
 
-      await tester.tap(find.byKey(const Key('method-tea')));
-      await tester.pumpAndSettle();
+      await pickMethod(tester, 'tea');
       expect(_display(tester), '1:00');
     });
   });

@@ -72,6 +72,20 @@ class BrewCard extends StatelessWidget {
         '${formatNumber(waterG)} g water',
         if (steepS != null) formatMinutes(steepS),
       ],
+      ColdBrewDetails(
+        :final waterG,
+        :final steepS,
+        :final concentrate,
+        :final dilutionG,
+      ) =>
+        [
+          '${formatNumber(brew.doseG)} g coffee',
+          '${formatNumber(waterG)} g water',
+          if (steepS != null) formatHours(steepS),
+          if (concentrate) 'concentrate',
+          if (concentrate && dilutionG != null)
+            '${formatNumber(dilutionG)} g to dilute',
+        ],
       AeroPressDetails(:final waterG, :final brewTimeS, :final inverted) => [
         '${formatNumber(brew.doseG)} g coffee',
         '${formatNumber(waterG)} g water',

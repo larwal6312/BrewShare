@@ -44,9 +44,10 @@ class AppDatabase extends _$AppDatabase {
   /// can be tea (with a tea, steep time, vessel and additions). 10: brews can
   /// be gongfu sessions (with a rinse and a list of steeps). 11: brews can be
   /// drip machine brews (with a machine name). 12: brews can be French press
-  /// or AeroPress (with an inverted flag).
+  /// or AeroPress (with an inverted flag). 13: brews can be cold brew (with a
+  /// concentrate flag and a dilution).
   @override
-  int get schemaVersion => 12;
+  int get schemaVersion => 13;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -112,12 +113,14 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(brews, brews.steeps);
       }
       if (from < 11) await m.addColumn(brews, brews.machine);
-      if (from < 12) {
-        await m.addColumn(brews, brews.inverted);
+      if (from < 12) await m.addColumn(brews, brews.inverted);
+      if (from < 13) {
+        await m.addColumn(brews, brews.concentrate);
+        await m.addColumn(brews, brews.dilutionG);
         // Rebuild brews from the current definition, once for every older
-        // version: the method check gains drip, French press and AeroPress
-        // (gongfu before version 10, tea before version 9; a check can't be
-        // changed in place), yield becomes
+        // version: the method check gains drip, French press, AeroPress and
+        // cold brew (gongfu before version 10, tea before version 9; a check
+        // can't be changed in place), yield becomes
         // optional (before version 8), and the old single-bag column is
         // dropped (before version 5). Every column above has to exist before
         // this, since the rebuild copies all of them.

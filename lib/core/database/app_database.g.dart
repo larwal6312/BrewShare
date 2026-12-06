@@ -224,6 +224,31 @@ class $BrewsTable extends Brews with TableInfo<$BrewsTable, BrewRow> {
       'CHECK ("inverted" IN (0, 1))',
     ),
   );
+  static const VerificationMeta _concentrateMeta = const VerificationMeta(
+    'concentrate',
+  );
+  @override
+  late final GeneratedColumn<bool> concentrate = GeneratedColumn<bool>(
+    'concentrate',
+    aliasedName,
+    true,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("concentrate" IN (0, 1))',
+    ),
+  );
+  static const VerificationMeta _dilutionGMeta = const VerificationMeta(
+    'dilutionG',
+  );
+  @override
+  late final GeneratedColumn<double> dilutionG = GeneratedColumn<double>(
+    'dilution_g',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _machineMeta = const VerificationMeta(
     'machine',
   );
@@ -367,6 +392,8 @@ class $BrewsTable extends Brews with TableInfo<$BrewsTable, BrewRow> {
     rinse,
     steeps,
     inverted,
+    concentrate,
+    dilutionG,
     machine,
     rating,
     taste,
@@ -513,6 +540,21 @@ class $BrewsTable extends Brews with TableInfo<$BrewsTable, BrewRow> {
       context.handle(
         _invertedMeta,
         inverted.isAcceptableOrUnknown(data['inverted']!, _invertedMeta),
+      );
+    }
+    if (data.containsKey('concentrate')) {
+      context.handle(
+        _concentrateMeta,
+        concentrate.isAcceptableOrUnknown(
+          data['concentrate']!,
+          _concentrateMeta,
+        ),
+      );
+    }
+    if (data.containsKey('dilution_g')) {
+      context.handle(
+        _dilutionGMeta,
+        dilutionG.isAcceptableOrUnknown(data['dilution_g']!, _dilutionGMeta),
       );
     }
     if (data.containsKey('machine')) {
@@ -677,6 +719,14 @@ class $BrewsTable extends Brews with TableInfo<$BrewsTable, BrewRow> {
         DriftSqlType.bool,
         data['${effectivePrefix}inverted'],
       ),
+      concentrate: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}concentrate'],
+      ),
+      dilutionG: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}dilution_g'],
+      ),
       machine: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}machine'],
@@ -792,6 +842,12 @@ class BrewRow extends DataClass implements Insertable<BrewRow> {
   /// Whether it was brewed upside down. Null for other methods.
   final bool? inverted;
 
+  /// Whether it was made as a concentrate. Null for other methods.
+  final bool? concentrate;
+
+  /// Water or milk added to dilute a concentrate, in grams.
+  final double? dilutionG;
+
   /// Which machine made it, like "Moccamaster". Null when none was given.
   final String? machine;
   final double? rating;
@@ -839,6 +895,8 @@ class BrewRow extends DataClass implements Insertable<BrewRow> {
     this.rinse,
     required this.steeps,
     this.inverted,
+    this.concentrate,
+    this.dilutionG,
     this.machine,
     this.rating,
     this.taste,
@@ -919,6 +977,12 @@ class BrewRow extends DataClass implements Insertable<BrewRow> {
     }
     if (!nullToAbsent || inverted != null) {
       map['inverted'] = Variable<bool>(inverted);
+    }
+    if (!nullToAbsent || concentrate != null) {
+      map['concentrate'] = Variable<bool>(concentrate);
+    }
+    if (!nullToAbsent || dilutionG != null) {
+      map['dilution_g'] = Variable<double>(dilutionG);
     }
     if (!nullToAbsent || machine != null) {
       map['machine'] = Variable<String>(machine);
@@ -1014,6 +1078,12 @@ class BrewRow extends DataClass implements Insertable<BrewRow> {
       inverted: inverted == null && nullToAbsent
           ? const Value.absent()
           : Value(inverted),
+      concentrate: concentrate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(concentrate),
+      dilutionG: dilutionG == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dilutionG),
       machine: machine == null && nullToAbsent
           ? const Value.absent()
           : Value(machine),
@@ -1076,6 +1146,8 @@ class BrewRow extends DataClass implements Insertable<BrewRow> {
       rinse: serializer.fromJson<bool?>(json['rinse']),
       steeps: serializer.fromJson<List<Steep>>(json['steeps']),
       inverted: serializer.fromJson<bool?>(json['inverted']),
+      concentrate: serializer.fromJson<bool?>(json['concentrate']),
+      dilutionG: serializer.fromJson<double?>(json['dilutionG']),
       machine: serializer.fromJson<String?>(json['machine']),
       rating: serializer.fromJson<double?>(json['rating']),
       taste: $BrewsTable.$convertertasten.fromJson(
@@ -1121,6 +1193,8 @@ class BrewRow extends DataClass implements Insertable<BrewRow> {
       'rinse': serializer.toJson<bool?>(rinse),
       'steeps': serializer.toJson<List<Steep>>(steeps),
       'inverted': serializer.toJson<bool?>(inverted),
+      'concentrate': serializer.toJson<bool?>(concentrate),
+      'dilutionG': serializer.toJson<double?>(dilutionG),
       'machine': serializer.toJson<String?>(machine),
       'rating': serializer.toJson<double?>(rating),
       'taste': serializer.toJson<String?>(
@@ -1160,6 +1234,8 @@ class BrewRow extends DataClass implements Insertable<BrewRow> {
     Value<bool?> rinse = const Value.absent(),
     List<Steep>? steeps,
     Value<bool?> inverted = const Value.absent(),
+    Value<bool?> concentrate = const Value.absent(),
+    Value<double?> dilutionG = const Value.absent(),
     Value<String?> machine = const Value.absent(),
     Value<double?> rating = const Value.absent(),
     Value<Taste?> taste = const Value.absent(),
@@ -1194,6 +1270,8 @@ class BrewRow extends DataClass implements Insertable<BrewRow> {
     rinse: rinse.present ? rinse.value : this.rinse,
     steeps: steeps ?? this.steeps,
     inverted: inverted.present ? inverted.value : this.inverted,
+    concentrate: concentrate.present ? concentrate.value : this.concentrate,
+    dilutionG: dilutionG.present ? dilutionG.value : this.dilutionG,
     machine: machine.present ? machine.value : this.machine,
     rating: rating.present ? rating.value : this.rating,
     taste: taste.present ? taste.value : this.taste,
@@ -1244,6 +1322,10 @@ class BrewRow extends DataClass implements Insertable<BrewRow> {
       rinse: data.rinse.present ? data.rinse.value : this.rinse,
       steeps: data.steeps.present ? data.steeps.value : this.steeps,
       inverted: data.inverted.present ? data.inverted.value : this.inverted,
+      concentrate: data.concentrate.present
+          ? data.concentrate.value
+          : this.concentrate,
+      dilutionG: data.dilutionG.present ? data.dilutionG.value : this.dilutionG,
       machine: data.machine.present ? data.machine.value : this.machine,
       rating: data.rating.present ? data.rating.value : this.rating,
       taste: data.taste.present ? data.taste.value : this.taste,
@@ -1285,6 +1367,8 @@ class BrewRow extends DataClass implements Insertable<BrewRow> {
           ..write('rinse: $rinse, ')
           ..write('steeps: $steeps, ')
           ..write('inverted: $inverted, ')
+          ..write('concentrate: $concentrate, ')
+          ..write('dilutionG: $dilutionG, ')
           ..write('machine: $machine, ')
           ..write('rating: $rating, ')
           ..write('taste: $taste, ')
@@ -1324,6 +1408,8 @@ class BrewRow extends DataClass implements Insertable<BrewRow> {
     rinse,
     steeps,
     inverted,
+    concentrate,
+    dilutionG,
     machine,
     rating,
     taste,
@@ -1362,6 +1448,8 @@ class BrewRow extends DataClass implements Insertable<BrewRow> {
           other.rinse == this.rinse &&
           other.steeps == this.steeps &&
           other.inverted == this.inverted &&
+          other.concentrate == this.concentrate &&
+          other.dilutionG == this.dilutionG &&
           other.machine == this.machine &&
           other.rating == this.rating &&
           other.taste == this.taste &&
@@ -1398,6 +1486,8 @@ class BrewsCompanion extends UpdateCompanion<BrewRow> {
   final Value<bool?> rinse;
   final Value<List<Steep>> steeps;
   final Value<bool?> inverted;
+  final Value<bool?> concentrate;
+  final Value<double?> dilutionG;
   final Value<String?> machine;
   final Value<double?> rating;
   final Value<Taste?> taste;
@@ -1433,6 +1523,8 @@ class BrewsCompanion extends UpdateCompanion<BrewRow> {
     this.rinse = const Value.absent(),
     this.steeps = const Value.absent(),
     this.inverted = const Value.absent(),
+    this.concentrate = const Value.absent(),
+    this.dilutionG = const Value.absent(),
     this.machine = const Value.absent(),
     this.rating = const Value.absent(),
     this.taste = const Value.absent(),
@@ -1469,6 +1561,8 @@ class BrewsCompanion extends UpdateCompanion<BrewRow> {
     this.rinse = const Value.absent(),
     this.steeps = const Value.absent(),
     this.inverted = const Value.absent(),
+    this.concentrate = const Value.absent(),
+    this.dilutionG = const Value.absent(),
     this.machine = const Value.absent(),
     this.rating = const Value.absent(),
     this.taste = const Value.absent(),
@@ -1509,6 +1603,8 @@ class BrewsCompanion extends UpdateCompanion<BrewRow> {
     Expression<bool>? rinse,
     Expression<String>? steeps,
     Expression<bool>? inverted,
+    Expression<bool>? concentrate,
+    Expression<double>? dilutionG,
     Expression<String>? machine,
     Expression<double>? rating,
     Expression<String>? taste,
@@ -1545,6 +1641,8 @@ class BrewsCompanion extends UpdateCompanion<BrewRow> {
       if (rinse != null) 'rinse': rinse,
       if (steeps != null) 'steeps': steeps,
       if (inverted != null) 'inverted': inverted,
+      if (concentrate != null) 'concentrate': concentrate,
+      if (dilutionG != null) 'dilution_g': dilutionG,
       if (machine != null) 'machine': machine,
       if (rating != null) 'rating': rating,
       if (taste != null) 'taste': taste,
@@ -1583,6 +1681,8 @@ class BrewsCompanion extends UpdateCompanion<BrewRow> {
     Value<bool?>? rinse,
     Value<List<Steep>>? steeps,
     Value<bool?>? inverted,
+    Value<bool?>? concentrate,
+    Value<double?>? dilutionG,
     Value<String?>? machine,
     Value<double?>? rating,
     Value<Taste?>? taste,
@@ -1619,6 +1719,8 @@ class BrewsCompanion extends UpdateCompanion<BrewRow> {
       rinse: rinse ?? this.rinse,
       steeps: steeps ?? this.steeps,
       inverted: inverted ?? this.inverted,
+      concentrate: concentrate ?? this.concentrate,
+      dilutionG: dilutionG ?? this.dilutionG,
       machine: machine ?? this.machine,
       rating: rating ?? this.rating,
       taste: taste ?? this.taste,
@@ -1709,6 +1811,12 @@ class BrewsCompanion extends UpdateCompanion<BrewRow> {
     if (inverted.present) {
       map['inverted'] = Variable<bool>(inverted.value);
     }
+    if (concentrate.present) {
+      map['concentrate'] = Variable<bool>(concentrate.value);
+    }
+    if (dilutionG.present) {
+      map['dilution_g'] = Variable<double>(dilutionG.value);
+    }
     if (machine.present) {
       map['machine'] = Variable<String>(machine.value);
     }
@@ -1781,6 +1889,8 @@ class BrewsCompanion extends UpdateCompanion<BrewRow> {
           ..write('rinse: $rinse, ')
           ..write('steeps: $steeps, ')
           ..write('inverted: $inverted, ')
+          ..write('concentrate: $concentrate, ')
+          ..write('dilutionG: $dilutionG, ')
           ..write('machine: $machine, ')
           ..write('rating: $rating, ')
           ..write('taste: $taste, ')
@@ -3390,6 +3500,8 @@ typedef $$BrewsTableCreateCompanionBuilder = BrewsCompanion Function({
   Value<bool?> rinse,
   Value<List<Steep>> steeps,
   Value<bool?> inverted,
+  Value<bool?> concentrate,
+  Value<double?> dilutionG,
   Value<String?> machine,
   Value<double?> rating,
   Value<Taste?> taste,
@@ -3426,6 +3538,8 @@ typedef $$BrewsTableUpdateCompanionBuilder = BrewsCompanion Function({
   Value<bool?> rinse,
   Value<List<Steep>> steeps,
   Value<bool?> inverted,
+  Value<bool?> concentrate,
+  Value<double?> dilutionG,
   Value<String?> machine,
   Value<double?> rating,
   Value<Taste?> taste,
@@ -3555,6 +3669,16 @@ class $$BrewsTableFilterComposer extends Composer<_$AppDatabase, $BrewsTable> {
 
   ColumnFilters<bool> get inverted => $composableBuilder(
     column: $table.inverted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get concentrate => $composableBuilder(
+    column: $table.concentrate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get dilutionG => $composableBuilder(
+    column: $table.dilutionG,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3736,6 +3860,16 @@ class $$BrewsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get concentrate => $composableBuilder(
+    column: $table.concentrate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get dilutionG => $composableBuilder(
+    column: $table.dilutionG,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get machine => $composableBuilder(
     column: $table.machine,
     builder: (column) => ColumnOrderings(column),
@@ -3881,6 +4015,14 @@ class $$BrewsTableAnnotationComposer
   GeneratedColumn<bool> get inverted =>
       $composableBuilder(column: $table.inverted, builder: (column) => column);
 
+  GeneratedColumn<bool> get concentrate => $composableBuilder(
+    column: $table.concentrate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get dilutionG =>
+      $composableBuilder(column: $table.dilutionG, builder: (column) => column);
+
   GeneratedColumn<String> get machine =>
       $composableBuilder(column: $table.machine, builder: (column) => column);
 
@@ -3969,6 +4111,8 @@ class $$BrewsTableTableManager
                 Value<bool?> rinse = const Value.absent(),
                 Value<List<Steep>> steeps = const Value.absent(),
                 Value<bool?> inverted = const Value.absent(),
+                Value<bool?> concentrate = const Value.absent(),
+                Value<double?> dilutionG = const Value.absent(),
                 Value<String?> machine = const Value.absent(),
                 Value<double?> rating = const Value.absent(),
                 Value<Taste?> taste = const Value.absent(),
@@ -4004,6 +4148,8 @@ class $$BrewsTableTableManager
                 rinse: rinse,
                 steeps: steeps,
                 inverted: inverted,
+                concentrate: concentrate,
+                dilutionG: dilutionG,
                 machine: machine,
                 rating: rating,
                 taste: taste,
@@ -4041,6 +4187,8 @@ class $$BrewsTableTableManager
                 Value<bool?> rinse = const Value.absent(),
                 Value<List<Steep>> steeps = const Value.absent(),
                 Value<bool?> inverted = const Value.absent(),
+                Value<bool?> concentrate = const Value.absent(),
+                Value<double?> dilutionG = const Value.absent(),
                 Value<String?> machine = const Value.absent(),
                 Value<double?> rating = const Value.absent(),
                 Value<Taste?> taste = const Value.absent(),
@@ -4076,6 +4224,8 @@ class $$BrewsTableTableManager
                 rinse: rinse,
                 steeps: steeps,
                 inverted: inverted,
+                concentrate: concentrate,
+                dilutionG: dilutionG,
                 machine: machine,
                 rating: rating,
                 taste: taste,

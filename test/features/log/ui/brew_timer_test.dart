@@ -18,6 +18,7 @@ import '../../../helpers/fake_brew_repository.dart';
 import '../../../helpers/fake_tea_repository.dart';
 import '../data/shot_timer_test.dart' show FakeScreenAwake;
 import '../data/steep_timer_test.dart' show FakeSteepAlert;
+import '../../../helpers/method_picker.dart';
 
 late DateTime _now;
 late FakeSteepAlert _alert;
@@ -57,10 +58,8 @@ Future<void> _pump(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-Future<void> _pick(WidgetTester tester, String method) async {
-  await tester.tap(find.byKey(Key('method-$method')));
-  await tester.pumpAndSettle();
-}
+Future<void> _pick(WidgetTester tester, String method) =>
+    pickMethod(tester, method);
 
 Future<void> _run(WidgetTester tester, Duration d) async {
   _now = _now.add(d);

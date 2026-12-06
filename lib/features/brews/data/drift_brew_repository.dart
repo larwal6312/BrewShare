@@ -108,6 +108,7 @@ class DriftBrewRepository implements BrewRepository {
     final drip = brew.drip;
     final frenchPress = brew.frenchPress;
     final aeroPress = brew.aeroPress;
+    final coldBrew = brew.coldBrew;
     return BrewsCompanion(
       brewedAt: Value(brew.brewedAt),
       doseG: Value(brew.doseG),
@@ -122,7 +123,8 @@ class DriftBrewRepository implements BrewRepository {
             gongfu?.vesselMl ??
             drip?.waterG ??
             frenchPress?.waterG ??
-            aeroPress?.waterG,
+            aeroPress?.waterG ??
+            coldBrew?.waterG,
       ),
       bloomWaterG: Value(pourOver?.bloomWaterG),
       bloomS: Value(pourOver?.bloomS),
@@ -131,7 +133,8 @@ class DriftBrewRepository implements BrewRepository {
         pourOver?.totalTimeS ??
             drip?.brewTimeS ??
             frenchPress?.steepS ??
-            aeroPress?.brewTimeS,
+            aeroPress?.brewTimeS ??
+            coldBrew?.steepS,
       ),
       steepS: Value(tea?.steepS),
       vessel: Value(tea?.vessel),
@@ -140,6 +143,8 @@ class DriftBrewRepository implements BrewRepository {
       steeps: Value(gongfu?.steeps ?? const []),
       machine: Value(drip?.machine),
       inverted: Value(aeroPress?.inverted),
+      concentrate: Value(coldBrew?.concentrate),
+      dilutionG: Value(coldBrew?.dilutionG),
       grindSetting: Value(brew.grindSetting),
       waterTempC: Value(brew.waterTempC),
       rating: Value(brew.rating),
@@ -196,6 +201,12 @@ class DriftBrewRepository implements BrewRepository {
         waterG: row.waterG!,
         brewTimeS: row.totalTimeS,
         inverted: row.inverted ?? false,
+      ),
+      BrewMethod.coldBrew => ColdBrewDetails(
+        waterG: row.waterG!,
+        steepS: row.totalTimeS,
+        concentrate: row.concentrate ?? false,
+        dilutionG: row.dilutionG,
       ),
     },
     grindSetting: row.grindSetting,

@@ -17,6 +17,7 @@ import '../../helpers/fake_bean_repository.dart';
 import '../../helpers/fake_brew_repository.dart';
 import '../../helpers/fake_pantry_side_store.dart';
 import '../../helpers/fake_tea_repository.dart';
+import '../../helpers/method_picker.dart';
 
 void main() {
   testWidgets('add a tea, log it on the Log tab, see it in the Diary', (
@@ -58,8 +59,7 @@ void main() {
     // Log it.
     await tester.tap(find.descendant(of: nav, matching: find.text('Log')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('method-tea')));
-    await tester.pumpAndSettle();
+    await pickMethod(tester, 'tea');
     await tester.tap(find.byKey(const Key('tea-field')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Assam').last);

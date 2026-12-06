@@ -279,6 +279,69 @@ final class AeroPressDetails extends BrewDetails {
       'AeroPressDetails(${waterG}g water, ${brewTimeS}s, inverted: $inverted)';
 }
 
+/// What a cold brew records beyond the shared fields.
+final class ColdBrewDetails extends BrewDetails {
+  const ColdBrewDetails({
+    required this.waterG,
+    this.steepS,
+    this.concentrate = false,
+    this.dilutionG,
+  });
+
+  /// Water the coffee steeped in, in grams.
+  final double waterG;
+
+  /// How long it steeped, in seconds. Hours long, so shown in hours.
+  final int? steepS;
+
+  /// Whether it was made as a concentrate, to be diluted, instead of ready to
+  /// drink.
+  final bool concentrate;
+
+  /// Water or milk added to a concentrate to drink it, in grams. Null when
+  /// none was written down.
+  final double? dilutionG;
+
+  @override
+  BrewMethod get method => BrewMethod.coldBrew;
+
+  /// Dose to water in: 100 g coffee to 800 g water is 8.0.
+  @override
+  double? ratio(double doseG) => brewRatio(doseG, waterG);
+
+  /// A copy with the given fields replaced. Fields left out keep their value.
+  ///
+  /// This cannot clear an optional field back to null.
+  ColdBrewDetails copyWith({
+    double? waterG,
+    int? steepS,
+    bool? concentrate,
+    double? dilutionG,
+  }) => ColdBrewDetails(
+    waterG: waterG ?? this.waterG,
+    steepS: steepS ?? this.steepS,
+    concentrate: concentrate ?? this.concentrate,
+    dilutionG: dilutionG ?? this.dilutionG,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ColdBrewDetails &&
+          other.waterG == waterG &&
+          other.steepS == steepS &&
+          other.concentrate == concentrate &&
+          other.dilutionG == dilutionG;
+
+  @override
+  int get hashCode => Object.hash(waterG, steepS, concentrate, dilutionG);
+
+  @override
+  String toString() =>
+      'ColdBrewDetails(${waterG}g water, ${steepS}s, '
+      'concentrate: $concentrate)';
+}
+
 /// What the tea was steeped in.
 ///
 /// The enum [name]s are stored in the database, so they must never be

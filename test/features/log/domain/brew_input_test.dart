@@ -229,4 +229,36 @@ void main() {
       }
     });
   });
+
+  group('validateSteepHours', () {
+    test('is optional', () => expect(validateSteepHours(' '), isNull));
+
+    test('accepts 0.5 to 72 hours, with a comma too', () {
+      for (final ok in ['0.5', '12', '18,5', '72']) {
+        expect(validateSteepHours(ok), isNull, reason: ok);
+      }
+    });
+
+    test('rejects under half an hour, over three days and text', () {
+      for (final bad in ['0', '0.4', '72.5', 'x']) {
+        expect(validateSteepHours(bad), 'Use 0.5-72 h', reason: bad);
+      }
+    });
+  });
+
+  group('validateDilution', () {
+    test('is optional', () => expect(validateDilution(''), isNull));
+
+    test('accepts 1 to 2000 g', () {
+      for (final ok in ['1', '400', '2000']) {
+        expect(validateDilution(ok), isNull, reason: ok);
+      }
+    });
+
+    test('rejects zero, too much and text', () {
+      for (final bad in ['0', '2001', 'x']) {
+        expect(validateDilution(bad), 'Use 1-2000 g', reason: bad);
+      }
+    });
+  });
 }

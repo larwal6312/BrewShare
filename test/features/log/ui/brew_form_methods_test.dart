@@ -18,6 +18,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../helpers/fake_bean_repository.dart';
 import '../../../helpers/fake_brew_repository.dart';
+import '../../../helpers/method_picker.dart';
 
 final _now = DateTime(2026, 12, 2, 9);
 
@@ -94,10 +95,8 @@ String _text(WidgetTester tester, String key) =>
 Future<void> _type(WidgetTester tester, String key, String text) =>
     tester.enterText(find.byKey(Key(key)), text);
 
-Future<void> _pick(WidgetTester tester, String label) async {
-  await tester.tap(find.widgetWithText(ChoiceChip, label));
-  await tester.pumpAndSettle();
-}
+Future<void> _pick(WidgetTester tester, String label) =>
+    pickMethodLabel(tester, label);
 
 Future<void> _submit(WidgetTester tester) async {
   await tester.tap(find.byKey(const Key('save-button')));
@@ -109,7 +108,7 @@ Future<void> _submit(WidgetTester tester) async {
 }
 
 bool _methodSelected(WidgetTester tester, String name) =>
-    tester.widget<ChoiceChip>(find.byKey(Key('method-$name'))).selected;
+    methodSelected(tester, name);
 
 String? _ratio(WidgetTester tester) =>
     tester.widget<Text>(find.byKey(const Key('ratio-text'))).data;

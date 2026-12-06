@@ -12,6 +12,7 @@ void main() {
       BrewMethod.drip,
       BrewMethod.frenchPress,
       BrewMethod.aeroPress,
+      BrewMethod.coldBrew,
     ]);
   });
 
@@ -23,6 +24,7 @@ void main() {
     expect(BrewMethod.drip.label, 'Drip');
     expect(BrewMethod.frenchPress.label, 'French press');
     expect(BrewMethod.aeroPress.label, 'AeroPress');
+    expect(BrewMethod.coldBrew.label, 'Cold brew');
   });
 
   test('stored names never change (the database keeps them)', () {
@@ -33,6 +35,7 @@ void main() {
     expect(BrewMethod.drip.name, 'drip');
     expect(BrewMethod.frenchPress.name, 'frenchPress');
     expect(BrewMethod.aeroPress.name, 'aeroPress');
+    expect(BrewMethod.coldBrew.name, 'coldBrew');
   });
 
   test('espresso compares the dose to drink out', () {
@@ -60,6 +63,11 @@ void main() {
     expect(BrewMethod.aeroPress.ratioBasis, RatioBasis.waterIn);
     expect(BrewMethod.frenchPress.kind, DrinkKind.coffee);
     expect(BrewMethod.aeroPress.kind, DrinkKind.coffee);
+  });
+
+  test('cold brew compares the coffee to water in', () {
+    expect(BrewMethod.coldBrew.ratioBasis, RatioBasis.waterIn);
+    expect(BrewMethod.coldBrew.kind, DrinkKind.coffee);
   });
 
   test('every method has a non-empty label', () {

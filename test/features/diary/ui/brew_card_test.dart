@@ -482,4 +482,53 @@ void main() {
       expect(find.text('15 g coffee, 230 g water, 2:00'), findsOneWidget);
     });
   });
+
+  group('cold brew', () {
+    Brew cold({int? steepS, bool concentrate = false, double? dilutionG}) =>
+        Brew(
+          id: 'c',
+          brewedAt: DateTime(2026, 12, 6),
+          doseG: 100,
+          details: ColdBrewDetails(
+            waterG: 800,
+            steepS: steepS,
+            concentrate: concentrate,
+            dilutionG: dilutionG,
+          ),
+        );
+
+    testWidgets('shows coffee, water and the steep in hours', (tester) async {
+      await _pump(tester, cold(steepS: 57600));
+
+      expect(find.text('Cold brew'), findsOneWidget);
+      expect(find.text('100 g coffee, 800 g water, 16 h'), findsOneWidget);
+      expect(find.text('1:8.0'), findsOneWidget);
+      expect(find.byIcon(Icons.ac_unit), findsOneWidget);
+    });
+
+    testWidgets('says concentrate, and what it was diluted with', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        cold(steepS: 43200, concentrate: true, dilutionG: 400),
+      );
+
+      expect(
+        find.text(
+          '100 g coffee, 800 g water, 12 h, concentrate, 400 g to dilute',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('leaves out a steep and dilution not given', (tester) async {
+      await _pump(tester, cold(concentrate: true));
+
+      expect(
+        find.text('100 g coffee, 800 g water, concentrate'),
+        findsOneWidget,
+      );
+    });
+  });
 }
