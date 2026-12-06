@@ -83,7 +83,7 @@ final steepAlertProvider = Provider<SteepAlert>(
   (ref) => const DeviceSteepAlert(),
 );
 
-/// The tea steep timer: counts down from a target, alerts once at 0:00 and
+/// The steep timer, for tea and for coffee that steeps: counts down from a target, alerts once at 0:00 and
 /// keeps counting past it, so an over-steep shows.
 class SteepTimer extends Notifier<SteepTimerState> {
   Timer? _check;
@@ -148,5 +148,11 @@ class SteepTimer extends Notifier<SteepTimerState> {
 }
 
 final steepTimerProvider = NotifierProvider<SteepTimer, SteepTimerState>(
+  SteepTimer.new,
+);
+
+/// The same countdown for coffee that steeps (French press and AeroPress).
+/// It is its own timer, so a tea steep and a coffee brew never share a clock.
+final brewTimerProvider = NotifierProvider<SteepTimer, SteepTimerState>(
   SteepTimer.new,
 );

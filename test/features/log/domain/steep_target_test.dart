@@ -1,3 +1,4 @@
+import 'package:brewshare/features/brews/domain/brew_method.dart';
 import 'package:brewshare/features/log/domain/steep_target.dart';
 import 'package:brewshare/features/teas/domain/tea.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -73,6 +74,43 @@ void main() {
       expect(formatCountdown(const Duration(seconds: -1)), '+0:01');
       expect(formatCountdown(const Duration(milliseconds: -5500)), '+0:05');
       expect(formatCountdown(const Duration(seconds: -75)), '+1:15');
+    });
+  });
+
+  group('usualBrewSeconds', () {
+    test('French press is 4 minutes and AeroPress 2', () {
+      expect(usualBrewSeconds(BrewMethod.frenchPress), 240);
+      expect(usualBrewSeconds(BrewMethod.aeroPress), 120);
+    });
+
+    test('a method that is not steeped has no usual time', () {
+      for (final m in [
+        BrewMethod.espresso,
+        BrewMethod.pourOver,
+        BrewMethod.drip,
+        BrewMethod.tea,
+        BrewMethod.gongfu,
+      ]) {
+        expect(usualBrewSeconds(m), isNull, reason: m.name);
+      }
+    });
+  });
+
+  group('brewTarget', () {
+    test('uses what was entered when it is a valid time', () {
+      expect(brewTarget(90, BrewMethod.frenchPress), 90);
+      expect(brewTarget(1, BrewMethod.aeroPress), 1);
+      expect(brewTarget(1800, BrewMethod.aeroPress), 1800);
+    });
+
+    test('falls back to the usual time when nothing valid was entered', () {
+      expect(brewTarget(null, BrewMethod.frenchPress), 240);
+      expect(brewTarget(0, BrewMethod.frenchPress), 240);
+      expect(brewTarget(1801, BrewMethod.aeroPress), 120);
+    });
+
+    test('is null for a method with no usual time and nothing entered', () {
+      expect(brewTarget(null, BrewMethod.drip), isNull);
     });
   });
 }

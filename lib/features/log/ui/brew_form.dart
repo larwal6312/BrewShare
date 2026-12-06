@@ -292,6 +292,7 @@ class _BrewFormState extends ConsumerState<BrewForm> {
       ref.read(shotTimerProvider.notifier).reset();
       ref.read(pourOverTimerProvider.notifier).reset();
       ref.read(steepTimerProvider.notifier).reset();
+      ref.read(brewTimerProvider.notifier).reset();
     }
     if (_scroll.hasClients) _scroll.jumpTo(0);
   }
@@ -669,6 +670,12 @@ class _BrewFormState extends ConsumerState<BrewForm> {
         final seconds = timer.elapsed?.inSeconds;
         if (seconds != null && seconds > 0) _totalTime.text = '$seconds';
       });
+      ref.listen(brewTimerProvider, (_, timer) {
+        // A stopped French press or AeroPress's time is its steep or brew
+        // time, which sits in the shared time field.
+        final seconds = timer.clock.elapsed?.inSeconds;
+        if (seconds != null && seconds > 0) _totalTime.text = '$seconds';
+      });
       ref.listen(steepTimerProvider, (_, timer) {
         // A stopped steep's time is the steep time.
         final seconds = timer.clock.elapsed?.inSeconds;
@@ -700,10 +707,9 @@ class _BrewFormState extends ConsumerState<BrewForm> {
                 bloomSeconds: bloomTarget(parseWholeNumber(_bloomTime.text)),
               ),
               BrewMethod.tea => _steepTimer(teas, teaId),
-              BrewMethod.gongfu ||
-              BrewMethod.drip ||
               BrewMethod.frenchPress ||
-              BrewMethod.aeroPress => const SizedBox.shrink(),
+              BrewMethod.aeroPress => _brewTimer(method),
+              BrewMethod.gongfu || BrewMethod.drip => const SizedBox.shrink(),
             },
             const SizedBox(height: 16),
           ],
@@ -1088,6 +1094,22 @@ class _BrewFormState extends ConsumerState<BrewForm> {
           : type == null
           ? 'usual for tea'
           : 'usual for ${type.label.toLowerCase()} tea',
+    );
+  }
+
+  /// The brew timer for a French press or an AeroPress, counting down from
+  /// the time field as it is typed, or the usual time for the method when that
+  /// is empty.
+  Widget _brewTimer(BrewMethod method) {
+    final entered = parseWholeNumber(_totalTime.text);
+    final target = brewTarget(entered, method)!;
+    return SteepTimerCard(
+      provider: brewTimerProvider,
+      words: TimerWords.brew,
+      targetSeconds: target,
+      basis: entered != null && entered == target
+          ? null
+          : 'usual for ${method.label}',
     );
   }
 
