@@ -21,6 +21,7 @@ import 'package:brewshare/features/diary/ui/edit_brew_screen.dart';
 import 'package:brewshare/features/teas/domain/tea.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:brewshare/features/brews/ui/brew_method_icon.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../helpers/fake_brew_repository.dart';
@@ -797,6 +798,165 @@ void main() {
     });
   });
 
+  group('drip', () {
+    final full = Brew(
+      id: 'drip',
+      brewedAt: DateTime(2026, 12, 1, 7),
+      doseG: 30,
+      details: const DripDetails(
+        waterG: 500,
+        brewTimeS: 330,
+        machine: 'Moccamaster',
+      ),
+      grindSetting: 'medium',
+      waterTempC: 93,
+      rating: 8,
+      taste: Taste.balanced,
+    );
+
+    testWidgets('the title is Drip with the coffee maker icon', (tester) async {
+      await _pumpDetail(tester, FakeBrewRepository([full]), 'drip');
+
+      final icon = find.byKey(const Key('method-icon'));
+      expect(tester.widget<Icon>(icon).icon, Icons.coffee_maker_outlined);
+      expect(
+        find.descendant(of: find.byType(AppBar), matching: find.text('Drip')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('shows every drip value', (tester) async {
+      await _pumpDetail(tester, FakeBrewRepository([full]), 'drip');
+
+      for (final (label, value) in [
+        ('Dose', '30 g'),
+        ('Water', '500 g'),
+        ('Ratio', '1:16.7'),
+        ('Brew time', '5:30'),
+        ('Temperature', '93 °C'),
+        ('Machine', 'Moccamaster'),
+        ('Grind', 'medium'),
+        ('Taste', 'Balanced'),
+        ('Rating', '8 / 10'),
+      ]) {
+        expect(find.text(label), findsOneWidget, reason: label);
+        expect(find.text(value), findsOneWidget, reason: value);
+      }
+    });
+
+    testWidgets('the machine comes after the temperature', (tester) async {
+      await _pumpDetail(tester, FakeBrewRepository([full]), 'drip');
+
+      final temp = tester.getTopLeft(find.text('Temperature')).dy;
+      final machine = tester.getTopLeft(find.text('Machine')).dy;
+      final grind = tester.getTopLeft(find.text('Grind')).dy;
+      expect(machine, greaterThan(temp));
+      expect(machine, lessThan(grind));
+    });
+
+    testWidgets('shows a coffee bean next to the rating', (tester) async {
+      await _pumpDetail(tester, FakeBrewRepository([full]), 'drip');
+
+      expect(find.byType(CoffeeBeanIcon), findsOneWidget);
+    });
+
+    testWidgets('has no espresso, pour-over or tea rows', (tester) async {
+      await _pumpDetail(tester, FakeBrewRepository([full]), 'drip');
+
+      for (final label in [
+        'Yield',
+        'Time',
+        'Bloom',
+        'Bloom time',
+        'Pours',
+        'Pressure',
+        'Pre-infusion',
+        'Leaf',
+        'Steep',
+        'Vessel',
+        'Added',
+      ]) {
+        expect(find.text(label), findsNothing, reason: label);
+      }
+    });
+
+    testWidgets('a minimal drip brew shows only dose, water and ratio', (
+      tester,
+    ) async {
+      await _pumpDetail(
+        tester,
+        FakeBrewRepository([
+          Brew(
+            id: 'min',
+            brewedAt: _now,
+            doseG: 30,
+            details: const DripDetails(waterG: 500),
+          ),
+        ]),
+        'min',
+      );
+
+      for (final label in ['Dose', 'Water', 'Ratio']) {
+        expect(find.text(label), findsOneWidget, reason: label);
+      }
+      for (final label in ['Brew time', 'Machine', 'Temperature', 'Grind']) {
+        expect(find.text(label), findsNothing, reason: label);
+      }
+    });
+
+    testWidgets('a brew time under a minute reads as 0:45', (tester) async {
+      await _pumpDetail(
+        tester,
+        FakeBrewRepository([
+          full.copyWith(details: const DripDetails(waterG: 500, brewTimeS: 45)),
+        ]),
+        'drip',
+      );
+
+      expect(find.text('0:45'), findsOneWidget);
+    });
+
+    testWidgets('can be edited from its page, keeping every field', (
+      tester,
+    ) async {
+      await _pumpDetail(tester, FakeBrewRepository([full]), 'drip');
+
+      await tester.tap(find.byKey(const Key('edit-button')));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(EditBrewScreen), findsOneWidget);
+      String text(String key) =>
+          tester.widget<TextFormField>(find.byKey(Key(key))).controller!.text;
+      expect(text('water-field'), '500');
+      expect(text('total-time-field'), '330');
+      expect(text('machine-field'), 'Moccamaster');
+      expect(text('grind-field'), 'medium');
+      expect(text('temp-field'), '93');
+    });
+
+    testWidgets('editing the machine shows the new one on the page', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1000, 2400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await _pumpDetail(tester, FakeBrewRepository([full]), 'drip');
+      await tester.tap(find.byKey(const Key('edit-button')));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.byKey(const Key('machine-field')),
+        'Bonavita',
+      );
+      await tester.tap(find.byKey(const Key('save-button')));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(EditBrewScreen), findsNothing);
+      expect(find.text('Bonavita'), findsOneWidget);
+      expect(find.text('Moccamaster'), findsNothing);
+    });
+  });
+
   group('tea', () {
     final full = Brew(
       id: 'cup',
@@ -957,6 +1117,120 @@ void main() {
             .text,
         '240',
       );
+    });
+  });
+
+  group('French press and AeroPress', () {
+    final press = Brew(
+      id: 'press',
+      brewedAt: DateTime(2026, 12, 5, 7),
+      doseG: 30,
+      details: const FrenchPressDetails(waterG: 500, steepS: 240),
+      grindSetting: 'coarse',
+      waterTempC: 95,
+    );
+    final aero = Brew(
+      id: 'aero',
+      brewedAt: DateTime(2026, 12, 5, 8),
+      doseG: 15,
+      details: const AeroPressDetails(
+        waterG: 230,
+        brewTimeS: 120,
+        inverted: true,
+      ),
+    );
+
+    testWidgets('shows every French press value', (tester) async {
+      await _pumpDetail(tester, FakeBrewRepository([press]), 'press');
+
+      expect(
+        tester.widget(find.byKey(const Key('method-icon'))),
+        isA<FrenchPressIcon>(),
+      );
+      for (final (label, value) in [
+        ('Dose', '30 g'),
+        ('Water', '500 g'),
+        ('Ratio', '1:16.7'),
+        ('Steep', '4:00'),
+        ('Temperature', '95 °C'),
+        ('Grind', 'coarse'),
+      ]) {
+        expect(find.text(label), findsOneWidget, reason: label);
+        expect(find.text(value), findsOneWidget, reason: value);
+      }
+    });
+
+    testWidgets('shows every AeroPress value', (tester) async {
+      await _pumpDetail(tester, FakeBrewRepository([aero]), 'aero');
+
+      expect(
+        tester.widget(find.byKey(const Key('method-icon'))),
+        isA<AeroPressIcon>(),
+      );
+      for (final (label, value) in [
+        ('Dose', '15 g'),
+        ('Water', '230 g'),
+        ('Brew time', '2:00'),
+        ('Method', 'Inverted'),
+      ]) {
+        expect(find.text(label), findsOneWidget, reason: label);
+        expect(find.text(value), findsOneWidget, reason: value);
+      }
+    });
+
+    testWidgets('an upright AeroPress says Standard', (tester) async {
+      final upright = aero.copyWith(
+        details: const AeroPressDetails(waterG: 230),
+      );
+      await _pumpDetail(tester, FakeBrewRepository([upright]), 'aero');
+
+      expect(find.text('Standard'), findsOneWidget);
+    });
+  });
+
+  group('cold brew', () {
+    final full = Brew(
+      id: 'cold',
+      brewedAt: DateTime(2026, 12, 6, 7),
+      doseG: 100,
+      details: const ColdBrewDetails(
+        waterG: 800,
+        steepS: 66600,
+        concentrate: true,
+        dilutionG: 400,
+      ),
+      grindSetting: 'coarse',
+    );
+
+    testWidgets('shows every cold brew value', (tester) async {
+      await _pumpDetail(tester, FakeBrewRepository([full]), 'cold');
+
+      expect(
+        tester.widget<Icon>(find.byKey(const Key('method-icon'))).icon,
+        Icons.ac_unit,
+      );
+      for (final (label, value) in [
+        ('Dose', '100 g'),
+        ('Water', '800 g'),
+        ('Ratio', '1:8.0'),
+        ('Steep', '18.5 h'),
+        ('Type', 'Concentrate'),
+        ('Dilution', '400 g'),
+        ('Grind', 'coarse'),
+      ]) {
+        expect(find.text(label), findsOneWidget, reason: label);
+        expect(find.text(value), findsOneWidget, reason: value);
+      }
+    });
+
+    testWidgets('a ready-to-drink brew has no dilution row', (tester) async {
+      final ready = full.copyWith(
+        details: const ColdBrewDetails(waterG: 800, steepS: 43200),
+      );
+      await _pumpDetail(tester, FakeBrewRepository([ready]), 'cold');
+
+      expect(find.text('Ready to drink'), findsOneWidget);
+      expect(find.text('Dilution'), findsNothing);
     });
   });
 }

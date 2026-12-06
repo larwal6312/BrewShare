@@ -62,7 +62,40 @@ class BrewCard extends StatelessWidget {
         if (steeps.isNotEmpty)
           steeps.length == 1 ? '1 steep' : '${steeps.length} steeps',
       ],
+      DripDetails(:final waterG, :final brewTimeS) => [
+        '${formatNumber(brew.doseG)} g coffee',
+        '${formatNumber(waterG)} g water',
+        if (brewTimeS != null) formatMinutes(brewTimeS),
+      ],
+      FrenchPressDetails(:final waterG, :final steepS) => [
+        '${formatNumber(brew.doseG)} g coffee',
+        '${formatNumber(waterG)} g water',
+        if (steepS != null) formatMinutes(steepS),
+      ],
+      ColdBrewDetails(
+        :final waterG,
+        :final steepS,
+        :final concentrate,
+        :final dilutionG,
+      ) =>
+        [
+          '${formatNumber(brew.doseG)} g coffee',
+          '${formatNumber(waterG)} g water',
+          if (steepS != null) formatHours(steepS),
+          if (concentrate) 'concentrate',
+          if (concentrate && dilutionG != null)
+            '${formatNumber(dilutionG)} g to dilute',
+        ],
+      AeroPressDetails(:final waterG, :final brewTimeS, :final inverted) => [
+        '${formatNumber(brew.doseG)} g coffee',
+        '${formatNumber(waterG)} g water',
+        if (brewTimeS != null) formatMinutes(brewTimeS),
+        if (inverted) 'inverted',
+      ],
     }.join(', ');
+    // The machine follows the numbers: "30 g coffee, 500 g water · Moccamaster".
+    final machine = brew.drip?.machine;
+    final numbersLine = machine == null ? numbers : '$numbers · $machine';
     final method = brew.method;
     final title = beanName ?? teaName;
 
@@ -97,11 +130,11 @@ class BrewCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 2),
-              Text(numbers, style: muted),
+              Text(numbersLine, style: muted),
               Row(
                 children: [
-                  Icon(
-                    method.icon,
+                  methodIcon(
+                    method,
                     key: const Key('method-icon'),
                     size: 16,
                     color: theme.colorScheme.onSurfaceVariant,

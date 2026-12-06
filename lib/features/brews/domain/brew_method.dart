@@ -24,7 +24,22 @@ enum BrewMethod {
   tea('Tea', RatioBasis.waterIn, DrinkKind.tea),
 
   /// Tea in a small gaiwan or pot, steeped many times in a row (a session).
-  gongfu('Gongfu', RatioBasis.waterIn, DrinkKind.tea);
+  gongfu('Gongfu', RatioBasis.waterIn, DrinkKind.tea),
+
+  /// Coffee from an automatic drip machine (a batch brewer): the machine does
+  /// the pouring.
+  drip('Drip', RatioBasis.waterIn, DrinkKind.coffee),
+
+  /// Coffee steeped in a jug and pressed through a metal mesh.
+  frenchPress('French press', RatioBasis.waterIn, DrinkKind.coffee),
+
+  /// Coffee steeped in a small plunger brewer and pressed through a paper
+  /// filter, upright or upside down.
+  aeroPress('AeroPress', RatioBasis.waterIn, DrinkKind.coffee),
+
+  /// Coffee steeped cold for many hours, then strained. Made as a concentrate
+  /// to dilute, or ready to drink.
+  coldBrew('Cold brew', RatioBasis.waterIn, DrinkKind.coffee);
 
   const BrewMethod(this.label, this.ratioBasis, this.kind);
 

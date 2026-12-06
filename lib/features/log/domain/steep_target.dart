@@ -1,3 +1,4 @@
+import '../../brews/domain/brew_method.dart';
 import '../../teas/domain/tea.dart';
 import 'shot_timer_zone.dart';
 
@@ -22,6 +23,22 @@ int steepTarget(int? entered, TeaType? type) =>
     entered != null && entered >= 1 && entered <= 1800
     ? entered
     : usualSteepSeconds(type);
+
+/// A usual brew time for a coffee method that steeps, in seconds: 4 minutes
+/// for a French press, 2 for an AeroPress. Other methods have none.
+int? usualBrewSeconds(BrewMethod method) => switch (method) {
+  BrewMethod.frenchPress => 240,
+  BrewMethod.aeroPress => 120,
+  _ => null,
+};
+
+/// The time the brew timer should count down from: what was entered when it
+/// is a valid time (1 to 1800 s), otherwise the usual time for [method].
+/// Null for a method with no usual time.
+int? brewTarget(int? entered, BrewMethod method) =>
+    entered != null && entered >= 1 && entered <= 1800
+    ? entered
+    : usualBrewSeconds(method);
 
 /// The countdown as shown: `m:ss` left, rounded up so it reads the full time
 /// at the start and `0:00` exactly when the time is up. Once over, `+m:ss`

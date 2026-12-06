@@ -24,6 +24,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../helpers/fake_brew_repository.dart';
+import '../../../helpers/method_picker.dart';
 
 final _now = DateTime(2026, 12, 1, 9, 30);
 
@@ -132,12 +133,10 @@ void main() {
       await tester.pump();
       expect(find.byKey(const Key('shot-timer')), findsOneWidget);
 
-      await tester.tap(find.byKey(const Key('method-pourOver')));
-      await tester.pumpAndSettle();
+      await pickMethod(tester, 'pourOver');
       expect(find.byKey(const Key('shot-timer')), findsNothing);
 
-      await tester.tap(find.byKey(const Key('method-espresso')));
-      await tester.pumpAndSettle();
+      await pickMethod(tester, 'espresso');
       expect(find.byKey(const Key('shot-timer')), findsOneWidget);
     });
 
@@ -148,20 +147,14 @@ void main() {
       await _pump(tester, repo);
       await tester.pump();
 
-      await tester.tap(find.byKey(const Key('method-pourOver')));
-      await tester.pumpAndSettle();
+      await pickMethod(tester, 'pourOver');
       await _type(tester, 'dose-field', '15');
       await _type(tester, 'water-field', '250');
       await _save(tester);
 
       expect(_saved(repo).single.details, const PourOverDetails(waterG: 250));
       expect(find.text('Brew saved'), findsOneWidget);
-      expect(
-        tester
-            .widget<ChoiceChip>(find.byKey(const Key('method-pourOver')))
-            .selected,
-        isTrue,
-      );
+      expect(methodSelected(tester, 'pourOver'), isTrue);
       expect(find.byKey(const Key('shot-timer')), findsNothing);
     });
   });

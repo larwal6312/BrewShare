@@ -22,6 +22,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/fake_bean_repository.dart';
 import '../../helpers/fake_brew_repository.dart';
 import 'data/hint_dismissals_test.dart' show FakeStore;
+import '../../helpers/method_picker.dart';
 
 const _guji = Bean(id: 'guji', name: 'Guji Natural');
 const _kenya = Bean(id: 'kenya', name: 'Kenya AA');
@@ -112,12 +113,10 @@ void main() {
       await _openTab(tester, 'Log');
       expect(_hint, findsOneWidget);
 
-      await tester.tap(find.byKey(const Key('method-pourOver')));
-      await tester.pumpAndSettle();
+      await pickMethod(tester, 'pourOver');
       expect(_hint, findsNothing);
 
-      await tester.tap(find.byKey(const Key('method-espresso')));
-      await tester.pumpAndSettle();
+      await pickMethod(tester, 'espresso');
       expect(_hint, findsOneWidget);
     });
 
@@ -137,8 +136,7 @@ void main() {
       ]);
       await _openTab(tester, 'Log');
       // The newest brew is a pour-over, so the form opens on it.
-      await tester.tap(find.byKey(const Key('method-espresso')));
-      await tester.pumpAndSettle();
+      await pickMethod(tester, 'espresso');
 
       expect(
         find.text('Last shot was sour. Try a finer grind.'),

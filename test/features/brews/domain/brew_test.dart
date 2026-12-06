@@ -137,6 +137,29 @@ void main() {
       expect(_pourOver().gongfu, isNull);
     });
 
+    test('a drip brew reports drip', () {
+      final brew = Brew(
+        id: 'd',
+        brewedAt: DateTime(2026, 12, 4),
+        doseG: 30,
+        details: const DripDetails(waterG: 500, machine: 'Moccamaster'),
+      );
+
+      expect(brew.method, BrewMethod.drip);
+      expect(brew.drip, const DripDetails(waterG: 500, machine: 'Moccamaster'));
+      expect(brew.pourOver, isNull);
+      expect(brew.espresso, isNull);
+      expect(brew.tea, isNull);
+      expect(brew.gongfu, isNull);
+      expect(brew.ratioLabel, '1:16.7');
+    });
+
+    test('other brews have no drip values', () {
+      expect(_brew().drip, isNull);
+      expect(_pourOver().drip, isNull);
+      expect(_tea().drip, isNull);
+    });
+
     test('a tea brew keeps the tea it was made with', () {
       expect(_tea().teaId, 'tea-1');
     });

@@ -70,6 +70,48 @@ void main() {
     expect(container.read(brewsProvider).value?.map((b) => b.id), ['x']);
   });
 
+  group('lastDripMachineProvider', () {
+    Brew drip(String id, DateTime at, String machine) => Brew(
+      id: id,
+      brewedAt: at,
+      doseG: 30,
+      details: DripDetails(waterG: 500, machine: machine),
+    );
+
+    test('is null while the brews are loading', () {
+      final container = ProviderContainer(
+        overrides: [
+          brewRepositoryProvider.overrideWithValue(
+            FakeBrewRepository([
+              drip('d', DateTime(2026, 12, 1), 'Moccamaster'),
+            ]),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      expect(container.read(lastDripMachineProvider), isNull);
+    });
+
+    test('follows a newly saved drip brew', () async {
+      final repo = FakeBrewRepository([
+        drip('d', DateTime(2026, 12, 1), 'Moccamaster'),
+      ]);
+      final container = ProviderContainer(
+        overrides: [brewRepositoryProvider.overrideWithValue(repo)],
+      );
+      addTearDown(container.dispose);
+      container.listen(lastDripMachineProvider, (_, _) {});
+      await container.read(brewsProvider.future);
+      expect(container.read(lastDripMachineProvider), 'Moccamaster');
+
+      await repo.add(drip('e', DateTime(2026, 12, 2), 'Bonavita'));
+      await pumpEventQueue();
+
+      expect(container.read(lastDripMachineProvider), 'Bonavita');
+    });
+  });
+
   group('lastUsedMethodProvider', () {
     test('is espresso while the brews are loading', () {
       final container = ProviderContainer(

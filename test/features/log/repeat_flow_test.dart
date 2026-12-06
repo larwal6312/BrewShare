@@ -24,6 +24,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/fake_bean_repository.dart';
 import '../../helpers/fake_brew_repository.dart';
+import '../../helpers/method_picker.dart';
 
 final _source = Brew(
   id: 'source',
@@ -109,11 +110,6 @@ Future<void> _repeatLast(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-bool _isMethodChip(ChoiceChip chip) => switch (chip.key) {
-  ValueKey<String>(:final value) => value.startsWith('method-'),
-  _ => false,
-};
-
 void main() {
   group('from the Diary', () {
     testWidgets('Repeat last opens the Log tab with the recipe filled in', (
@@ -144,8 +140,7 @@ void main() {
       expect(
         tester
             .widgetList<ChoiceChip>(find.byType(ChoiceChip))
-            // The method chips always have one chosen; this is about taste.
-            .where((c) => c.selected && !_isMethodChip(c)),
+            .where((c) => c.selected),
         isEmpty,
       );
       expect(find.text('8.5'), findsNothing);
@@ -465,7 +460,7 @@ void main() {
     );
 
     bool selected(WidgetTester tester, String method) =>
-        tester.widget<ChoiceChip>(find.byKey(Key('method-$method'))).selected;
+        methodSelected(tester, method);
 
     testWidgets('Repeat last switches the Log tab to pour-over, filled in', (
       tester,
@@ -515,8 +510,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('method-pourOver')));
-      await tester.pumpAndSettle();
+      await pickMethod(tester, 'pourOver');
       await tester.enterText(find.byKey(const Key('water-field')), '400');
 
       ProviderScope.containerOf(tester.element(find.byType(BrewForm)))
@@ -525,8 +519,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(selected(tester, 'espresso'), isTrue);
-      await tester.tap(find.byKey(const Key('method-pourOver')));
-      await tester.pumpAndSettle();
+      await pickMethod(tester, 'pourOver');
       expect(_text(tester, 'water-field'), isEmpty);
     });
 

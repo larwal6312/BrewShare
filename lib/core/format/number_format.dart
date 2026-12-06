@@ -14,6 +14,11 @@ String formatInput(double value) => value == value.roundToDouble()
     ? value.toInt().toString()
     : value.toString();
 
+/// Formats whole seconds as hours, for a brew that steeps for hours.
+///
+/// `43200` -> `12 h`, `66600` -> `18.5 h`, `1800` -> `0.5 h`.
+String formatHours(int seconds) => '${formatNumber(seconds / 3600)} h';
+
 /// Formats whole seconds as minutes and seconds, for brews that take minutes.
 ///
 /// `190` -> `3:10`, `45` -> `0:45`, `600` -> `10:00`.

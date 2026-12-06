@@ -143,6 +143,205 @@ final class PourOverDetails extends BrewDetails {
   String toString() => 'PourOverDetails(${waterG}g water, ${totalTimeS}s)';
 }
 
+/// What a drip machine brew records beyond the shared fields.
+final class DripDetails extends BrewDetails {
+  const DripDetails({required this.waterG, this.brewTimeS, this.machine});
+
+  /// Water put in the machine, in grams.
+  final double waterG;
+
+  /// From switching the machine on until it stopped dripping, in seconds.
+  final int? brewTimeS;
+
+  /// Which machine made it, like "Moccamaster". Null when none was given.
+  final String? machine;
+
+  @override
+  BrewMethod get method => BrewMethod.drip;
+
+  /// Dose to water in: 30 g coffee to 500 g water is 16.7.
+  @override
+  double? ratio(double doseG) => brewRatio(doseG, waterG);
+
+  /// A copy with the given fields replaced. Fields left out keep their value.
+  ///
+  /// This cannot clear an optional field back to null.
+  DripDetails copyWith({double? waterG, int? brewTimeS, String? machine}) =>
+      DripDetails(
+        waterG: waterG ?? this.waterG,
+        brewTimeS: brewTimeS ?? this.brewTimeS,
+        machine: machine ?? this.machine,
+      );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DripDetails &&
+          other.waterG == waterG &&
+          other.brewTimeS == brewTimeS &&
+          other.machine == machine;
+
+  @override
+  int get hashCode => Object.hash(waterG, brewTimeS, machine);
+
+  @override
+  String toString() => 'DripDetails(${waterG}g water, ${brewTimeS}s, $machine)';
+}
+
+/// What a French press brew records beyond the shared fields.
+final class FrenchPressDetails extends BrewDetails {
+  const FrenchPressDetails({required this.waterG, this.steepS});
+
+  /// Water poured over the coffee, in grams.
+  final double waterG;
+
+  /// From pouring until the plunger went down, in seconds.
+  final int? steepS;
+
+  @override
+  BrewMethod get method => BrewMethod.frenchPress;
+
+  /// Dose to water in: 30 g coffee to 500 g water is 16.7.
+  @override
+  double? ratio(double doseG) => brewRatio(doseG, waterG);
+
+  /// A copy with the given fields replaced. Fields left out keep their value.
+  ///
+  /// This cannot clear an optional field back to null.
+  FrenchPressDetails copyWith({double? waterG, int? steepS}) =>
+      FrenchPressDetails(
+        waterG: waterG ?? this.waterG,
+        steepS: steepS ?? this.steepS,
+      );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FrenchPressDetails &&
+          other.waterG == waterG &&
+          other.steepS == steepS;
+
+  @override
+  int get hashCode => Object.hash(waterG, steepS);
+
+  @override
+  String toString() => 'FrenchPressDetails(${waterG}g water, ${steepS}s)';
+}
+
+/// What an AeroPress brew records beyond the shared fields.
+final class AeroPressDetails extends BrewDetails {
+  const AeroPressDetails({
+    required this.waterG,
+    this.brewTimeS,
+    this.inverted = false,
+  });
+
+  /// Water poured in, in grams.
+  final double waterG;
+
+  /// From pouring until the press was done, in seconds.
+  final int? brewTimeS;
+
+  /// Whether it was brewed upside down (the inverted method) and flipped
+  /// before pressing.
+  final bool inverted;
+
+  @override
+  BrewMethod get method => BrewMethod.aeroPress;
+
+  /// Dose to water in: 15 g coffee to 230 g water is 15.3.
+  @override
+  double? ratio(double doseG) => brewRatio(doseG, waterG);
+
+  /// A copy with the given fields replaced. Fields left out keep their value.
+  ///
+  /// This cannot clear an optional field back to null.
+  AeroPressDetails copyWith({double? waterG, int? brewTimeS, bool? inverted}) =>
+      AeroPressDetails(
+        waterG: waterG ?? this.waterG,
+        brewTimeS: brewTimeS ?? this.brewTimeS,
+        inverted: inverted ?? this.inverted,
+      );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AeroPressDetails &&
+          other.waterG == waterG &&
+          other.brewTimeS == brewTimeS &&
+          other.inverted == inverted;
+
+  @override
+  int get hashCode => Object.hash(waterG, brewTimeS, inverted);
+
+  @override
+  String toString() =>
+      'AeroPressDetails(${waterG}g water, ${brewTimeS}s, inverted: $inverted)';
+}
+
+/// What a cold brew records beyond the shared fields.
+final class ColdBrewDetails extends BrewDetails {
+  const ColdBrewDetails({
+    required this.waterG,
+    this.steepS,
+    this.concentrate = false,
+    this.dilutionG,
+  });
+
+  /// Water the coffee steeped in, in grams.
+  final double waterG;
+
+  /// How long it steeped, in seconds. Hours long, so shown in hours.
+  final int? steepS;
+
+  /// Whether it was made as a concentrate, to be diluted, instead of ready to
+  /// drink.
+  final bool concentrate;
+
+  /// Water or milk added to a concentrate to drink it, in grams. Null when
+  /// none was written down.
+  final double? dilutionG;
+
+  @override
+  BrewMethod get method => BrewMethod.coldBrew;
+
+  /// Dose to water in: 100 g coffee to 800 g water is 8.0.
+  @override
+  double? ratio(double doseG) => brewRatio(doseG, waterG);
+
+  /// A copy with the given fields replaced. Fields left out keep their value.
+  ///
+  /// This cannot clear an optional field back to null.
+  ColdBrewDetails copyWith({
+    double? waterG,
+    int? steepS,
+    bool? concentrate,
+    double? dilutionG,
+  }) => ColdBrewDetails(
+    waterG: waterG ?? this.waterG,
+    steepS: steepS ?? this.steepS,
+    concentrate: concentrate ?? this.concentrate,
+    dilutionG: dilutionG ?? this.dilutionG,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ColdBrewDetails &&
+          other.waterG == waterG &&
+          other.steepS == steepS &&
+          other.concentrate == concentrate &&
+          other.dilutionG == dilutionG;
+
+  @override
+  int get hashCode => Object.hash(waterG, steepS, concentrate, dilutionG);
+
+  @override
+  String toString() =>
+      'ColdBrewDetails(${waterG}g water, ${steepS}s, '
+      'concentrate: $concentrate)';
+}
+
 /// What the tea was steeped in.
 ///
 /// The enum [name]s are stored in the database, so they must never be

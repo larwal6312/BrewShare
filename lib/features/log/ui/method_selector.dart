@@ -5,13 +5,22 @@ import '../../brews/ui/brew_method_icon.dart';
 
 /// The methods the Log form can record, in chip order. A method joins this
 /// list once its fields are on the form.
+///
+/// Coffee first, from pressure to filter to immersion, then tea last since it
+/// is a different drink. This is not the order of [BrewMethod.values], which
+/// only ever grows at the end because the names are stored.
 const loggableMethods = [
   BrewMethod.espresso,
   BrewMethod.pourOver,
+  BrewMethod.drip,
+  BrewMethod.frenchPress,
+  BrewMethod.aeroPress,
+  BrewMethod.coldBrew,
   BrewMethod.tea,
 ];
 
-/// Pick how the brew is made. One method is always chosen.
+/// Pick how the brew is made, from a dropdown. One method is always chosen,
+/// and it shows with its icon.
 class MethodSelector extends StatelessWidget {
   const MethodSelector({
     required this.value,
@@ -24,24 +33,42 @@ class MethodSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        for (final method in loggableMethods)
-          ChoiceChip(
-            key: Key('method-${method.name}'),
-            avatar: Icon(method.icon),
-            label: Text(method.label),
-            selected: value == method,
-            // The fill shows the choice; a tick would cover the method icon.
-            showCheckmark: false,
-            // Tapping the chosen method again keeps it.
-            onSelected: (_) {
-              if (method != value) onChanged(method);
-            },
-          ),
-      ],
+    return InputDecorator(
+      decoration: const InputDecoration(
+        labelText: 'Brew method',
+        border: OutlineInputBorder(),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<BrewMethod>(
+          key: const Key('method-field'),
+          isExpanded: true,
+          isDense: true,
+          value: value,
+          items: [
+            for (final method in loggableMethods)
+              DropdownMenuItem<BrewMethod>(
+                key: Key('method-${method.name}'),
+                value: method,
+                child: Row(
+                  children: [
+                    methodIcon(method),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        method.label,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+          // Choosing the shown method again keeps it.
+          onChanged: (method) {
+            if (method != null && method != value) onChanged(method);
+          },
+        ),
+      ),
     );
   }
 }

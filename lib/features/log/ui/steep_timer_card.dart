@@ -7,11 +7,41 @@ import '../domain/shot_timer_zone.dart';
 import '../domain/steep_target.dart';
 import 'running_ticker.dart';
 
-/// A countdown for steeping tea: Start when the water goes on the leaves. At
+/// The words a [SteepTimerCard] uses for what it times.
+class TimerWords {
+  const TimerWords(this.idle, this.running, this.done);
+
+  /// "Steep 2:00", before it starts.
+  final String idle;
+
+  /// "Steeping · 2:00", while it counts down.
+  final String running;
+
+  /// "Steeped · target 2:00", once stopped.
+  final String done;
+
+  static const steep = TimerWords('Steep', 'Steeping', 'Steeped');
+  static const brew = TimerWords('Brew', 'Brewing', 'Brewed');
+}
+
+/// A countdown for steeping tea or coffee: Start when the water goes on. At
 /// 0:00 it alerts and keeps counting in red, so an over-steep shows. The form
 /// picks up the stopped time as the steep time (see [BrewForm]).
 class SteepTimerCard extends ConsumerStatefulWidget {
-  const SteepTimerCard({required this.targetSeconds, this.basis, super.key});
+  const SteepTimerCard({
+    required this.targetSeconds,
+    this.basis,
+    this.provider,
+    this.words = TimerWords.steep,
+    super.key,
+  });
+
+  /// Which timer this card shows and starts: the tea steep timer unless told
+  /// otherwise.
+  final NotifierProvider<SteepTimer, SteepTimerState>? provider;
+
+  /// What it calls the time: "Steep" for tea, "Brew" for coffee.
+  final TimerWords words;
 
   /// What Start counts down from, in seconds.
   final int targetSeconds;
@@ -29,8 +59,9 @@ class _SteepTimerCardState extends ConsumerState<SteepTimerCard>
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final state = ref.watch(steepTimerProvider);
-    final notifier = ref.read(steepTimerProvider.notifier);
+    final timer = widget.provider ?? steepTimerProvider;
+    final state = ref.watch(timer);
+    final notifier = ref.read(timer.notifier);
     syncTicker(state.isRunning);
 
     final now = ref.read(nowProvider)();
@@ -55,14 +86,15 @@ class _SteepTimerCardState extends ConsumerState<SteepTimerCard>
       SteepTimerState(isRunning: true) when over => 'Over by $overBy',
       SteepTimerState(isRunning: true) when remaining! <= Duration.zero =>
         'Ready',
-      SteepTimerState(isRunning: true) => 'Steeping · $target',
+      SteepTimerState(isRunning: true) => '${widget.words.running} · $target',
       SteepTimerState(isStopped: true) when over =>
         'Over by $overBy · target $target',
-      SteepTimerState(isStopped: true) => 'Steeped · target $target',
+      SteepTimerState(isStopped: true) =>
+        '${widget.words.done} · target $target',
       _ =>
         widget.basis == null
-            ? 'Steep $target'
-            : 'Steep $target · ${widget.basis}',
+            ? '${widget.words.idle} $target'
+            : '${widget.words.idle} $target · ${widget.basis}',
     };
 
     return Card.outlined(

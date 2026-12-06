@@ -4,6 +4,7 @@ import 'package:brewshare/features/brews/domain/brew_details.dart';
 import 'package:brewshare/features/brews/domain/taste.dart';
 import 'package:brewshare/features/diary/ui/brew_card.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:brewshare/features/brews/ui/brew_method_icon.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Future<void> _pump(
@@ -330,6 +331,53 @@ void main() {
     });
   });
 
+  group('drip', () {
+    Brew drip({int? brewTimeS, String? machine}) => Brew(
+      id: 'd',
+      brewedAt: DateTime(2026, 12, 4),
+      doseG: 30,
+      details: DripDetails(waterG: 500, brewTimeS: brewTimeS, machine: machine),
+    );
+
+    testWidgets('shows coffee, water, brew time and the machine', (
+      tester,
+    ) async {
+      await _pump(tester, drip(brewTimeS: 330, machine: 'Moccamaster'));
+
+      expect(find.text('Drip'), findsOneWidget);
+      expect(
+        find.text('30 g coffee, 500 g water, 5:30 · Moccamaster'),
+        findsOneWidget,
+      );
+      expect(find.text('1:16.7'), findsOneWidget);
+      expect(find.byIcon(Icons.coffee_maker_outlined), findsOneWidget);
+    });
+
+    testWidgets('leaves out the brew time and machine when not given', (
+      tester,
+    ) async {
+      await _pump(tester, drip());
+
+      expect(find.text('30 g coffee, 500 g water'), findsOneWidget);
+    });
+
+    testWidgets('a machine without a brew time', (tester) async {
+      await _pump(tester, drip(machine: 'Moccamaster'));
+
+      expect(
+        find.text('30 g coffee, 500 g water · Moccamaster'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a rated drip brew shows a bean', (tester) async {
+      await _pump(tester, drip().copyWith(rating: 8));
+
+      expect(find.byType(CoffeeBeanIcon), findsOneWidget);
+      expect(find.byIcon(Icons.eco), findsNothing);
+    });
+  });
+
   group('gongfu', () {
     Brew session(List<Steep> steeps) => Brew(
       id: 'g',
@@ -378,5 +426,109 @@ void main() {
 
     expect(find.byIcon(Icons.coffee), findsOneWidget);
     expect(find.byIcon(Icons.filter_alt_outlined), findsNothing);
+  });
+
+  group('French press and AeroPress', () {
+    Brew press({int? steepS}) => Brew(
+      id: 'f',
+      brewedAt: DateTime(2026, 12, 5),
+      doseG: 30,
+      details: FrenchPressDetails(waterG: 500, steepS: steepS),
+    );
+    Brew aero({int? brewTimeS, bool inverted = false}) => Brew(
+      id: 'a',
+      brewedAt: DateTime(2026, 12, 5),
+      doseG: 15,
+      details: AeroPressDetails(
+        waterG: 230,
+        brewTimeS: brewTimeS,
+        inverted: inverted,
+      ),
+    );
+
+    testWidgets('French press shows coffee, water and steep time', (
+      tester,
+    ) async {
+      await _pump(tester, press(steepS: 240));
+
+      expect(find.text('French press'), findsOneWidget);
+      expect(find.text('30 g coffee, 500 g water, 4:00'), findsOneWidget);
+      expect(find.text('1:16.7'), findsOneWidget);
+      expect(find.byType(FrenchPressIcon), findsOneWidget);
+    });
+
+    testWidgets('French press leaves out a steep time not given', (
+      tester,
+    ) async {
+      await _pump(tester, press());
+
+      expect(find.text('30 g coffee, 500 g water'), findsOneWidget);
+    });
+
+    testWidgets('AeroPress says when it was inverted', (tester) async {
+      await _pump(tester, aero(brewTimeS: 120, inverted: true));
+
+      expect(find.text('AeroPress'), findsOneWidget);
+      expect(
+        find.text('15 g coffee, 230 g water, 2:00, inverted'),
+        findsOneWidget,
+      );
+      expect(find.byType(AeroPressIcon), findsOneWidget);
+    });
+
+    testWidgets('AeroPress upright says nothing extra', (tester) async {
+      await _pump(tester, aero(brewTimeS: 120));
+
+      expect(find.text('15 g coffee, 230 g water, 2:00'), findsOneWidget);
+    });
+  });
+
+  group('cold brew', () {
+    Brew cold({int? steepS, bool concentrate = false, double? dilutionG}) =>
+        Brew(
+          id: 'c',
+          brewedAt: DateTime(2026, 12, 6),
+          doseG: 100,
+          details: ColdBrewDetails(
+            waterG: 800,
+            steepS: steepS,
+            concentrate: concentrate,
+            dilutionG: dilutionG,
+          ),
+        );
+
+    testWidgets('shows coffee, water and the steep in hours', (tester) async {
+      await _pump(tester, cold(steepS: 57600));
+
+      expect(find.text('Cold brew'), findsOneWidget);
+      expect(find.text('100 g coffee, 800 g water, 16 h'), findsOneWidget);
+      expect(find.text('1:8.0'), findsOneWidget);
+      expect(find.byIcon(Icons.ac_unit), findsOneWidget);
+    });
+
+    testWidgets('says concentrate, and what it was diluted with', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        cold(steepS: 43200, concentrate: true, dilutionG: 400),
+      );
+
+      expect(
+        find.text(
+          '100 g coffee, 800 g water, 12 h, concentrate, 400 g to dilute',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('leaves out a steep and dilution not given', (tester) async {
+      await _pump(tester, cold(concentrate: true));
+
+      expect(
+        find.text('100 g coffee, 800 g water, concentrate'),
+        findsOneWidget,
+      );
+    });
   });
 }

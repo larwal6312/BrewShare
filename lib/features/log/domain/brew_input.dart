@@ -90,6 +90,25 @@ String? validatePours(String? text) =>
 String? validateTotalTime(String? text) =>
     _optionalWholeInRange(text, min: 1, max: 1800, hint: 'Use 1-1800 s');
 
+/// Cold brew steep time in hours, optional, 0.5 to 72 (3 days).
+String? validateSteepHours(String? text) => _decimalInRange(
+  text,
+  min: 0.5,
+  max: 72,
+  hint: 'Use 0.5-72 h',
+  required: false,
+);
+
+/// Water or milk added to a cold brew concentrate in grams, optional, 1 to
+/// 2000.
+String? validateDilution(String? text) => _decimalInRange(
+  text,
+  min: 1,
+  max: 2000,
+  hint: 'Use 1-2000 g',
+  required: false,
+);
+
 /// Tea leaf in grams, required, 0.5 to 50.
 String? validateLeaf(String? text) => _decimalInRange(
   text,

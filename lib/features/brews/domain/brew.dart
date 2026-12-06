@@ -106,6 +106,30 @@ class Brew {
     _ => null,
   };
 
+  /// The drip machine values, or null when this isn't a drip brew.
+  DripDetails? get drip => switch (details) {
+    DripDetails d => d,
+    _ => null,
+  };
+
+  /// The French press values, or null when this isn't a French press brew.
+  FrenchPressDetails? get frenchPress => switch (details) {
+    FrenchPressDetails d => d,
+    _ => null,
+  };
+
+  /// The AeroPress values, or null when this isn't an AeroPress brew.
+  AeroPressDetails? get aeroPress => switch (details) {
+    AeroPressDetails d => d,
+    _ => null,
+  };
+
+  /// The cold brew values, or null when this isn't a cold brew.
+  ColdBrewDetails? get coldBrew => switch (details) {
+    ColdBrewDetails d => d,
+    _ => null,
+  };
+
   /// Brew ratio for this method (see [BrewDetails.ratio]).
   double? get ratio => details.ratio(doseG);
 

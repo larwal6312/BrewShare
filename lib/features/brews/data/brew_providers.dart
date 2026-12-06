@@ -6,6 +6,7 @@ import '../domain/brew_cleanup.dart';
 import '../domain/brew_repository.dart';
 import '../domain/brew.dart';
 import '../domain/brew_method.dart';
+import '../domain/last_drip_machine.dart';
 import '../domain/last_used_method.dart';
 import 'drift_brew_repository.dart';
 
@@ -23,6 +24,12 @@ final brewsProvider = StreamProvider<List<Brew>>(
 /// still loading). The Log form starts on it.
 final lastUsedMethodProvider = Provider<BrewMethod>(
   (ref) => lastUsedMethod(ref.watch(brewsProvider).value ?? const []),
+);
+
+/// The machine of the newest drip brew that names one (null when there is
+/// none or the brews are still loading). The Log form fills it in.
+final lastDripMachineProvider = Provider<String?>(
+  (ref) => lastDripMachine(ref.watch(brewsProvider).value ?? const []),
 );
 
 /// Live view of one brew by id; null when it doesn't exist or is deleted.
