@@ -19,6 +19,10 @@ import '../../helpers/fake_pantry_side_store.dart';
 import '../../helpers/fake_tea_repository.dart';
 import '../../helpers/method_picker.dart';
 
+import 'package:brewshare/features/guide/data/guide_progress.dart';
+
+import '../../helpers/fake_guide_store.dart';
+
 void main() {
   testWidgets('add a tea, log it on the Log tab, see it in the Diary', (
     tester,
@@ -32,6 +36,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          guideStoreProvider.overrideWithValue(FakeGuideStore.allSeen()),
           brewRepositoryProvider.overrideWithValue(brews),
           teaRepositoryProvider.overrideWithValue(FakeTeaRepository()),
           pantrySideStoreProvider.overrideWithValue(FakePantrySideStore()),

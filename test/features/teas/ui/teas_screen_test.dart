@@ -40,7 +40,10 @@ void main() {
 
     expect(find.text('Your teas'), findsOneWidget);
     expect(find.text('No teas yet'), findsOneWidget);
-    expect(find.text('Add the tea you are drinking.'), findsOneWidget);
+    expect(
+      find.text('Add the tea you are drinking, then pick it when you log.'),
+      findsOneWidget,
+    );
     expect(find.byType(TeaCard), findsNothing);
   });
 

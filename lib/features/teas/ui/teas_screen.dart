@@ -40,7 +40,8 @@ class TeasScreen extends ConsumerWidget {
             return const MessageView(
               icon: Icons.emoji_food_beverage_outlined,
               title: 'No teas yet',
-              subtitle: 'Add the tea you are drinking.',
+              subtitle:
+                  'Add the tea you are drinking, then pick it when you log.',
             );
           }
           return ListView.separated(

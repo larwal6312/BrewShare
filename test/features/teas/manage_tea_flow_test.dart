@@ -17,6 +17,10 @@ import '../../helpers/fake_brew_repository.dart';
 import '../../helpers/fake_pantry_side_store.dart';
 import '../../helpers/fake_tea_repository.dart';
 
+import 'package:brewshare/features/guide/data/guide_progress.dart';
+
+import '../../helpers/fake_guide_store.dart';
+
 void main() {
   Future<void> pumpApp(WidgetTester tester, FakeTeaRepository teas) async {
     tester.view.physicalSize = const Size(1000, 2400);
@@ -27,6 +31,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          guideStoreProvider.overrideWithValue(FakeGuideStore.allSeen()),
           brewRepositoryProvider.overrideWithValue(FakeBrewRepository()),
           beanRepositoryProvider.overrideWithValue(FakeBeanRepository()),
           teaRepositoryProvider.overrideWithValue(teas),

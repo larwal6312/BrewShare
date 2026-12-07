@@ -21,8 +21,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'helpers/fake_bean_repository.dart';
 import 'helpers/fake_brew_repository.dart';
 
+import 'package:brewshare/features/guide/data/guide_progress.dart';
+
+import 'helpers/fake_guide_store.dart';
+
 Widget _app() => ProviderScope(
   overrides: [
+    guideStoreProvider.overrideWithValue(FakeGuideStore.allSeen()),
     brewRepositoryProvider.overrideWithValue(FakeBrewRepository()),
     teaRepositoryProvider.overrideWithValue(FakeTeaRepository()),
     pantrySideStoreProvider.overrideWithValue(FakePantrySideStore()),
@@ -34,6 +39,8 @@ Widget _app() => ProviderScope(
 void main() {
   testWidgets('app boots to the diary screen', (tester) async {
     await tester.pumpWidget(_app());
+    // The first frames read what was saved, before the app shows.
+    await tester.pumpAndSettle();
 
     expect(find.byType(AppShell), findsOneWidget);
     expect(find.byType(DiaryScreen), findsOneWidget);
@@ -56,6 +63,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          guideStoreProvider.overrideWithValue(FakeGuideStore.allSeen()),
           brewRepositoryProvider.overrideWithValue(repo),
           teaRepositoryProvider.overrideWithValue(FakeTeaRepository()),
           pantrySideStoreProvider.overrideWithValue(FakePantrySideStore()),
@@ -76,6 +84,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          guideStoreProvider.overrideWithValue(FakeGuideStore.allSeen()),
           brewRepositoryProvider.overrideWithValue(
             SpyBrewRepository(failOnPurge: true),
           ),
@@ -100,6 +109,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          guideStoreProvider.overrideWithValue(FakeGuideStore.allSeen()),
           brewRepositoryProvider.overrideWithValue(FakeBrewRepository()),
           teaRepositoryProvider.overrideWithValue(FakeTeaRepository()),
           pantrySideStoreProvider.overrideWithValue(FakePantrySideStore()),
@@ -122,6 +132,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          guideStoreProvider.overrideWithValue(FakeGuideStore.allSeen()),
           brewRepositoryProvider.overrideWithValue(FakeBrewRepository()),
           beanRepositoryProvider.overrideWithValue(FakeBeanRepository()),
           pantrySideStoreProvider.overrideWithValue(FakePantrySideStore()),
@@ -141,6 +152,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          guideStoreProvider.overrideWithValue(FakeGuideStore.allSeen()),
           brewRepositoryProvider.overrideWithValue(FakeBrewRepository()),
           beanRepositoryProvider.overrideWithValue(FakeBeanRepository()),
           pantrySideStoreProvider.overrideWithValue(FakePantrySideStore()),
@@ -164,6 +176,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          guideStoreProvider.overrideWithValue(FakeGuideStore.allSeen()),
           brewRepositoryProvider.overrideWithValue(FakeBrewRepository()),
           teaRepositoryProvider.overrideWithValue(FakeTeaRepository()),
           pantrySideStoreProvider.overrideWithValue(FakePantrySideStore()),
@@ -209,6 +222,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            guideStoreProvider.overrideWithValue(FakeGuideStore.allSeen()),
             brewRepositoryProvider.overrideWithValue(brews),
             teaRepositoryProvider.overrideWithValue(FakeTeaRepository()),
             pantrySideStoreProvider.overrideWithValue(FakePantrySideStore()),
@@ -253,6 +267,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            guideStoreProvider.overrideWithValue(FakeGuideStore.allSeen()),
             brewRepositoryProvider.overrideWithValue(brews),
             teaRepositoryProvider.overrideWithValue(FakeTeaRepository()),
             pantrySideStoreProvider.overrideWithValue(FakePantrySideStore()),

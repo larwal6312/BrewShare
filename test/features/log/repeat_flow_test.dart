@@ -26,6 +26,10 @@ import '../../helpers/fake_bean_repository.dart';
 import '../../helpers/fake_brew_repository.dart';
 import '../../helpers/method_picker.dart';
 
+import 'package:brewshare/features/guide/data/guide_progress.dart';
+
+import '../../helpers/fake_guide_store.dart';
+
 final _source = Brew(
   id: 'source',
   brewedAt: DateTime(2026, 11, 30, 7, 15),
@@ -79,6 +83,7 @@ Future<_Harness> _pumpApp(
     ProviderScope(
       retry: (_, _) => null,
       overrides: [
+        guideStoreProvider.overrideWithValue(FakeGuideStore.allSeen()),
         brewRepositoryProvider.overrideWithValue(brews),
         teaRepositoryProvider.overrideWithValue(FakeTeaRepository()),
         pantrySideStoreProvider.overrideWithValue(FakePantrySideStore()),

@@ -6,6 +6,10 @@ import '../../../core/widgets/message_view.dart';
 import '../../beans/data/bean_providers.dart';
 import '../../teas/data/tea_providers.dart';
 import '../../brews/data/brew_providers.dart';
+import '../../guide/data/guide_progress.dart';
+import '../../guide/ui/guide_tip_card.dart';
+import '../../guide/ui/welcome_screen.dart';
+import '../../../core/navigation/tab_request.dart';
 import '../../log/data/repeat_request.dart';
 import '../domain/diary_section.dart';
 import 'brew_card.dart';
@@ -26,6 +30,12 @@ class DiaryScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Your diary'),
         actions: [
+          IconButton(
+            key: const Key('help-button'),
+            icon: const Icon(Icons.help_outline),
+            tooltip: 'How Brewshare works',
+            onPressed: () => _showWelcome(context, ref),
+          ),
           if (brews.value?.isNotEmpty ?? false)
             TextButton.icon(
               key: const Key('repeat-last-button'),
@@ -49,18 +59,59 @@ class DiaryScreen extends ConsumerWidget {
             return const MessageView(
               icon: Icons.coffee_outlined,
               title: 'No brews yet',
-              subtitle: 'Your brews will show up here.',
+              subtitle: 'Tap Log to record your first brew.',
             );
           }
-          return _BrewList(
+          final guide = ref.watch(guideProgressProvider);
+          final brewList = _BrewList(
             sections: groupBrewsByDay(list, now),
             beanNames: beanNames,
             teaNames: teaNames,
+          );
+          // Once, after the first brew: what to do with the Diary.
+          if (!guide.loaded || guide.hasSeen(GuideStep.diaryTip)) {
+            return brewList;
+          }
+          return Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: GuideTipCard(
+                  key: const Key('diary-tip'),
+                  icon: Icons.repeat,
+                  message:
+                      'Tap a brew to see all of it. Use Repeat to brew it '
+                      'again and change one thing.',
+                  onDismiss: () => ref
+                      .read(guideProgressProvider.notifier)
+                      .markSeen(GuideStep.diaryTip),
+                ),
+              ),
+              Expanded(child: brewList),
+            ],
           );
         },
       ),
     );
   }
+}
+
+/// The welcome pages again, from the Help button. Done or Skip closes them;
+/// the Pantry button also switches to the Pantry tab.
+void _showWelcome(BuildContext context, WidgetRef ref) {
+  Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      fullscreenDialog: true,
+      builder: (routeContext) => WelcomeScreen(
+        onFinish: ({required bool openPantry}) {
+          if (openPantry) {
+            ref.read(tabRequestProvider.notifier).request(AppTab.pantry);
+          }
+          Navigator.of(routeContext).pop();
+        },
+      ),
+    ),
+  );
 }
 
 class _BrewList extends StatelessWidget {

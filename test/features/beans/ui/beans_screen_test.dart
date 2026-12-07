@@ -75,7 +75,10 @@ void main() {
 
     expect(find.text('Your beans'), findsOneWidget);
     expect(find.text('No beans yet'), findsOneWidget);
-    expect(find.text('Add the coffee you are using.'), findsOneWidget);
+    expect(
+      find.text('Add the coffee you are using, then pick it when you log.'),
+      findsOneWidget,
+    );
     expect(find.byKey(const Key('add-bean-button')), findsOneWidget);
     expect(find.byType(BeanCard), findsNothing);
   });
