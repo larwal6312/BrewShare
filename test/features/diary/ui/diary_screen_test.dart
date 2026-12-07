@@ -58,7 +58,7 @@ void main() {
 
     expect(find.text('Your diary'), findsOneWidget);
     expect(find.text('No brews yet'), findsOneWidget);
-    expect(find.text('Your brews will show up here.'), findsOneWidget);
+    expect(find.text('Tap Log to record your first brew.'), findsOneWidget);
     expect(find.byType(BrewCard), findsNothing);
   });
 

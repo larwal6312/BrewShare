@@ -17,6 +17,10 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/fake_bean_repository.dart';
 import '../../helpers/fake_brew_repository.dart';
 
+import 'package:brewshare/features/guide/data/guide_progress.dart';
+
+import '../../helpers/fake_guide_store.dart';
+
 void main() {
   testWidgets('add a bean from the Pantry tab and see it in the list', (
     tester,
@@ -29,6 +33,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          guideStoreProvider.overrideWithValue(FakeGuideStore.allSeen()),
           brewRepositoryProvider.overrideWithValue(FakeBrewRepository()),
           teaRepositoryProvider.overrideWithValue(FakeTeaRepository()),
           pantrySideStoreProvider.overrideWithValue(FakePantrySideStore()),

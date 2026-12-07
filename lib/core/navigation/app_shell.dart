@@ -5,6 +5,7 @@ import '../../features/diary/ui/diary_screen.dart';
 import '../../features/log/data/repeat_request.dart';
 import '../../features/log/ui/log_screen.dart';
 import '../../features/pantry/ui/pantry_screen.dart';
+import 'tab_request.dart';
 
 /// Hosts the main tabs and the bottom navigation bar.
 ///
@@ -19,6 +20,20 @@ class AppShell extends ConsumerStatefulWidget {
 
 class _AppShellState extends ConsumerState<AppShell> {
   int _index = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    // A tab asked for before the shell existed, like the Pantry from the
+    // welcome pages.
+    final requested = ref.read(tabRequestProvider);
+    if (requested != null) {
+      _index = requested.index;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) ref.read(tabRequestProvider.notifier).clear();
+      });
+    }
+  }
 
   static const _destinations = <NavigationDestination>[
     NavigationDestination(
@@ -43,6 +58,11 @@ class _AppShellState extends ConsumerState<AppShell> {
     // Repeating a shot opens the Log tab, where the form fills itself in.
     ref.listen(repeatRequestProvider, (_, request) {
       if (request != null) setState(() => _index = 1);
+    });
+    ref.listen(tabRequestProvider, (_, tab) {
+      if (tab == null) return;
+      setState(() => _index = tab.index);
+      ref.read(tabRequestProvider.notifier).clear();
     });
     return Scaffold(
       body: IndexedStack(

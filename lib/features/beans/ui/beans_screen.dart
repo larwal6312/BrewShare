@@ -46,7 +46,8 @@ class BeansScreen extends ConsumerWidget {
             return const MessageView(
               icon: Icons.coffee_outlined,
               title: 'No beans yet',
-              subtitle: 'Add the coffee you are using.',
+              subtitle:
+                  'Add the coffee you are using, then pick it when you log.',
             );
           }
           return ListView.separated(

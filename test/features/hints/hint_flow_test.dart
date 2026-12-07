@@ -24,6 +24,10 @@ import '../../helpers/fake_brew_repository.dart';
 import 'data/hint_dismissals_test.dart' show FakeStore;
 import '../../helpers/method_picker.dart';
 
+import 'package:brewshare/features/guide/data/guide_progress.dart';
+
+import '../../helpers/fake_guide_store.dart';
+
 const _guji = Bean(id: 'guji', name: 'Guji Natural');
 const _kenya = Bean(id: 'kenya', name: 'Kenya AA');
 
@@ -57,6 +61,7 @@ Future<FakeBrewRepository> _pumpApp(
     ProviderScope(
       retry: (_, _) => null,
       overrides: [
+        guideStoreProvider.overrideWithValue(FakeGuideStore.allSeen()),
         brewRepositoryProvider.overrideWithValue(brews),
         teaRepositoryProvider.overrideWithValue(FakeTeaRepository()),
         pantrySideStoreProvider.overrideWithValue(FakePantrySideStore()),

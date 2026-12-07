@@ -5,6 +5,7 @@ import 'core/navigation/app_shell.dart';
 import 'core/theme/app_theme.dart';
 import 'features/beans/data/bean_providers.dart';
 import 'features/brews/data/brew_providers.dart';
+import 'features/guide/ui/welcome_gate.dart';
 import 'features/teas/data/tea_providers.dart';
 
 class BrewshareApp extends ConsumerWidget {
@@ -28,7 +29,7 @@ class BrewshareApp extends ConsumerWidget {
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: ThemeMode.system,
-      home: const AppShell(),
+      home: const WelcomeGate(child: AppShell()),
     );
   }
 }
