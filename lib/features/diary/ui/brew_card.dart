@@ -141,7 +141,20 @@ class BrewCard extends StatelessWidget {
                   ),
                   const SizedBox(width: 4),
                   if (details.isNotEmpty)
-                    Expanded(child: Text(details, style: muted)),
+                    Expanded(child: Text(details, style: muted))
+                  else
+                    const Spacer(),
+                  // So a note can be spotted without opening the brew.
+                  if (brew.notes?.trim().isNotEmpty ?? false) ...[
+                    const SizedBox(width: 8),
+                    Icon(
+                      Icons.sticky_note_2_outlined,
+                      key: const Key('note-icon'),
+                      size: 16,
+                      color: theme.colorScheme.onSurfaceVariant,
+                      semanticLabel: 'Has a note',
+                    ),
+                  ],
                 ],
               ),
             ],
